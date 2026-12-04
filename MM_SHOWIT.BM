@@ -53,6 +53,17 @@ Sub Showit
         End If
         If Src_Aspect < 1 And K_TYPE Then ar = 240 / 359
         If ASPECT_A And ASPECT_VAL > 0.3 And ASPECT_VAL < 6 Then ar = ASPECT_VAL
+        ' the targets with their own screen shapes
+        If FOR_K2 And ImageHeight > 0 Then
+            ' K2: square pixels on the 320 x 240 screen, 88 line pictures shown with every row twice
+            If ImageHeight <= 120 Then ar = ImageWidth / (ImageHeight * 2) Else ar = ImageWidth / ImageHeight
+        ElseIf FOR_TVD And ImageHeight > 0 Then
+            ' Tandy 1000: 160 x 200 fills the 4:3 screen, the default 150 line band is 16:9
+            ar = (4 / 3) * (200 / ImageHeight)
+        ElseIf FOR_VGA And VGA_VESA And ImageHeight > 0 Then
+            ' VESA 640 x 480 / 800 x 600: square pixels
+            ar = ImageWidth / ImageHeight
+        End If
         If FOR_AMIGA Then
             ' true display shape: Amiga lowres pixels are 1.2x (NTSC) or 0.9375x (PAL) as tall as wide
             If AMIGA_PAL Then AmiK = 240 / 256 Else AmiK = 240 / 200
@@ -90,8 +101,12 @@ Sub Showit
             tmp$ = "Converting - "
         End If
         tmp$ = tmp$ + GetFileName(MovieName$) + " (" + _Trim$(Str$(FrameCount)) + " frames)"
-        If FOR_TVD Then
+        If FOR_K2 Then
+            tmp$ = tmp$ + " (WildBits K2)"
+        ElseIf FOR_TVD Then
             tmp$ = tmp$ + " (Tandy 1000 TVD)"
+        ElseIf FOR_VGA And VGA_VESA Then
+            tmp$ = tmp$ + " (VESA Video)"
         ElseIf FOR_VGA Then
             tmp$ = tmp$ + " (VGA Mode Video)"
         End If
