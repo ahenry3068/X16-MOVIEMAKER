@@ -585,6 +585,8 @@ Sub PutFullSectorPalette ()
 End Sub
 
 Sub WRITE_BitMap_Frame_AndPalette
+    If FOR_K2 Then K2_PutFrame: Exit Sub
+    If FOR_TVD Then TVD_PutFrame: Exit Sub
     ' Dim Shared FOR_VGA As Integer
     ' Dim Shared VGA_MODEX As Integer
     ' Dim Shared VGA_13H As Integer
@@ -715,6 +717,17 @@ Sub WriteX16Player ()
     Dim I As Integer
     Dim SeekPos As Long
 
+    If FOR_VGA And VGA_VESA Then
+        ' VESA (VTYPE 87): the VESA player, PLAYVSPV.EXE (embedded)
+        _WriteFile TARGET_FOLDER$ + "PLAYVSPV.EXE", _Embedded$("VESAPLAYER")
+        pfName$ = TARGET_FOLDER$ + UCase$(BASENAME$) + ".BAT"
+        I = FreeFile
+        Open pfName$ For Output As I
+        Print #I, "PLAYVSPV " + UCase$(BASENAME$) + ".SPV"
+        Print #I, ""
+        Close I
+        Exit Sub
+    End If
     If FOR_VGA Then
         _WriteFile TARGET_FOLDER$ + "PLAYSPV.EXE", _Embedded$("DOSPLAYER")
         pfName$ = TARGET_FOLDER$ + UCase$(BASENAME$) + ".BAT"
@@ -1155,7 +1168,7 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     End If
 
     SKIP_OVER_FFCOLORS:
-    If FOR_VGA Then
+    If FOR_VGA And Not FOR_K2 And Not FOR_TVD Then
         ' Effective aspect: "Crop ultra wide to 16:9" (CROP_VIDEO = 3) makes the picture 16:9 first
         Dim VAsp As Double
         VAsp = Src_Aspect
@@ -1164,7 +1177,7 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
             VideoHeader.HINT = "W"
             Dim OldHeight As Integer
             OldHeight = ImageHeight
-            ImageHeight = _Round(320 / VAsp)
+            ImageHeight = _Round(ImageWidth / VAsp) ' (320, or 640 / 800 for VESA)
             If OldHeight = 200 Then
                 ImageHeight = _Round(ImageHeight * (200 / 240))
             End If
@@ -1261,7 +1274,11 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     TRUE_FPS = (_Round(Val(MovieFPS$) * 100)) / 100
 
     F_Filter$ = " -vf " + Chr$(34) + "fps=" + MovieFPS$ + "/1"
-    If Wipe_TMP_Files Or DO_JPG Then
+    If FOR_K2 Then
+        F_Filter$ = F_Filter$ + K2_FitFilter$(Src_Aspect, ImageWidth, ImageHeight)
+    ElseIf FOR_TVD Then
+        F_Filter$ = F_Filter$ + TVD_FitFilter$(ImageHeight)
+    ElseIf Wipe_TMP_Files Or DO_JPG Then
         F_Filter$ = F_Filter$ + ", scale=" + _Trim$(Str$(ImageWidth)) + ":" + _Trim$(Str$(ImageHeight))
     Else
         If Src_Width > 640 Then
@@ -1312,6 +1329,32 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     Color _RGB(255, 195, 0)
     DualPrint " PREPARING TO EXTRACT AUDIO"
     MM_Delay .75
+    If FOR_K2 Then
+        ' K2: constant bit rate MP3 for the player's VS1053b, the bit rate chosen on the form
+        Dim k2n As Integer
+        MM_BuildAudioChoices 3, Val(MovieFPS$), _FALSE, _FALSE
+        k2n = MM_AUDIOCHOICE
+        If k2n < 1 Then k2n = MM_ADEF
+        If k2n > MM_ANUM Then k2n = MM_ANUM
+        K2_KBPS = MM_ARATE(k2n)
+        ' the MP3 itself is made by K2_MakeMp3 once the frames are counted (its length must match them)
+        MM_DestScr
+        Cls
+        Exit Sub
+    End If
+    If FOR_TVD Then
+        ' Tandy: SN76496 sound at the rate chosen on the form (it divides by the frame rate)
+        Dim tvn As Integer
+        MM_BuildAudioChoices 4, Val(MovieFPS$), _FALSE, _FALSE
+        tvn = MM_AUDIOCHOICE
+        If tvn < 1 Then tvn = MM_ADEF
+        If tvn > MM_ANUM Then tvn = MM_ANUM
+        If MM_ANUM > 0 Then TVD_RATE = MM_ARATE(tvn) Else TVD_RATE = 8000
+        ' the sound itself is made by TVD_MakeAudio once the frames are counted (its length must match them)
+        MM_DestScr
+        Cls
+        Exit Sub
+    End If
     If FOR_AMIGA Then
         AR = Make_AmigaAudio
         Color _RGB(255, 255, 255), _RGB(0, 0, 180)
@@ -2795,6 +2838,7 @@ Function MagickCmd$ (Infile$, Outfile$)
     If ((EXT_PALETTE_METHOD = 1) And (Not Make4BPP_VIDEO)) Or EXT_PALETTE_METHOD = 3 Or EXT_PALETTE_METHOD = 5 Or EXT_PALETTE_METHOD = 7 Then
         CMD$ = CMD$ + " -remap " + MAP_BMPFILE_NAME$ + " "
     End If
+    If FOR_TVD Then CMD$ = CMD$ + TVD_MagickArgs$ ' the 16 Tandy colours (tvdconv2.py)
 
     CMD$ = CMD$ + " -type palette BMP3:" + Outfile$
     MagickCmd = CMD$
@@ -4300,6 +4344,12 @@ Sub EXTRACT_CANCEL_CHECK (SubTitle$)
     KILL_EXTRACTION
     MM_Delay 1
     SAFE_KILL "ffmpeg-out.dat"
+    If MM_DVD_RUN Then
+        ' DVD extraction: stop ffmpeg and go back to the DVD page (MM_DvdExtract cleans up)
+        MM_DVD_ABORT = _TRUE
+        MM_Show
+        Exit Sub
+    End If
     SAFE_KILL "audio.out"
     SAFE_KILL ".." + Slash$ + "audio.out"
     If Wipe_TMP_Files Then
@@ -4349,6 +4399,7 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
     Dim L2 As Integer
     Dim I As Integer
     Dim LCOUNT As _Unsigned _Integer64
+    Dim WCOUNT As Long
     FFMPEG_ERROR = _FALSE
     MM_IN_FFMPEG = _TRUE
     SAVE_SCREEN = _CopyImage(MM_SCR)
@@ -4415,6 +4466,15 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
         End If
         MM_Show
         EXTRACT_CANCEL_CHECK SubTitle$
+        If MM_DVD_RUN Then
+            ' DVD extraction: never wait forever (ffmpeg missing or did not start)
+            WCOUNT = WCOUNT + 1
+            If MM_DVD_ABORT Or WCOUNT > 600 Then
+                If Not MM_DVD_ABORT Then KILL_EXTRACTION
+                FFMPEG_ERROR = _TRUE
+                GoTo FFMPEG_DVD_OUT
+            End If
+        End If
         _Limit 20
     Loop Until _FileExists("ffmpeg-out.dat")
     Locate 9, 4
@@ -4431,6 +4491,11 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
         If LCOUNT > 100 And LOF(9) = 0 Then
             Close 9
             If _FileExists("ffmpeg-out.dat") Then Kill "ffmpeg-out.dat"
+            If MM_DVD_RUN Then
+                ' DVD extraction: the caller shows ffmpeg's own message and returns to the DVD page
+                FFMPEG_ERROR = _TRUE
+                GoTo FFMPEG_DVD_OUT
+            End If
             If HALT_ON_ERROR Then
                 INFO_DIALOG "FFMPEG ERROR", "FFMPEG ENCOUNTERED AN ERROR EXECUTING:" + CRLF + CRLF + FCmd$, "ERROR"
                 EXIT_MOVIEMAKER
@@ -4456,6 +4521,7 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
         GoSub PRINT_FSTATUS
         MM_Show
         EXTRACT_CANCEL_CHECK SubTitle$
+        If MM_DVD_ABORT Then GoTo FFMPEG_DVD_OUT
         _Limit 30
     Loop Until progress$ = "end"
 
@@ -4463,6 +4529,14 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
     Tprint "{LIGHT GREEN} DONE{WHT}......{LIGHT RED}!!"
     MM_Delay 2.5
     If _FileExists("ffmpeg-out.dat") Then Kill "ffmpeg-out.dat"
+    _PutImage , SAVE_SCREEN, MY_DISPLAY
+    _FreeImage SAVE_SCREEN
+    MM_FFSCR = PrevFFSCR
+    MM_IN_FFMPEG = _FALSE
+    Exit Sub
+
+    FFMPEG_DVD_OUT:
+    SAFE_KILL "ffmpeg-out.dat"
     _PutImage , SAVE_SCREEN, MY_DISPLAY
     _FreeImage SAVE_SCREEN
     MM_FFSCR = PrevFFSCR
@@ -4807,3 +4881,4 @@ End Sub
 KILLFAILED:
 SAFEKILL_FAILED = _TRUE
 Resume Next
+

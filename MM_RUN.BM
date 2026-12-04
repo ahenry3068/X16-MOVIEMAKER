@@ -76,6 +76,9 @@ Sub MM_ShowPage (mode As Integer)
     For I = 1 To MM_NCONV
         MM_Vis MM_ConvIDs(I), (mode = 1)
     Next
+    For I = 1 To MM_NDVD
+        MM_Vis MM_DvdIDs(I), (mode = 2)
+    Next
     If mode = 0 Then MM_UpdateUI
 End Sub
 
@@ -102,6 +105,7 @@ Sub MM_Relaunch
     If NO_LIMITS Then CMD$ = CMD$ + " -NOLIMITS"
     If ENABLE_VGA Then CMD$ = CMD$ + " -VGA"
     If ENABLE_AMIGA Then CMD$ = CMD$ + " -AMIGA"
+    If ENABLE_K2 Then CMD$ = CMD$ + " -K2"
     If Len(MM_RELAUNCH_FILE$) > 0 Then CMD$ = CMD$ + " " + Chr$(34) + MM_RELAUNCH_FILE$ + Chr$(34)
     ChDir MY_POP_DIR$
     $If WINDOWS Then
@@ -154,7 +158,7 @@ End Sub
 ' ---------------------------------------------------------------------------------
 Sub MM_ApplyCommon
     Dim dd As Integer, X$, tmp$
-    GO_SPRITE = _FALSE: GO_BITMAP = _FALSE: FOR_AMIGA = _FALSE: FOR_VGA = _FALSE
+    GO_SPRITE = _FALSE: GO_BITMAP = _FALSE: FOR_AMIGA = _FALSE: FOR_VGA = _FALSE: FOR_K2 = _FALSE: FOR_TVD = _FALSE: VGA_VESA = _FALSE
     VGA_16C = _FALSE: VGA16_BARS = _FALSE
     GO_DESKTOP_VIDEO = _FALSE: EXPERT_MODE = _FALSE: Bit_Map_Mode = _FALSE
     MAKE_SECTOR_VIDEO = _FALSE: ENABLE_SPI_SPRITES = _FALSE: DO_JPG = _FALSE: DO_WEBP = _FALSE
@@ -164,6 +168,7 @@ Sub MM_ApplyCommon
     NO_LIMITS = MM_Chk(NoLimitsCB)
     ENABLE_VGA = MM_Chk(VgaCB)
     ENABLE_AMIGA = MM_Chk(AmigaCB)
+    ENABLE_K2 = MM_Chk(K2CB)
 
     ' ---- audio
     Interleave_Audio = MM_Chk(InterleaveCB)
@@ -252,6 +257,7 @@ Sub MM_Apply
         Case MM_DESKTOP: MM_ApplyDesktop
         Case MM_VGA: MM_ApplyVGA
         Case MM_AMIGA: MM_ApplyAmiga
+        Case MM_K2: MM_ApplyK2
     End Select
     ' fast loading only for 8 bit videos (the old rule of MAIN_MENU)
     If (GO_BITMAP And X_BITS = 8) Or (GO_SPRITE And (Not Make4BPP_VIDEO)) Then
@@ -395,6 +401,7 @@ End Sub
 
 Sub MM_ApplyVGA
     ' SECTOR_MENU, F2 / F9
+    If M_SEL = 5 Then MM_ApplyTandy: Exit Sub
     WIDE_DISPLAY = _FALSE
     K_TYPE = _FALSE
     WANT_A_TALLVIDEO = _FALSE
@@ -402,6 +409,7 @@ Sub MM_ApplyVGA
     VGA_13H = (M_SEL = 1)
     VGA_MODEX = (M_SEL = 2 Or M_SEL = 3)
     VGA_16C = (M_SEL = 4) ' VGA 16 color: VTYPE 88, BPP 4
+    VGA_VESA = (M_SEL = 6 Or M_SEL = 7) ' VESA 640 x 480 / 800 x 600: VTYPE 87, PLAYVSPV
     VGA16_BARS = _FALSE
     EXPERT_MODE = _FALSE
     Use_EMBEDDED_FramePalette = _TRUE
@@ -416,11 +424,89 @@ Sub MM_ApplyVGA
     UsedCols$ = "256"
     If VGA_16C Then UsedCols$ = "16"
     ImageWidth = 320
+    If VGA_VESA Then ImageWidth = M_W
     ImageHeight = M_H
     MM_AutoDither 8
     GO_BITMAP = _TRUE
     SetBitMapMode
     DoPadFrame = _FALSE
+    If VGA_VESA Then DO_USE_FASTENCODING = _FALSE: CX16_IMG_MODE = _FALSE ' ImageMagick (the fast helpers are 320 wide)
+End Sub
+
+' EXPERIMENTAL WildBits K2: the VGA engine path (8 bit frames, palette per frame)
+' with K2-WRITER.BM writing the F256BMV3 records
+Sub MM_ApplyK2
+    WIDE_DISPLAY = _FALSE
+    K_TYPE = _FALSE
+    WANT_A_TALLVIDEO = _FALSE
+    FOR_VGA = _TRUE ' the frame pipeline is the VGA one; FOR_K2 turns its output into K2 records
+    FOR_K2 = _TRUE
+    VGA_13H = _FALSE: VGA_MODEX = _FALSE: VGA_16C = _FALSE: VGA16_BARS = _FALSE: VGA_VESA = _FALSE
+    EXPERT_MODE = _FALSE
+    Use_EMBEDDED_FramePalette = _TRUE
+    EXT_PALETTE_ON = _FALSE
+    MAKE_SECTOR_VIDEO = _TRUE
+    IN_SPI_BITMAP = _TRUE
+    GrayScaleVideo = _FALSE
+    X_BITS = 8
+    SECTOR_CHOICE = 4
+    X_PALMODE = COLOR_MODE
+    UsedCols$ = "256"
+    ImageWidth = 320
+    ImageHeight = M_H ' 176, or 88 (the player doubles the rows)
+    GO_BITMAP = _TRUE
+    SetBitMapMode
+    DoPadFrame = _FALSE
+    PALETTE_SHIFTING_ENABLED = _FALSE
+    UsedCols$ = "255" ' bitmap index 0 is transparent: 255 colours, moved up to 1-255 by K2_PutFrame
+    ' Automatic dither = none for K2 (as convert.py: dither noise ruins runs and change frames);
+    ' a dither chosen in the list is used as it is
+    If Not USER_CHOSEN_DITHER Then DITH_STR = " -dither None "
+    Interleave_Audio = _FALSE ' the MP3 goes into the K2 records, not PCM audio frames
+    DO_USE_FASTENCODING = _FALSE ' always ImageMagick (255 colours)
+    K2_HGT = M_H
+    K2_TOLV = K2_TolChoice
+    K2_PLAYER = (MM_Chk(K2PlayerCB) <> 0)
+    K2_MODE = MM_K2Mode
+    K2_SD25 = (MM_Sel(K2SdDD) <> 2)
+    K2_PACE = (MM_Chk(K2PaceCB) <> 0)
+    K2_SCENE_T = MM_Num(K2SceneTB)
+    K2_MAXSCENE = MM_Num(K2MaxSceneTB)
+    K2_MINRUN = MM_Num(K2MinRunTB)
+    K2_MINSKIP = MM_Num(K2MinSkipTB)
+End Sub
+
+' Tandy 1000 TVD1 (the VGA / MS-DOS drop down's 5th choice): the VGA engine path with 4 bit frames
+' remapped to the 16 Tandy colours, TVD-WRITER.BM writing the records (picture halves and SN76496 sound)
+Sub MM_ApplyTandy
+    WIDE_DISPLAY = _FALSE
+    K_TYPE = _FALSE
+    WANT_A_TALLVIDEO = _FALSE
+    FOR_VGA = _TRUE ' the frame pipeline is the VGA one; FOR_TVD turns its output into TVD records
+    FOR_TVD = _TRUE
+    VGA_13H = _FALSE: VGA_MODEX = _FALSE: VGA_16C = _FALSE: VGA16_BARS = _FALSE: VGA_VESA = _FALSE
+    EXPERT_MODE = _FALSE
+    Use_EMBEDDED_FramePalette = _TRUE
+    EXT_PALETTE_ON = _FALSE
+    MAKE_SECTOR_VIDEO = _TRUE
+    IN_SPI_BITMAP = _TRUE
+    GrayScaleVideo = _FALSE
+    X_BITS = 4
+    SECTOR_CHOICE = 4
+    X_PALMODE = COLOR_MODE
+    ImageWidth = TVD_W
+    ImageHeight = M_H ' 150 (16:9) up to 200 (4:3)
+    TVD_HGT = M_H
+    MM_AutoDither 4 ' Automatic = Movie Maker's 4 bit dither (o2x2,15,15,15), as tvdconv2.py
+    GO_BITMAP = _TRUE
+    SetBitMapMode
+    UsedCols$ = "16"
+    DoPadFrame = _FALSE
+    PALETTE_SHIFTING_ENABLED = _FALSE
+    CROP_VIDEO = 0 ' the picture is fitted into the band at its own shape (TVD_FitFilter$)
+    Interleave_Audio = _FALSE ' the sound goes into the TVD records, not PCM audio frames
+    DO_USE_FASTENCODING = _FALSE ' always ImageMagick (-remap to the Tandy colours)
+    CX16_IMG_MODE = _FALSE: USE_YOLO = _FALSE
 End Sub
 
 Sub MM_ApplyAmiga
@@ -706,13 +792,30 @@ Sub MM_Convert
     ' ---- the output name
     MM_CONV_NAME$ = _Trim$(Text(OutTB))
     If MM_CONV_NAME$ = "" Then MM_CONV_NAME$ = MM_AutoName
+    Dim K2RUN As Integer, TVDRUN As Integer
+    K2RUN = (MM_Type = MM_K2)
+    TVDRUN = MM_IsTvd
+    If K2RUN Then
+        If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".vid"
+    End If
+    If TVDRUN Then
+        If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".TVD"
+    End If
     If GetFileExt(MM_CONV_NAME$) = "" Then MM_CONV_NAME$ = MM_CONV_NAME$ + ".SPV"
     If InStr(MM_CONV_NAME$, "/") > 0 Or InStr(MM_CONV_NAME$, "\") > 0 Then
         MessageBox "The movie name can not contain a folder.", "OUTPUT NAME", MsgBox_OkOnly + MsgBox_Exclamation
         Exit Sub
     End If
     ' VGA (MS-DOS) videos need an 8.3 file name unless the user says otherwise
-    If MM_Type = MM_VGA And Not MM_IsDos83(MM_CONV_NAME$) And MM_CONV_NAME$ <> MM_DOS83OK$ Then
+    ' K2: the player template and video.pgz match long names of up to 52 characters
+    If K2RUN And Not K2_NameOK(MM_CONV_NAME$, (MM_Chk(K2PlayerCB) <> 0)) Then
+        Dim k2sg$
+        k2sg$ = GetFileName(MM_Dos83$(MM_CONV_NAME$)) + ".vid"
+        If Not GotYES("K2 FILE NAME", "The K2 player opens movie names of up to 52 characters ending in .vid," + CRLF + "not starting with a dot or a space, for example  " + k2sg$ + CRLF + CRLF + "Use  " + k2sg$ + "  ?", _TRUE) Then Exit Sub
+        MM_CONV_NAME$ = k2sg$
+        MM_SetText OutTB, k2sg$
+    End If
+    If MM_Type = MM_VGA And Not K2RUN And Not MM_IsDos83(MM_CONV_NAME$) And MM_CONV_NAME$ <> MM_DOS83OK$ Then
         Dim sg$, r83 As Long
         sg$ = MM_Dos83$(MM_CONV_NAME$)
         r83 = MessageBox("The name  " + MM_CONV_NAME$ + "  will not work in MS-DOS (8 letters, 3 letter extension)." + CRLF + CRLF + "YES = use  " + sg$ + CRLF + "NO = keep my name (it will not work in MS-DOS)" + CRLF + "CANCEL = go back and change it", "MS-DOS FILE NAME", MsgBox_YesNoCancel + MsgBox_Exclamation)
@@ -758,6 +861,10 @@ Sub MM_Convert
         ChDir ProjectHome$
         If FOR_AMIGA Then
             SubPath$ = "AMIGA"
+        ElseIf FOR_K2 Then
+            SubPath$ = "K2"
+        ElseIf FOR_TVD Then
+            SubPath$ = "TANDY"
         ElseIf FOR_VGA Then
             SubPath$ = "VGA"
         ElseIf OUT_OF_X16SPEC Then
@@ -783,7 +890,9 @@ Sub MM_Convert
 
         If MAKE_SECTOR_VIDEO And Not FOR_VGA Then SubPath$ = "SECTORALIGNED" + Slash$ + SubPath$
         PDirName$ = GetFileName$(TName$)
-        If FOR_VGA And Not _DirExists("VGA") Then MkDir "VGA"
+        If FOR_K2 And Not _DirExists("K2") Then MkDir "K2"
+        If FOR_TVD And Not _DirExists("TANDY") Then MkDir "TANDY"
+        If FOR_VGA And Not FOR_K2 And Not FOR_TVD And Not _DirExists("VGA") Then MkDir "VGA"
         If FOR_AMIGA And Not _DirExists("AMIGA") Then MkDir "AMIGA"
         If (Not FOR_AMIGA) And (Not FOR_VGA) And OUT_OF_X16SPEC Then
             If Not _DirExists("DESK-VIDS") Then MkDir "DESK-VIDS"
@@ -837,6 +946,8 @@ Sub MM_Convert
         TARGET_FOLDER$ = NEW_TARGET_FOLDER$
         ChDir FRAME_FOLDER$
         TMP$ = ".." + Slash$ + "audio.out"
+        If FOR_K2 Then TMP$ = ".." + Slash$ + "audio.mp3"
+        If FOR_TVD Then TMP$ = ".." + Slash$ + "audio.u8"
         If _FileExists(TMP$) Then
             SRC_AUDIOFILE$ = TMP$
             GOT_EXISTING_AUDIO = _TRUE
@@ -899,6 +1010,21 @@ Sub MM_Convert
     BASENAME$ = GetFileName(MovieName$)
     If NEW_VIDEO_PROJECT Then
         SRC_AUDIOFILE$ = ".." + Slash$ + "audio.out"
+        If FOR_K2 Then SRC_AUDIOFILE$ = ".." + Slash$ + "audio.mp3"
+        If FOR_TVD Then SRC_AUDIOFILE$ = ".." + Slash$ + "audio.u8"
+    End If
+    If FOR_TVD Then
+        Interleave_Audio = _FALSE
+        ' the sound is made now that the frames are counted: its length must be EXACTLY the video's
+        If NEW_VIDEO_PROJECT Then TVD_MakeAudio SRC_AUDIOFILE$, FrameCount, Val(MovieFPS$), TVD_RATE
+        If Not _FileExists(SRC_AUDIOFILE$) Then MAKE_SILENT_VIDEO = _TRUE
+    End If
+    If FOR_K2 Then
+        Interleave_Audio = _FALSE
+        ' the MP3 is made now that the frames are counted: its length must be EXACTLY the video's
+        ' (frames x ticks / 60), or the player's fixed audio feed rate is wrong for the whole clip
+        If NEW_VIDEO_PROJECT Then K2_MakeMp3 SRC_AUDIOFILE$, FrameCount, Val(MovieFPS$)
+        If Not _FileExists(SRC_AUDIOFILE$) Then MAKE_SILENT_VIDEO = _TRUE
     End If
 
     MoveDName$ = MovieName$
@@ -911,7 +1037,7 @@ Sub MM_Convert
 
     MovieName$ = TARGET_FOLDER$ + MovieName$
 
-    If Not Interleave_Audio Then
+    If Not Interleave_Audio And Not FOR_K2 And Not FOR_TVD Then
         AudioTrackName$ = TARGET_FOLDER$ + AudioTrackName$
         TargetName$ = AudioTrackName$
         If InStr(TargetName$, Chr$(32)) > 0 Then TargetName$ = Chr$(34) + TargetName$ + Chr$(34)
@@ -954,7 +1080,11 @@ Sub MM_Convert
         VideoHeader.F_FPS = _Round(TRUE_FPS * 100)
     End If
 
-    GET_TOTALSIZE
+    If FOR_K2 Or FOR_TVD Then
+        DO_PART_VIDEO = _FALSE ' a K2 or Tandy movie is far below the FAT32 limit (about 0.4 GB for 10 minutes)
+    Else
+        GET_TOTALSIZE
+    End If
 
     If EXT_PALETTE_ON Then
         VideoHeader.VTYPE = VideoHeader.VTYPE + 1
@@ -976,6 +1106,7 @@ Sub MM_Convert
         Else
             VideoHeader.VTYPE = VGA_VIDEO_TYPE
         End If
+        If VGA_VESA Then VideoHeader.VTYPE = VGA_VESA_TYPE ' the frame as Mode 13h (rows of FrameWidth bytes), 768 byte palette
         If VGA_16C Then
             ' VTYPE 88 with BPP 4: the frame is 4 bit planes, the same layout as the Amiga frame
             VideoHeader.VTYPE = VGA_X_TYPE
@@ -999,6 +1130,10 @@ Sub MM_Convert
     If FOR_VGA And VGA_MODEX Then
         ' Mode X video: Extra byte 1 = ASCII "X", Extra byte 2 = 0 for the 320 x 200 screen, 1 for the 320 x 240 screen
         VideoHeader.EXTRA = "X" + Chr$(-(M_SEL = 3)) + String$(4, 0)
+    End If
+    If FOR_VGA And VGA_VESA Then
+        ' VESA video: Extra byte 1 = ASCII "V", Extra byte 2 = 0 for the 640 x 480 screen, 1 for the 800 x 600 screen
+        VideoHeader.EXTRA = "V" + Chr$(-(M_SEL = 7)) + String$(4, 0)
     End If
 
     If FOR_AMIGA Then
@@ -1147,10 +1282,28 @@ Sub MM_Convert
         POST_PROCESS_PARTVIDEO
     Else
         CURRENT_OUTSPV$ = MovieName$
-        Open MovieName$ For Binary As MainLFN
-        Write_VIDEO_HEADER FrameCount, _FALSE
-        PROCESS_THE_FRAMES 1, FrameCount
-        Close MainLFN
+        If FOR_K2 Then
+            Dim k2a$
+            k2a$ = SRC_AUDIOFILE$
+            If MAKE_SILENT_VIDEO Then k2a$ = ""
+            K2_Begin MovieName$, k2a$, FrameCount, Val(MovieFPS$), K2_KBPS, K2_HGT
+            PROCESS_THE_FRAMES 1, FrameCount
+            K2_End
+        ElseIf FOR_TVD Then
+            Dim tva$
+            tva$ = SRC_AUDIOFILE$
+            If MAKE_SILENT_VIDEO Then tva$ = ""
+            TVD_WriteMap _CWD$ + Slash$ + "tandy16.ppm" ' the 16 colours for ImageMagick's -remap
+            TVD_Begin MovieName$, tva$, FrameCount, Val(MovieFPS$), TVD_RATE, TVD_HGT
+            PROCESS_THE_FRAMES 1, FrameCount
+            TVD_End
+            If _FileExists(TVD_MAP$) Then Kill TVD_MAP$
+        Else
+            Open MovieName$ For Binary As MainLFN
+            Write_VIDEO_HEADER FrameCount, _FALSE
+            PROCESS_THE_FRAMES 1, FrameCount
+            Close MainLFN
+        End If
     End If
 
     If Wipe_TMP_Files And EXT_PALETTE_ON Then KILL_TMP_MAPFILE
@@ -1165,7 +1318,20 @@ Sub MM_Convert
     If StartTime > EndT Then StartTime = StartTime - 86400
     ConversionTime = EndT - StartTime
 
-    WriteX16Player
+    If FOR_K2 Then
+        Dim k2p$
+        If K2_PLAYER Then
+            k2p$ = K2_WritePlayer$(TARGET_FOLDER$ + GetFileName(MovieName$) + ".pgz", GetFileName(MovieName$) + GetFileExt(MovieName$))
+            If k2p$ <> "" Then INFO_DIALOG "K2 PLAYER", "The movie is made, but no player .pgz was written:" + CRLF + k2p$, "warning"
+        End If
+        If K2_ERR$ <> "" Then INFO_DIALOG "K2 MOVIE", K2_ERR$, "error"
+        If Wipe_TMP_Files And NEW_VIDEO_PROJECT Then SAFE_KILL SRC_AUDIOFILE$
+    ElseIf FOR_TVD Then
+        If TVD_ERR$ <> "" Then INFO_DIALOG "TANDY MOVIE", TVD_ERR$, "error"
+        If Wipe_TMP_Files And NEW_VIDEO_PROJECT Then SAFE_KILL SRC_AUDIOFILE$
+    Else
+        WriteX16Player
+    End If
 
     If SAVE_CUSTOM_BMP Then
         MAP_BMPFILE_NAME$ = GetFileName(MovieName$)
@@ -1214,15 +1380,32 @@ Sub MM_Convert
     S$ = S$ + "Conversion time" + "\10;"
     S$ = S$ + MM_TimeStr$(ConversionTime) + "\10;" + "\10;"
     S$ = S$ + "Conversion rate" + "\10;" + MM_Fmt$(TMP$, FrameCount / ConversionTime) + " fps"
+    If FOR_K2 Then
+        S$ = S$ + "\10;" + "\10;" + "K2 frames: " + _Trim$(Str$(K2_STAT(1))) + " key  " + _Trim$(Str$(K2_STAT(2))) + " change  " + _Trim$(Str$(K2_STAT(3))) + " repeat  " + _Trim$(Str$(K2_STAT(0))) + " raw"
+        ' the converter's estimate of the player (SprySloth's cost model, chosen SD core)
+        Dim k2shown As Long
+        k2shown = K2_N - K2_STAT(3)
+        If k2shown > 0 Then
+            S$ = S$ + "\10;" + "Player estimate (" + K2_CoreName$ + "): load " + MM_Fmt$("##.##", K2_ESTSUM / k2shown) + " avg, " + MM_Fmt$("##.##", K2_ESTMAX) + " max ticks of " + _Trim$(Str$(K2_TPF))
+            S$ = S$ + "\10;" + "Repeats added for pace: " + _Trim$(Str$(K2_PACEHOLDS)) + "   frames shown late (est.): " + _Trim$(Str$(K2_LATEPRED))
+        End If
+        S$ = S$ + "\10;" + "Player: " + GetFileName(MovieName$) + ".pgz  (copy both to the SD card root)"
+    End If
+    If FOR_TVD Then
+        S$ = S$ + "\10;" + "\10;" + "Tandy TVD1: 160 x " + _Trim$(Str$(TVD_HGT)) + " band at line " + _Trim$(Str$(TVD_TOP)) + ", " + _Trim$(Str$(TVD_RATE)) + " Hz sound"
+        S$ = S$ + "\10;" + MM_Fmt$("###,###", (TVD_ABLOCK + 2 * TVD_HALF) * TVD_FPS) + " bytes a second.  Play it with TPLAY4 (MS-DOS on the Tandy 1000)"
+        If TVD_OFFCOL > 0 Then S$ = S$ + "\10;" + "Note: " + _Trim$(Str$(TVD_OFFCOL)) + " palette entries were not exact Tandy colours (matched to the nearest)"
+    End If
     MM_DrawDone
     MM_Finish _TRUE, S$
     If MM_PREVIEW_IMG < -1 Then MM_BlitImage MM_PREVIEW_IMG
 
-    If MM_Chk(TestPlayCB) And USE_VIDEO_PLAYER And ((Not DO_PART_VIDEO) _OrElse DO_PARTS_PREVIEW) Then
+    If MM_Chk(TestPlayCB) And USE_VIDEO_PLAYER And (Not FOR_K2) And (Not FOR_TVD) And ((Not DO_PART_VIDEO) _OrElse DO_PARTS_PREVIEW) Then
         If GotYES("TEST PLAY", "Do you want a Test Play of " + CRLF + CRLF + GetFileName(CURRENT_OUTSPV$) + GetFileExt(CURRENT_OUTSPV$) + " ?", _TRUE) Then
             MM_PlayLast
         End If
     End If
+    MM_DvdAskDelete
 End Sub
 
 Sub MM_SnapEnable (v As Integer)

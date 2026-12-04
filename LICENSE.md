@@ -32,12 +32,13 @@ helpers. It also covers the original artwork made for the project (`ffhdr.png`, 
 | **QB64-PE runtime** | Inside every compiled program | MIT style. The compiler writes the text to `<program>.license.txt`; ship it with released builds |
 | **tinyfiledialogs** | Inside the QB64-PE runtime | zlib. Same license file as above |
 | **`cximg2bin`** by **Badmai** | Optional encoder; the Windows build `cximg2bin.exe` and its notes (`cx16img2bin.README-WINDOWS.md`) are in this repository | Third party, binary only, used and distributed with the author's permission. Not covered by this project's license |
-| **`SB_UNIT.PAS`** (Sound Blaster unit, version 1.0, January 1993, author not named) | Built into `PLAYSPV.EXE` (source in [MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER)) | Public domain, per its header ("This package is public domain. Use it, distribute it, and modify it.") |
+| **`SB_UNIT.PAS`** (Sound Blaster unit, version 1.0, January 1993, author not named) | Built into `PLAYSPV.EXE` and `PLAYVSPV.EXE` (source in [MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER)) | Public domain, per its header ("This package is public domain. Use it, distribute it, and modify it.") |
 | **Sound effects** (`beep1.ogg`, `co_done.mp3`, `error3.mp3`, `piccap.mp3`) | Embedded in the Maker. The files are in the repository only as build inputs, to be compiled into the programs | Pixabay Content License (<https://pixabay.com/service/license-summary/>). Free to use and modify without attribution; not to be redistributed as stand-alone files. The sounds are used here as part of a combined work (compiled into the programs together with the code, images and text), which Pixabay's license describes as "not Standalone use, so long as the combined effect is to make a 'new' creative work". `beep1.ogg` source: <https://pixabay.com/sound-effects/film-special-effects-beep-329314/> |
 | **Film reel icon** (`FILMREEL.PNG`, `FILMREEL.ICO`), cut from <https://pixabay.com/illustrations/cinema-movies-popcorn-ticket-5434742/> and edited | Window icon | Pixabay Content License, modified |
+| **WildBits K2 video player** by **SprySloth** (`K2PLAY-TEMPLATE.PGZ`, `K2PLAY-TEMPLATE-12.PGZ`, built from his sd-25mhz-core source with a 64 byte name slot added) | Embedded in the Maker and written next to K2 videos | MIT License, Copyright (c) 2026 SprySloth. Full text in `LICENSE-K2PLAYER.txt`; keep it with the templates |
 | **FFmpeg, ImageMagick, VLC** | Not included. Installed by the user | Each under its own license |
 
-The MS-DOS player (`PLAYSPV.EXE`) is built with Borland Turbo Pascal 7.0.
+The MS-DOS players (`PLAYSPV.EXE`, `PLAYVSPV.EXE`) are built with Borland Turbo Pascal 7.0.
 
 Cassette-tape, film and other artwork used in the VIDKIT sample programs is credited in the
 VIDKIT repository (`ASSETS-CREDITS.md`).

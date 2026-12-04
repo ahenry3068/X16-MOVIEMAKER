@@ -8,6 +8,7 @@ Const MM_SECTOR = 3
 Const MM_DESKTOP = 4
 Const MM_VGA = 5
 Const MM_AMIGA = 6
+Const MM_K2 = 7 ' EXPERIMENTAL WildBits K2
 
 ' Values worked out from the form by MM_Calc
 Dim Shared M_TYPE As Integer

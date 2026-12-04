@@ -1,0 +1,917 @@
+' DVD-RIP.BM -- "From DVD..." : chapters of a DVD-Video title become the source video.
+'
+'  1. Finds DVDs: mounted discs (Linux /media, /run/media, /mnt; macOS /Volumes; Windows drive letters)
+'     with a VIDEO_TS folder, or any VIDEO_TS folder the user browses to (a copied disc, a mounted ISO).
+'  2. Reads the disc's own tables (VIDEO_TS.IFO and VTS_nn_0.IFO): titles, chapters, their lengths,
+'     the sectors of every chapter and the audio tracks.  No external DVD tool is needed.
+'  3. The DVD page lists the titles (the longest is the main feature) and their chapters; any set of
+'     chapters can be picked (or all).
+'  4. ffmpeg reads exactly those sectors straight from the VOB files (concat: + subfile: protocols,
+'     across the 1 GB VOB pieces), deinterlaces when needed, makes square pixels and writes an H.264 /
+'     AAC MP4 in X16VIDPROJECTS/DVD.  Chapters that do not follow each other become separate parts,
+'     joined afterwards without re-encoding (their timestamps would leave gaps otherwise).
+'  5. That MP4 becomes the source video: every other Movie Maker option works as with any video.
+'
+'  Copy protected (CSS encrypted) discs are NOT supported: Movie Maker checks the first sectors it is
+'  going to read and stops with an explanation when they are scrambled or cannot be read.
+'  Every step that can fail (missing files, unreadable sectors, broken tables, ffmpeg errors, Cancel)
+'  ends back on the DVD page with a message; partial files are removed.
+
+' ---------------------------------------------------------------------------------
+'  Little helpers
+' ---------------------------------------------------------------------------------
+Function DVD_B% (B$, P As Long) ' byte at 0 based offset P (0 outside the data)
+    If P < 0 Or P >= Len(B$) Then DVD_B = 0 Else DVD_B = Asc(B$, P + 1)
+End Function
+
+Function DVD_BE16& (B$, P As Long)
+    DVD_BE16 = DVD_B(B$, P) * 256& + DVD_B(B$, P + 1)
+End Function
+
+Function DVD_BE32&& (B$, P As Long)
+    DVD_BE32 = ((DVD_B(B$, P) * 256&& + DVD_B(B$, P + 1)) * 256&& + DVD_B(B$, P + 2)) * 256&& + DVD_B(B$, P + 3)
+End Function
+
+Function DVD_Bcd% (V As Integer)
+    DVD_Bcd = (V \ 16) * 10 + (V And 15)
+End Function
+
+' dvd_time_t: BCD hours, minutes, seconds, frames (the top 2 bits of the last byte = frame rate)
+Function DVD_Time# (B$, P As Long)
+    Dim F As Integer, Fps As Double
+    F = DVD_B(B$, P + 3)
+    If (F \ 64) = 1 Then Fps = 25 Else Fps = 30
+    DVD_Time = DVD_Bcd(DVD_B(B$, P)) * 3600# + DVD_Bcd(DVD_B(B$, P + 1)) * 60# + DVD_Bcd(DVD_B(B$, P + 2)) + DVD_Bcd(F And 63) / Fps
+End Function
+
+Function DVD_Clock$ (Secs As Double)
+    Dim H As Long, M As Long, S As Long
+    H = Int(Secs / 3600): M = Int((Secs - H * 3600) / 60): S = Int(Secs - H * 3600 - M * 60)
+    DVD_Clock = _Trim$(Str$(H)) + ":" + Right$("0" + _Trim$(Str$(M)), 2) + ":" + Right$("0" + _Trim$(Str$(S)), 2)
+End Function
+
+Function DVD_Slashed$ (D$)
+    If D$ = "" Then DVD_Slashed = "": Exit Function
+    If Right$(D$, 1) = "/" Or Right$(D$, 1) = "\" Then DVD_Slashed = D$ Else DVD_Slashed = D$ + Slash$
+End Function
+
+' DDir$ + Nm$ in upper or lower case (ISO 9660 names are upper case, some mounts show them in lower case)
+Function DVD_Path$ (DDir$, Nm$)
+    If _FileExists(DDir$ + UCase$(Nm$)) Then DVD_Path = DDir$ + UCase$(Nm$): Exit Function
+    If _FileExists(DDir$ + LCase$(Nm$)) Then DVD_Path = DDir$ + LCase$(Nm$): Exit Function
+    DVD_Path = ""
+End Function
+
+' The VIDEO_TS folder (with a slash) of a disc root, or of the VIDEO_TS folder itself; "" if none
+Function DVD_TSDir$ (Root$)
+    Dim R$
+    DVD_TSDir = ""
+    R$ = DVD_Slashed$(Root$)
+    If R$ = "" Then Exit Function
+    If Not _DirExists(R$) Then Exit Function
+    If DVD_Path$(R$, "VIDEO_TS.IFO") <> "" Then DVD_TSDir = R$: Exit Function
+    If _DirExists(R$ + "VIDEO_TS") Then
+        If DVD_Path$(R$ + "VIDEO_TS" + Slash$, "VIDEO_TS.IFO") <> "" Then DVD_TSDir = R$ + "VIDEO_TS" + Slash$: Exit Function
+    End If
+    If _DirExists(R$ + "video_ts") Then
+        If DVD_Path$(R$ + "video_ts" + Slash$, "VIDEO_TS.IFO") <> "" Then DVD_TSDir = R$ + "video_ts" + Slash$: Exit Function
+    End If
+End Function
+
+' A name usable as a file name (letters, digits, - and _)
+Function DVD_SafeName$ (S$)
+    Dim I As Long, C As Integer, T$
+    For I = 1 To Len(S$)
+        C = Asc(S$, I)
+        Select Case C
+            Case 48 To 57, 65 To 90, 97 To 122, 45, 95: T$ = T$ + Chr$(C)
+            Case 32, 46: If Right$(T$, 1) <> "_" Then T$ = T$ + "_"
+        End Select
+    Next
+    If T$ = "" Then T$ = "DVD"
+    If Len(T$) > 32 Then T$ = Left$(T$, 32)
+    DVD_SafeName = T$
+End Function
+
+' The whole file as a string; DVD_IOERR when it cannot be read
+Function DVD_ReadAll$ (F$)
+    Dim N As Long, S$
+    DVD_IOERR = _FALSE
+    If F$ = "" Then DVD_IOERR = _TRUE: Exit Function
+    If Not _FileExists(F$) Then DVD_IOERR = _TRUE: Exit Function
+    N = FreeFile
+    On Error GoTo DVDREADFAILED
+    Open F$ For Binary Access Read As #N
+    If Not DVD_IOERR Then
+        If LOF(N) > 0 And LOF(N) < 16777216 Then
+            S$ = Space$(LOF(N))
+            Get #N, 1, S$
+        Else
+            DVD_IOERR = _TRUE
+        End If
+        Close #N
+    End If
+    On Error GoTo 0
+    If DVD_IOERR Then S$ = ""
+    DVD_ReadAll = S$
+End Function
+
+Function DVD_FileSize&& (F$)
+    Dim N As Long, L As _Integer64
+    DVD_IOERR = _FALSE
+    L = 0
+    If Not _FileExists(F$) Then DVD_FileSize = 0: Exit Function
+    N = FreeFile
+    On Error GoTo DVDREADFAILED
+    Open F$ For Binary Access Read As #N
+    If Not DVD_IOERR Then
+        L = LOF(N)
+        Close #N
+    End If
+    On Error GoTo 0
+    If DVD_IOERR Then L = 0
+    DVD_FileSize = L
+End Function
+
+' ---------------------------------------------------------------------------------
+'  Finding discs
+' ---------------------------------------------------------------------------------
+Sub DVD_AddDisc (Root$)
+    Dim I As Integer, R$
+    R$ = DVD_Slashed$(Root$)
+    For I = 1 To DVD_NDISC
+        If DVD_DISC$(I) = R$ Then Exit Sub
+    Next
+    If DVD_NDISC >= DVD_MAXDISC Then Exit Sub
+    DVD_NDISC = DVD_NDISC + 1
+    DVD_DISC$(DVD_NDISC) = R$
+End Sub
+
+Sub DVD_ScanBase (B$)
+    ' every folder in B$ that is (or holds) a DVD
+    Dim E$, N As Integer, I As Integer
+    Dim SubD$(1 To 64)
+    If Not _DirExists(B$) Then Exit Sub
+    E$ = _Files$(B$)
+    Do While Len(E$) > 0 And N < 64
+        If (Right$(E$, 1) = "/" Or Right$(E$, 1) = "\") And E$ <> "./" And E$ <> "../" And E$ <> ".\" And E$ <> "..\" Then
+            N = N + 1
+            SubD$(N) = B$ + E$
+        End If
+        E$ = _Files$
+    Loop
+    ' (_Files$ is one listing at a time: test the folders after it is done)
+    For I = 1 To N
+        If DVD_TSDir$(SubD$(I)) <> "" Then DVD_AddDisc SubD$(I)
+    Next
+End Sub
+
+Sub DVD_Scan
+    DVD_NDISC = 0
+    $If WINDOWS Then
+        Dim L As Integer
+        For L = 68 To 90 ' D: .. Z: (C: is the system drive)
+            If DVD_TSDir$(Chr$(L) + ":\") <> "" Then DVD_AddDisc Chr$(L) + ":\"
+        Next
+    $Else
+        Dim U$
+        U$ = Environ$("USER")
+        If U$ <> "" Then
+            DVD_ScanBase "/media/" + U$ + "/"
+            DVD_ScanBase "/run/media/" + U$ + "/"
+        End If
+        DVD_ScanBase "/media/"
+        DVD_ScanBase "/mnt/"
+        DVD_ScanBase "/Volumes/"
+        If DVD_TSDir$("/cdrom/") <> "" Then DVD_AddDisc "/cdrom/"
+    $End If
+End Sub
+
+' the name shown for a disc: its mount folder (= the volume label on Linux and macOS)
+Function DVD_RootName$ (Root$)
+    Dim R$, P As Long
+    R$ = Root$
+    Do While Len(R$) > 1 And (Right$(R$, 1) = "/" Or Right$(R$, 1) = "\")
+        R$ = Left$(R$, Len(R$) - 1)
+    Loop
+    P = _InStrRev(R$, "/")
+    If _InStrRev(R$, "\") > P Then P = _InStrRev(R$, "\")
+    If P > 0 Then R$ = Mid$(R$, P + 1)
+    If UCase$(R$) = "VIDEO_TS" Then
+        ' a VIDEO_TS folder was picked: use the folder above it
+        R$ = Root$
+        Do While Len(R$) > 1 And (Right$(R$, 1) = "/" Or Right$(R$, 1) = "\")
+            R$ = Left$(R$, Len(R$) - 1)
+        Loop
+        R$ = Left$(R$, Len(R$) - 8)
+        DVD_RootName = DVD_RootName$(R$)
+        Exit Function
+    End If
+    DVD_RootName = R$
+End Function
+
+' ---------------------------------------------------------------------------------
+'  Reading the disc's tables
+' ---------------------------------------------------------------------------------
+Function DVD_VtsIfo$ (V As Integer)
+    ' VTS_vv_0.IFO, read once; its VOB pieces (VTS_vv_1..9.VOB) are measured at the same time
+    Dim Nm$, I As Integer, F$
+    If V < 1 Or V > 99 Then DVD_VtsIfo = "": Exit Function
+    If DVD_VTSDONE(V) Then DVD_VtsIfo = DVD_VTS$(V): Exit Function
+    DVD_VTSDONE(V) = _TRUE
+    Nm$ = "VTS_" + Right$("0" + _Trim$(Str$(V)), 2) + "_"
+    DVD_VTS$(V) = DVD_ReadAll$(DVD_Path$(DVD_TS$, Nm$ + "0.IFO"))
+    If DVD_IOERR Or Left$(DVD_VTS$(V), 12) <> "DVDVIDEO-VTS" Then
+        ' the backup copy of the table
+        DVD_VTS$(V) = DVD_ReadAll$(DVD_Path$(DVD_TS$, Nm$ + "0.BUP"))
+        If DVD_IOERR Or Left$(DVD_VTS$(V), 12) <> "DVDVIDEO-VTS" Then DVD_VTS$(V) = ""
+    End If
+    DVD_VOBN(V) = 0
+    For I = 1 To 9
+        F$ = DVD_Path$(DVD_TS$, Nm$ + _Trim$(Str$(I)) + ".VOB")
+        If F$ = "" Then Exit For
+        DVD_VOBF$(V, I) = F$
+        DVD_VOBSZ(V, I) = DVD_FileSize&&(F$)
+        DVD_VOBN(V) = I
+    Next
+    DVD_VtsIfo = DVD_VTS$(V)
+End Function
+
+Sub DVD_AddRange (A As _Integer64, B As _Integer64)
+    ' a run of sectors of the current chapter; joined to the previous one when it follows it
+    If DVD_NRG >= DVD_CH_R0(DVD_NCH) Then
+        If DVD_RG_B(DVD_NRG) + 1 = A Then
+            DVD_RG_B(DVD_NRG) = B
+            Exit Sub
+        End If
+    End If
+    DVD_NRG = DVD_NRG + 1
+    If DVD_NRG > UBound(DVD_RG_A) Then
+        ReDim _Preserve DVD_RG_A(0 To DVD_NRG + 256) As _Integer64
+        ReDim _Preserve DVD_RG_B(0 To DVD_NRG + 256) As _Integer64
+    End If
+    DVD_RG_A(DVD_NRG) = A
+    DVD_RG_B(DVD_NRG) = B
+End Sub
+
+Sub DVD_AddTitle (TNo As Integer, V As Integer, TTN As Integer, Angles As Integer, NPtt As Integer)
+    Dim V$, PTT As Long, NTT As Long, POfs As Long, POfsEnd As Long, NCh As Long
+    Dim PGCIT As Long, NPGC As Long, C As Long, PGCN As Long, PGN As Long
+    Dim PG As Long, NProg As Long, NCell As Long, PrgMap As Long, CPB As Long
+    Dim C1 As Long, C2 As Long, Cell As Long, CP As Long, B0 As Integer, BMode As Integer, BType As Integer
+    Dim Secs As Double, TSecs As Double, A As _Integer64, B As _Integer64, I As Integer
+    Dim Fmt As Integer, Ctrl As Long, Ph As Integer, Lng$, Ch As Integer, FirstPG As Long, T As Integer
+
+    V$ = DVD_VtsIfo$(V)
+    If V$ = "" Then Exit Sub
+    If DVD_VOBN(V) = 0 Then Exit Sub
+    PTT = DVD_BE32(V$, &HC8) * 2048
+    NTT = DVD_BE16(V$, PTT)
+    If TTN < 1 Or TTN > NTT Or NTT > 99 Then Exit Sub
+    POfs = DVD_BE32(V$, PTT + 8 + (TTN - 1) * 4)
+    If TTN < NTT Then POfsEnd = DVD_BE32(V$, PTT + 8 + TTN * 4) Else POfsEnd = DVD_BE32(V$, PTT + 4) + 1
+    NCh = (POfsEnd - POfs) \ 4
+    If NPtt > 0 And NPtt < NCh Then NCh = NPtt
+    If NCh < 1 Then Exit Sub
+    If NCh > 999 Then NCh = 999
+    PGCIT = DVD_BE32(V$, &HCC) * 2048
+    NPGC = DVD_BE16(V$, PGCIT)
+    If NPGC < 1 Then Exit Sub
+
+    If DVD_NT >= DVD_MAXT Then Exit Sub
+    T = DVD_NT + 1
+    DVD_T_NO(T) = TNo: DVD_T_VTS(T) = V: DVD_T_ANG(T) = Angles
+    DVD_T_C0(T) = DVD_NCH + 1
+    TSecs = 0: FirstPG = -1
+    For C = 1 To NCh
+        PGCN = DVD_BE16(V$, PTT + POfs + (C - 1) * 4)
+        PGN = DVD_BE16(V$, PTT + POfs + (C - 1) * 4 + 2)
+        If PGCN < 1 Or PGCN > NPGC Then _Continue
+        PG = PGCIT + DVD_BE32(V$, PGCIT + 8 + (PGCN - 1) * 8 + 4)
+        NProg = DVD_B(V$, PG + 2)
+        NCell = DVD_B(V$, PG + 3)
+        If PGN < 1 Or PGN > NProg Or NCell < 1 Then _Continue
+        If FirstPG < 0 Then FirstPG = PG
+        PrgMap = PG + DVD_BE16(V$, PG + &HE6)
+        CPB = PG + DVD_BE16(V$, PG + &HE8)
+        C1 = DVD_B(V$, PrgMap + PGN - 1)
+        If PGN < NProg Then C2 = DVD_B(V$, PrgMap + PGN) - 1 Else C2 = NCell
+        If C1 < 1 Or C2 < C1 Or C2 > NCell Then _Continue
+        ' the chapter
+        DVD_NCH = DVD_NCH + 1
+        If DVD_NCH > UBound(DVD_CH_SECS) Then
+            ReDim _Preserve DVD_CH_SECS(0 To DVD_NCH + 128) As Double
+            ReDim _Preserve DVD_CH_R0(0 To DVD_NCH + 128) As Long
+            ReDim _Preserve DVD_CH_R1(0 To DVD_NCH + 128) As Long
+            ReDim _Preserve DVD_CH_SEL(0 To DVD_NCH + 128) As Integer
+            ReDim _Preserve DVD_CH_NO(0 To DVD_NCH + 128) As Integer
+        End If
+        DVD_CH_R0(DVD_NCH) = DVD_NRG + 1
+        DVD_CH_NO(DVD_NCH) = C
+        Secs = 0
+        For Cell = C1 To C2
+            CP = CPB + (Cell - 1) * 24
+            B0 = DVD_B(V$, CP)
+            BMode = B0 \ 64: BType = (B0 \ 16) And 3
+            ' an angle block holds one cell per angle: keep the first angle only
+            If BType = 1 And BMode <> 1 Then _Continue
+            Secs = Secs + DVD_Time#(V$, CP + 4)
+            A = DVD_BE32(V$, CP + 8)
+            B = DVD_BE32(V$, CP + 20)
+            If B >= A Then DVD_AddRange A, B
+        Next
+        DVD_CH_R1(DVD_NCH) = DVD_NRG
+        DVD_CH_SECS(DVD_NCH) = Secs
+        DVD_CH_SEL(DVD_NCH) = _TRUE
+        TSecs = TSecs + Secs
+        If DVD_CH_R1(DVD_NCH) < DVD_CH_R0(DVD_NCH) Then DVD_NCH = DVD_NCH - 1 ' no sectors: not a chapter
+    Next
+    DVD_T_C1(T) = DVD_NCH
+    If DVD_T_C1(T) < DVD_T_C0(T) Then Exit Sub ' nothing usable in this title
+    DVD_T_SECS(T) = TSecs
+
+    ' audio tracks of the title set: attributes at 203h (count) / 204h (8 bytes each); the program
+    ' chain's audio control word says which stream on the disc each track really is
+    DVD_T_NA(T) = 0
+    For I = 0 To 7
+        If I >= DVD_B(V$, &H203) Then Exit For
+        Fmt = DVD_B(V$, &H204 + I * 8) \ 32
+        Ph = I
+        If FirstPG >= 0 Then
+            Ctrl = DVD_BE16(V$, FirstPG + &HC + I * 2)
+            If (Ctrl And &H8000) = 0 Then _Continue ' track not used by this title
+            Ph = (Ctrl \ 256) And 7
+        End If
+        Select Case Fmt
+            Case 0: DVD_T_AID(T, DVD_T_NA(T)) = &H80 + Ph: Lng$ = "AC3"
+            Case 2, 3: DVD_T_AID(T, DVD_T_NA(T)) = &H1C0 + Ph: Lng$ = "MPEG"
+            Case 4: DVD_T_AID(T, DVD_T_NA(T)) = &HA0 + Ph: Lng$ = "PCM"
+            Case 6: DVD_T_AID(T, DVD_T_NA(T)) = &H88 + Ph: Lng$ = "DTS"
+            Case Else: _Continue
+        End Select
+        Ch = (DVD_B(V$, &H204 + I * 8 + 1) And 7) + 1
+        If ((DVD_B(V$, &H204 + I * 8) \ 4) And 3) = 1 And DVD_B(V$, &H204 + I * 8 + 2) > 32 Then
+            Lng$ = UCase$(Chr$(DVD_B(V$, &H204 + I * 8 + 2)) + Chr$(DVD_B(V$, &H204 + I * 8 + 3))) + "  " + Lng$
+        End If
+        DVD_T_ADESC$(T, DVD_T_NA(T)) = "Track " + _Trim$(Str$(I + 1)) + ":  " + Lng$ + "  " + _Trim$(Str$(Ch)) + " ch"
+        DVD_T_NA(T) = DVD_T_NA(T) + 1
+    Next
+    DVD_NT = T
+End Sub
+
+Function DVD_Load% (Root$)
+    Dim VMG$, TT As Long, NT As Long, I As Integer, P As Long
+    DVD_Load = _FALSE
+    DVD_ERR$ = ""
+    DVD_NT = 0: DVD_NCH = 0: DVD_NRG = 0
+    For I = 1 To 99: DVD_VTSDONE(I) = _FALSE: DVD_VTS$(I) = "": Next
+    DVD_ROOT$ = DVD_Slashed$(Root$)
+    DVD_TS$ = DVD_TSDir$(Root$)
+    If DVD_TS$ = "" Then DVD_ERR$ = "No VIDEO_TS folder with a VIDEO_TS.IFO file was found there.": Exit Function
+    VMG$ = DVD_ReadAll$(DVD_Path$(DVD_TS$, "VIDEO_TS.IFO"))
+    If DVD_IOERR Or Left$(VMG$, 12) <> "DVDVIDEO-VMG" Then VMG$ = DVD_ReadAll$(DVD_Path$(DVD_TS$, "VIDEO_TS.BUP"))
+    If DVD_IOERR Or Left$(VMG$, 12) <> "DVDVIDEO-VMG" Then
+        DVD_ERR$ = "The disc's table of contents (VIDEO_TS.IFO) could not be read." + CRLF + "The disc may be dirty, damaged or still spinning up: try again in a moment."
+        Exit Function
+    End If
+    DVD_LABEL$ = DVD_RootName$(DVD_ROOT$)
+    If Len(DVD_LABEL$) < 2 Or InStr(DVD_LABEL$, ":") > 0 Then
+        ' a drive letter: the provider name in the disc's table, if any
+        DVD_LABEL$ = _Trim$(Mid$(VMG$, &H41, 32))
+        If InStr(DVD_LABEL$, Chr$(0)) > 0 Then DVD_LABEL$ = Left$(DVD_LABEL$, InStr(DVD_LABEL$, Chr$(0)) - 1)
+        If DVD_LABEL$ = "" Then DVD_LABEL$ = "DVD"
+    End If
+    TT = DVD_BE32(VMG$, &HC4) * 2048
+    NT = DVD_BE16(VMG$, TT)
+    If NT < 1 Or NT > 99 Or TT + 8 + NT * 12 > Len(VMG$) Then
+        DVD_ERR$ = "The disc's title table is not valid.": Exit Function
+    End If
+    For I = 1 To NT
+        P = TT + 8 + (I - 1) * 12
+        DVD_AddTitle I, DVD_B(VMG$, P + 6), DVD_B(VMG$, P + 7), DVD_B(VMG$, P + 1), DVD_BE16(VMG$, P + 2)
+    Next
+    If DVD_NT = 0 Then
+        DVD_ERR$ = "No playable titles were found on this disc (its title set files are missing or unreadable)."
+        Exit Function
+    End If
+    DVD_Load = _TRUE
+End Function
+
+' ---------------------------------------------------------------------------------
+'  Sectors -> ffmpeg input
+' ---------------------------------------------------------------------------------
+' One DVD sector range -> "subfile" pieces of the VOB files (they are 1 GB at most); "" + DVD_ERR$ on error
+Function DVD_RangeUrl$ (V As Integer, A As _Integer64, B As _Integer64)
+    Dim S As _Integer64, E As _Integer64, VB As _Integer64, I As Integer
+    Dim FS As _Integer64, FE As _Integer64, SS As _Integer64, EE As _Integer64, U$
+    S = A * 2048: E = (B + 1) * 2048
+    VB = 0
+    For I = 1 To DVD_VOBN(V)
+        FS = VB: FE = VB + DVD_VOBSZ(V, I)
+        If E > FS And S < FE Then
+            If S > FS Then SS = S Else SS = FS
+            If E < FE Then EE = E Else EE = FE
+            If U$ <> "" Then U$ = U$ + "|"
+            U$ = U$ + "subfile,,start," + _Trim$(Str$(SS - FS)) + ",end," + _Trim$(Str$(EE - FS)) + ",,:file:" + DVD_VOBF$(V, I)
+        End If
+        VB = FE
+    Next
+    If E > VB Then
+        DVD_ERR$ = "The VOB files are shorter than the disc's table says (sector " + _Trim$(Str$(B)) + ")." + CRLF + "Is this a complete copy of the disc ?"
+        DVD_RangeUrl = ""
+        Exit Function
+    End If
+    DVD_RangeUrl = U$
+End Function
+
+' Can the first sectors at DVD sector A be read, and are they plain MPEG ?  0 = yes, 1 = read error,
+' 2 = scrambled (CSS), 3 = not DVD video
+Function DVD_CheckSectors% (V As Integer, A As _Integer64, Count As Long)
+    Dim S As _Integer64, VB As _Integer64, I As Integer, N As Long, K As Long, P As Long
+    Dim F$, Ofs As _Integer64, Sec$, Bad As Long, Sid As Integer
+    DVD_CheckSectors = 1
+    S = A * 2048: VB = 0
+    For I = 1 To DVD_VOBN(V)
+        If S < VB + DVD_VOBSZ(V, I) Then F$ = DVD_VOBF$(V, I): Ofs = S - VB: Exit For
+        VB = VB + DVD_VOBSZ(V, I)
+    Next
+    If F$ = "" Then Exit Function
+    Sec$ = Space$(2048)
+    DVD_IOERR = _FALSE
+    N = FreeFile
+    On Error GoTo DVDREADFAILED
+    Open F$ For Binary Access Read As #N
+    If DVD_IOERR Then On Error GoTo 0: Exit Function
+    For K = 0 To Count - 1
+        If Ofs + (K + 1) * 2048 > LOF(N) Then Exit For
+        Get #N, Ofs + K * 2048 + 1, Sec$
+        If DVD_IOERR Then Exit For
+        If Left$(Sec$, 4) <> Chr$(0) + Chr$(0) + Chr$(1) + Chr$(&HBA) Then
+            Bad = Bad + 1
+        Else
+            ' the first packet after the pack header (14 bytes + stuffing)
+            P = 14 + (Asc(Sec$, 14) And 7)
+            If Mid$(Sec$, P + 1, 3) = Chr$(0) + Chr$(0) + Chr$(1) Then
+                Sid = Asc(Sec$, P + 4)
+                If (Sid >= &HC0 And Sid <= &HEF) Or Sid = &HBD Then
+                    If (Asc(Sec$, P + 7) And &H30) <> 0 Then
+                        Close #N
+                        On Error GoTo 0
+                        DVD_CheckSectors = 2
+                        Exit Function
+                    End If
+                End If
+            End If
+        End If
+    Next
+    Close #N
+    On Error GoTo 0
+    If DVD_IOERR Then Exit Function
+    If Bad > Count \ 2 Then DVD_CheckSectors = 3: Exit Function
+    DVD_CheckSectors = 0
+End Function
+
+Function DVD_ProbeSecs# (F$)
+    ' length of a finished file, 0 when ffprobe cannot read it
+    Dim T$, R$
+    DVD_ProbeSecs = 0
+    If Not _FileExists(F$) Then Exit Function
+    If DVD_FileSize&&(F$) < 1024 Then Exit Function
+    T$ = "dvdprobe.txt"
+    If _FileExists(T$) Then Kill T$
+    Shell _Hide "ffprobe -v error -show_entries format=duration -of csv=p=0 " + Chr$(34) + F$ + Chr$(34) + " > " + T$ + " 2>" + NULL$
+    If _FileExists(T$) Then
+        R$ = DVD_ReadAll$(T$)
+        Kill T$
+        DVD_ProbeSecs = Val(_Trim$(R$))
+    End If
+End Function
+
+Function DVD_LogTail$ (F$)
+    Dim S$, L As Long
+    S$ = DVD_ReadAll$(F$)
+    If DVD_IOERR Then DVD_LogTail = "": Exit Function
+    L = Len(S$)
+    If L > 600 Then S$ = "..." + Right$(S$, 600)
+    DVD_LogTail = _Trim$(S$)
+End Function
+
+Function DVD_HasEncoder% (E$)
+    Static Done As Integer, List$
+    Dim F$
+    If Not Done Then
+        Done = _TRUE
+        F$ = "dvdenc.txt"
+        If _FileExists(F$) Then Kill F$
+        Shell _Hide "ffmpeg -hide_banner -encoders > " + F$ + " 2>&1"
+        List$ = DVD_ReadAll$(F$)
+        If _FileExists(F$) Then Kill F$
+    End If
+    DVD_HasEncoder = InStr(List$, " " + E$ + " ") > 0
+End Function
+
+' ---------------------------------------------------------------------------------
+'  The DVD page
+' ---------------------------------------------------------------------------------
+Sub MM_DvdOpen
+    If MM_BUSY Then Exit Sub
+    MM_ShowPage 2
+    MM_DvdRescan
+End Sub
+
+Sub MM_DvdRescan
+    Dim I As Integer, Items$
+    MM_SetCap DvdHeadLB, "Looking for DVDs..."
+    MM_DvdClear
+    MM_Pump
+    DVD_Scan
+    MM_UI_BUSY = _TRUE
+    ResetList DvdDiscDD
+    For I = 1 To DVD_NDISC
+        AddItem DvdDiscDD, DVD_RootName$(DVD_DISC$(I)) + "   (" + DVD_DISC$(I) + ")"
+    Next
+    MM_UI_BUSY = _FALSE
+    If DVD_NDISC = 0 Then
+        MM_SetCap DvdHeadLB, "No DVD found"
+        MM_SetCap DvdInfoLB, "Insert a DVD (let your system mount it) and press Rescan drives, or press Browse to pick a DVD folder: a disc, a mounted ISO image or a copied VIDEO_TS folder." + CRLF + CRLF + "Copy protected (CSS encrypted) discs cannot be read."
+        Exit Sub
+    End If
+    MM_UI_BUSY = _TRUE
+    Control(DvdDiscDD).Value = 1
+    MM_UI_BUSY = _FALSE
+    MM_DvdLoadDisc 1
+End Sub
+
+Sub MM_DvdBrowse
+    Dim T$
+    T$ = _SelectFolderDialog$("Select the DVD, or its VIDEO_TS folder", "")
+    If T$ = "" Then Exit Sub
+    If DVD_TSDir$(T$) = "" Then
+        INFO_DIALOG "NO DVD VIDEO", "No DVD video (a VIDEO_TS folder with VIDEO_TS.IFO) was found in:" + CRLF + CRLF + T$, "warning"
+        Exit Sub
+    End If
+    DVD_AddDisc T$
+    MM_UI_BUSY = _TRUE
+    ResetList DvdDiscDD
+    Dim I As Integer, K As Integer
+    For I = 1 To DVD_NDISC
+        AddItem DvdDiscDD, DVD_RootName$(DVD_DISC$(I)) + "   (" + DVD_DISC$(I) + ")"
+        If DVD_DISC$(I) = DVD_Slashed$(T$) Then K = I
+    Next
+    If K < 1 Then K = DVD_NDISC
+    Control(DvdDiscDD).Value = K
+    MM_UI_BUSY = _FALSE
+    MM_DvdLoadDisc K
+End Sub
+
+Sub MM_DvdClear
+    MM_UI_BUSY = _TRUE
+    ResetList DvdTitleDD
+    ResetList DvdChapLBX
+    ResetList DvdAudDD
+    MM_UI_BUSY = _FALSE
+    DVD_CURT = 0
+    MM_SetCap DvdInfoLB, ""
+    MM_En DvdGoBtn, _FALSE
+    MM_En DvdAllBtn, _FALSE
+    MM_En DvdNoneBtn, _FALSE
+End Sub
+
+Sub MM_DvdLoadDisc (K As Integer)
+    Dim I As Integer, Best As Integer, S$
+    MM_DvdClear
+    If K < 1 Or K > DVD_NDISC Then Exit Sub
+    MM_SetCap DvdHeadLB, "Reading " + DVD_RootName$(DVD_DISC$(K)) + "..."
+    MM_Pump
+    If Not DVD_Load(DVD_DISC$(K)) Then
+        MM_SetCap DvdHeadLB, "This DVD could not be read"
+        MM_SetCap DvdInfoLB, DVD_ERR$
+        Exit Sub
+    End If
+    MM_UI_BUSY = _TRUE
+    Best = 1
+    For I = 1 To DVD_NT
+        If DVD_T_SECS(I) > DVD_T_SECS(Best) Then Best = I
+    Next
+    For I = 1 To DVD_NT
+        S$ = "Title " + _Trim$(Str$(DVD_T_NO(I))) + "    " + DVD_Clock$(DVD_T_SECS(I)) + "    " + _Trim$(Str$(DVD_T_C1(I) - DVD_T_C0(I) + 1)) + " chapters"
+        If DVD_T_ANG(I) > 1 Then S$ = S$ + "    " + _Trim$(Str$(DVD_T_ANG(I))) + " angles"
+        If I = Best Then S$ = S$ + "    (main feature)"
+        AddItem DvdTitleDD, S$
+    Next
+    Control(DvdTitleDD).Value = Best
+    MM_UI_BUSY = _FALSE
+    MM_SetCap DvdHeadLB, "DVD:  " + DVD_LABEL$ + "    " + _Trim$(Str$(DVD_NT)) + " titles"
+    MM_DvdShowTitle Best
+End Sub
+
+Function MM_DvdChapText$ (C As Long, StartSecs As Double)
+    Dim M$
+    If DVD_CH_SEL(C) Then M$ = "[X]" Else M$ = "[  ]"
+    MM_DvdChapText = M$ + "   Chapter " + Right$("  " + _Trim$(Str$(DVD_CH_NO(C))), 3) + "     " + DVD_Clock$(DVD_CH_SECS(C)) + "     starts at " + DVD_Clock$(StartSecs)
+End Function
+
+Sub MM_DvdShowTitle (T As Integer)
+    Dim C As Long, St As Double, I As Integer
+    If T < 1 Or T > DVD_NT Then Exit Sub
+    DVD_CURT = T
+    MM_UI_BUSY = _TRUE
+    ResetList DvdChapLBX
+    St = 0
+    For C = DVD_T_C0(T) To DVD_T_C1(T)
+        AddItem DvdChapLBX, MM_DvdChapText$(C, St)
+        St = St + DVD_CH_SECS(C)
+    Next
+    ResetList DvdAudDD
+    For I = 0 To DVD_T_NA(T) - 1
+        AddItem DvdAudDD, DVD_T_ADESC$(T, I)
+    Next
+    If DVD_T_NA(T) = 0 Then AddItem DvdAudDD, "(no audio track: a silent video)"
+    Control(DvdAudDD).Value = 1
+    MM_UI_BUSY = _FALSE
+    MM_En DvdAllBtn, _TRUE
+    MM_En DvdNoneBtn, _TRUE
+    MM_DvdInfo
+End Sub
+
+Sub MM_DvdSetAll (V As Integer)
+    Dim C As Long, St As Double, T As Integer
+    T = DVD_CURT
+    If T < 1 Then Exit Sub
+    St = 0
+    For C = DVD_T_C0(T) To DVD_T_C1(T)
+        DVD_CH_SEL(C) = V
+        ReplaceItem DvdChapLBX, C - DVD_T_C0(T) + 1, MM_DvdChapText$(C, St)
+        St = St + DVD_CH_SECS(C)
+    Next
+    Control(DvdChapLBX).Redraw = True
+    MM_DvdInfo
+End Sub
+
+Sub MM_DvdToggle
+    Dim I As Long, C As Long, St As Double, K As Long, T As Integer
+    T = DVD_CURT
+    If T < 1 Then Exit Sub
+    ' a click on the scroll bar is not a choice
+    If Control(DvdChapLBX).HasVScrollbar And __UI_MouseLeft >= Control(DvdChapLBX).Left + Control(DvdChapLBX).Width - 25 Then Exit Sub
+    I = Control(DvdChapLBX).Value
+    If I < 1 Or I > DVD_T_C1(T) - DVD_T_C0(T) + 1 Then Exit Sub
+    C = DVD_T_C0(T) + I - 1
+    DVD_CH_SEL(C) = Not DVD_CH_SEL(C)
+    St = 0
+    For K = DVD_T_C0(T) To C - 1: St = St + DVD_CH_SECS(K): Next
+    ReplaceItem DvdChapLBX, I, MM_DvdChapText$(C, St)
+    Control(DvdChapLBX).Redraw = True
+    MM_DvdInfo
+End Sub
+
+Sub MM_DvdInfo
+    Dim T As Integer, C As Long, N As Long, Secs As Double, Sz As _Integer64, R As Long, S$
+    T = DVD_CURT
+    If T < 1 Then Exit Sub
+    For C = DVD_T_C0(T) To DVD_T_C1(T)
+        If DVD_CH_SEL(C) Then
+            N = N + 1
+            Secs = Secs + DVD_CH_SECS(C)
+            For R = DVD_CH_R0(C) To DVD_CH_R1(C)
+                Sz = Sz + (DVD_RG_B(R) - DVD_RG_A(R) + 1) * 2048
+            Next
+        End If
+    Next
+    S$ = _Trim$(Str$(N)) + " of " + _Trim$(Str$(DVD_T_C1(T) - DVD_T_C0(T) + 1)) + " chapters selected:  " + DVD_Clock$(Secs)
+    S$ = S$ + "  (" + MM_Fmt$("####.#", Sz / 1048576#) + " MB of DVD video)" + CRLF + CRLF
+    S$ = S$ + "Click a chapter to pick it or leave it out." + CRLF + CRLF
+    S$ = S$ + "Extract makes an MP4 (H.264 + AAC, square pixels, deinterlaced when needed) in X16VIDPROJECTS/DVD and uses it as the source video: then choose the output and convert as usual." + CRLF + CRLF
+    S$ = S$ + "Copy protected (CSS encrypted) discs cannot be read."
+    If DVD_T_ANG(T) > 1 Then S$ = S$ + CRLF + "This title has " + _Trim$(Str$(DVD_T_ANG(T))) + " camera angles: the first one is used."
+    MM_SetCap DvdInfoLB, S$
+    MM_En DvdGoBtn, (N > 0)
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  Extraction
+' ---------------------------------------------------------------------------------
+Sub MM_DvdExtract
+    Dim T As Integer, V As Integer, C As Long, R As Long, NRun As Integer, I As Integer
+    Dim RunC0(1 To 999) As Long, RunC1(1 To 999) As Long, Url$(1 To 999)
+    Dim U$, Piece$, Chk As Integer, NSel As Long, OName$, Out$, DDir$, Pop$, Cmd$, Vf$, Venc$, Amap$
+    Dim Part$, Msg$, OK As Integer, Secs As Double, ChTag$, FirstC As Long, LastC As Long, AllSel As Integer
+    Dim F As Integer, Want As Double
+
+    If MM_BUSY Then Exit Sub
+    T = DVD_CURT
+    If T < 1 Or T > DVD_NT Then Exit Sub
+    V = DVD_T_VTS(T)
+
+    ' ---- runs of chapters that follow each other
+    NRun = 0: NSel = 0: AllSel = _TRUE: FirstC = 0: LastC = 0
+    For C = DVD_T_C0(T) To DVD_T_C1(T)
+        If DVD_CH_SEL(C) Then
+            NSel = NSel + 1
+            Want = Want + DVD_CH_SECS(C)
+            If FirstC = 0 Then FirstC = C
+            LastC = C
+            If NRun > 0 _AndAlso RunC1(NRun) = C - 1 Then
+                RunC1(NRun) = C
+            Else
+                NRun = NRun + 1
+                RunC0(NRun) = C: RunC1(NRun) = C
+            End If
+        Else
+            AllSel = _FALSE
+        End If
+    Next
+    If NSel = 0 Then INFO_DIALOG "DVD", "Pick at least one chapter.", "info": Exit Sub
+
+    ' ---- the sectors of every run, and a look at the first sectors of each
+    For I = 1 To NRun
+        U$ = ""
+        For C = RunC0(I) To RunC1(I)
+            For R = DVD_CH_R0(C) To DVD_CH_R1(C)
+                Piece$ = DVD_RangeUrl$(V, DVD_RG_A(R), DVD_RG_B(R))
+                If Piece$ = "" Then INFO_DIALOG "DVD", DVD_ERR$, "error": Exit Sub
+                If U$ <> "" Then U$ = U$ + "|"
+                U$ = U$ + Piece$
+            Next
+        Next
+        Url$(I) = "concat:" + U$
+        If Len(Url$(I)) > 7000 Then
+            INFO_DIALOG "DVD", "These chapters are stored in too many pieces for one ffmpeg command." + CRLF + "Pick fewer chapters at a time.", "warning"
+            Exit Sub
+        End If
+        Chk = DVD_CheckSectors%(V, DVD_RG_A(DVD_CH_R0(RunC0(I))), 32)
+        Select Case Chk
+            Case 1
+                INFO_DIALOG "DVD NOT READABLE", "The DVD could not be read (sector " + _Trim$(Str$(DVD_RG_A(DVD_CH_R0(RunC0(I))))) + ")." + CRLF + CRLF + "This happens with copy protected (CSS encrypted) discs, with a dirty or scratched disc, or with a drive that is still spinning up." + CRLF + "Clean the disc and try again, or use an unprotected disc or folder.", "error"
+                Exit Sub
+            Case 2
+                INFO_DIALOG "COPY PROTECTED DVD", "This DVD is copy protected (CSS encrypted)." + CRLF + CRLF + "Movie Maker can only read DVDs without copy protection: home made discs, DVD-R / DVD+R recordings and copied VIDEO_TS folders of such discs.", "error"
+                Exit Sub
+            Case 3
+                INFO_DIALOG "DVD", "The chosen chapters do not hold DVD video (MPEG program stream)." + CRLF + "The disc or folder may be damaged.", "error"
+                Exit Sub
+        End Select
+    Next
+
+    ' ---- names: X16VIDPROJECTS/DVD/<label>_T<title>_<chapters>.mp4
+    If AllSel Then
+        ChTag$ = "ALL"
+    ElseIf NSel = 1 Then
+        ChTag$ = "C" + Right$("0" + _Trim$(Str$(DVD_CH_NO(FirstC))), 2)
+    ElseIf NRun = 1 Then
+        ChTag$ = "C" + Right$("0" + _Trim$(Str$(DVD_CH_NO(FirstC))), 2) + "-" + Right$("0" + _Trim$(Str$(DVD_CH_NO(LastC))), 2)
+    Else
+        ChTag$ = "C" + Right$("0" + _Trim$(Str$(DVD_CH_NO(FirstC))), 2) + "-" + Right$("0" + _Trim$(Str$(DVD_CH_NO(LastC))), 2) + "_" + _Trim$(Str$(NSel)) + "CH"
+    End If
+    OName$ = DVD_SafeName$(DVD_LABEL$) + "_T" + Right$("0" + _Trim$(Str$(DVD_T_NO(T))), 2) + "_" + ChTag$
+    DDir$ = ProjectHome$ + Slash$ + "DVD" + Slash$
+    If Not _DirExists(ProjectHome$) Then MkDir ProjectHome$
+    If Not _DirExists(DDir$) Then MkDir DDir$
+    If Not _DirExists(DDir$) Then INFO_DIALOG "DVD", "The folder " + DDir$ + " could not be made.", "error": Exit Sub
+    Out$ = DDir$ + OName$ + ".mp4"
+    If _FileExists(Out$) Then
+        Secs = DVD_ProbeSecs#(Out$)
+        If Secs > Want * .9 And Secs > 0 Then
+            If GotYES("ALREADY EXTRACTED", OName$ + ".mp4 is already in X16VIDPROJECTS/DVD (" + DVD_Clock$(Secs) + ")." + CRLF + CRLF + "Use it again ?   (No = extract it again)", _TRUE) Then
+                MM_DvdUse Out$
+                Exit Sub
+            End If
+        End If
+    End If
+
+    ' ---- ffmpeg settings
+    Vf$ = "bwdif=mode=send_frame:deint=interlaced,scale=trunc(iw*sar/2)*2:ih,setsar=1"
+    If DVD_HasEncoder("libx264") Then
+        Venc$ = " -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p"
+    Else
+        Venc$ = " -c:v mpeg4 -q:v 2 -pix_fmt yuv420p"
+    End If
+    I = MM_Sel(DvdAudDD) - 1
+    If I < 0 Or I >= DVD_T_NA(T) Then
+        Amap$ = " -an"
+    Else
+        Amap$ = " -map " + Chr$(34) + "0:i:0x" + LCase$(Hex$(DVD_T_AID(T, I))) + "?" + Chr$(34) + " -c:a aac -b:a 192k -ac 2"
+    End If
+
+    ' ---- go: the conversion page shows ffmpeg at work
+    Pop$ = _CWD$
+    MM_BUSY = _TRUE: MM_DONE = _FALSE: MM_CANCEL = _FALSE: MM_SNAPREQ = _FALSE: MM_ABORT_REQ = _FALSE: MM_ABORTED = _FALSE
+    MM_DVD_RUN = _TRUE: MM_DVD_ABORT = _FALSE
+    MM_ShowPage 1
+    MM_En CancelBtn, _TRUE: MM_En SnapBtn, _FALSE: MM_En PlayBtn, _FALSE: MM_En OpenBtn, _FALSE
+    MM_Vis BackBtn, _FALSE
+    Control(ConvPB).Value = 0
+    MM_ConvTitle "DVD extraction"
+    MM_ConvText "Title " + _Trim$(Str$(DVD_T_NO(T))) + ", " + _Trim$(Str$(NSel)) + " chapter(s), " + DVD_Clock$(Want) + CRLF + "-> " + OName$ + ".mp4" + CRLF + CRLF + "Press Cancel to stop."
+    SetMyScreen 840, 600
+    MM_Show
+    ChDir DDir$
+    SAFE_KILL "dvdrip.log"
+    OK = _TRUE
+    For I = 1 To NRun
+        If NRun = 1 Then Part$ = OName$ + ".mp4" Else Part$ = OName$ + "_part" + _Trim$(Str$(I)) + ".mp4"
+        SAFE_KILL Part$
+        Cmd$ = "ffmpeg -y -hide_banner -loglevel error -probesize 100M -analyzeduration 100M -fflags +genpts+discardcorrupt -i " + Chr$(34) + Url$(I) + Chr$(34)
+        Cmd$ = Cmd$ + " -map 0:v:0" + Amap$ + " -vf " + Chr$(34) + Vf$ + Chr$(34) + Venc$ + " -movflags +faststart -max_muxing_queue_size 4096 " + Part$ + " 2> dvdrip.log"
+        If NRun > 1 Then MM_ConvTitle "DVD extraction, part " + _Trim$(Str$(I)) + " of " + _Trim$(Str$(NRun)) Else MM_ConvTitle "DVD extraction"
+        Control(ConvPB).Value = Int((I - 1) * 100 / NRun)
+        RUN_FFMPEG Cmd$, "DVD TITLE " + _Trim$(Str$(DVD_T_NO(T))), _FALSE
+        If MM_DVD_ABORT Then OK = _FALSE: Msg$ = "": Exit For
+        Secs = DVD_ProbeSecs#(Part$)
+        If FFMPEG_ERROR Or Secs < .5 Then
+            OK = _FALSE
+            Msg$ = "ffmpeg could not make the MP4 from the DVD."
+            U$ = DVD_LogTail$("dvdrip.log")
+            If U$ <> "" Then Msg$ = Msg$ + CRLF + CRLF + "ffmpeg said:" + CRLF + U$
+            Exit For
+        End If
+    Next
+    If OK And NRun > 1 Then
+        ' the parts, joined without re-encoding
+        F = FreeFile
+        Open "dvdparts.txt" For Output As #F
+        For I = 1 To NRun
+            Print #F, "file '" + OName$ + "_part" + _Trim$(Str$(I)) + ".mp4'"
+        Next
+        Close #F
+        SAFE_KILL OName$ + ".mp4"
+        MM_ConvTitle "DVD extraction, joining the parts"
+        RUN_FFMPEG "ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i dvdparts.txt -c copy -movflags +faststart " + OName$ + ".mp4 2> dvdrip.log", "JOINING", _FALSE
+        If MM_DVD_ABORT Then
+            OK = _FALSE: Msg$ = ""
+        ElseIf FFMPEG_ERROR Or DVD_ProbeSecs#(OName$ + ".mp4") < .5 Then
+            OK = _FALSE
+            Msg$ = "ffmpeg could not join the parts."
+            U$ = DVD_LogTail$("dvdrip.log")
+            If U$ <> "" Then Msg$ = Msg$ + CRLF + CRLF + "ffmpeg said:" + CRLF + U$
+        End If
+        SAFE_KILL "dvdparts.txt"
+        For I = 1 To NRun
+            SAFE_KILL OName$ + "_part" + _Trim$(Str$(I)) + ".mp4"
+        Next
+    End If
+    If Not OK Then
+        ' nothing half made stays behind
+        For I = 1 To NRun
+            SAFE_KILL OName$ + "_part" + _Trim$(Str$(I)) + ".mp4"
+        Next
+        SAFE_KILL OName$ + ".mp4"
+        SAFE_KILL "dvdparts.txt"
+    End If
+    SAFE_KILL "dvdrip.log"
+    SAFE_KILL "ffmpeg-out.dat"
+    ChDir Pop$
+    MM_DVD_RUN = _FALSE
+    MM_BUSY = _FALSE
+    MM_CANCEL = _FALSE
+    If OK Then
+        MM_DvdUse Out$
+    Else
+        MM_ShowPage 2
+        If MM_DVD_ABORT Then
+            MM_SetCap DvdHeadLB, "Extraction cancelled"
+        Else
+            INFO_DIALOG "DVD EXTRACTION FAILED", Msg$, "error"
+        End If
+    End If
+    MM_DVD_ABORT = _FALSE
+End Sub
+
+' The finished MP4 becomes the source video (as "Choose Video..." would make it)
+Sub MM_DvdUse (F$)
+    TName$ = F$
+    SUCCESS = _TRUE
+    VIDEO_IS_PICKED = _TRUE
+    NEW_VIDEO_PROJECT = _TRUE
+    USE_EXISTING_FRAMEFOLDER = _FALSE
+    GetSource_Parameters TName$
+    DName$ = TName$
+    MM_SRCFILE$ = TName$
+    MM_DVD_SRCFILE$ = TName$
+    MM_CropList
+    If Src_Aspect > 1.9 Then MM_SetSel CropDD, 4 Else MM_SetSel CropDD, 1
+    MM_LASTAUTO$ = "": MM_SetText OutTB, ""
+    MM_ShowPage 0
+    MM_STATUSTXT$ = "Source: DVD " + DVD_LABEL$ + ", title " + _Trim$(Str$(DVD_T_NO(DVD_CURT))) + "  ->  " + F$
+End Sub
+
+' After a conversion from a DVD extraction: keep the temporary MP4 or delete it
+Sub MM_DvdAskDelete
+    Dim F$
+    F$ = MM_DVD_SRCFILE$
+    If F$ = "" Then Exit Sub
+    If F$ <> MM_SRCFILE$ Then MM_DVD_SRCFILE$ = "": Exit Sub ' another video was chosen since
+    If Not _FileExists(F$) Then MM_DVD_SRCFILE$ = "": Exit Sub
+    If Not GotYES("DELETE TEMPORARY VIDEO FILE ?", "Delete the temporary video file made from the DVD ?" + CRLF + CRLF + GetFileName(F$) + GetFileExt(F$) + "  (" + MM_Fmt$("#####.#", DVD_FileSize&&(F$) / 1048576#) + " MB, in X16VIDPROJECTS/DVD)" + CRLF + CRLF + "Yes = delete it.   No = keep it, so these chapters need not be extracted again.", _FALSE) Then Exit Sub
+    SAFE_KILL F$
+    If _FileExists(F$) Then
+        INFO_DIALOG "DVD", "The temporary video file could not be deleted:" + CRLF + CRLF + F$, "warning"
+    Else
+        MM_DVD_SRCFILE$ = ""
+    End If
+End Sub
+
+' QB64 wants an error handler label at module level; only reached by a read error in the code above
+DVDREADFAILED:
+DVD_IOERR = _TRUE
+Resume Next

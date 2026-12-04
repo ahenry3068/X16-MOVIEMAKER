@@ -56,6 +56,7 @@ Const VGA_X_TYPE = 88
 ' VGA 16 color is VTYPE 88 with header BPP = 4: 4 bit planar frames (EGA mode 0Dh layout) + 16 palette entries of 6 bit R,G,B
 
 Dim Shared ENABLE_VGA As Integer
+Dim Shared ENABLE_K2 As Integer ' EXPERIMENTAL WildBits K2 output type
 Dim Shared FOR_VGA As Integer
 Dim Shared DO_JPG As Integer
 Dim Shared DO_WEBP As Integer
@@ -74,6 +75,8 @@ Dim Shared VGA_13H As Integer
 FOR_VGA = _FALSE
 VGA_MODEX = _FALSE
 VGA_13H = _FALSE
+Dim Shared VGA_VESA As Integer ' VTYPE 87: VESA 640 x 480 or 800 x 600, 256 colours (PLAYVSPV), a sub type of the VGA choice
+Const VGA_VESA_TYPE = 87
 Dim Shared VGA_16C As Integer ' VTYPE 88 with BPP 4, a sub type of the VGA choice (FOR_VGA is also true)
 Dim Shared VGA16_BARS As Integer ' picture shorter than the screen: palette index 0 is kept black for the bars
 VGA_16C = _FALSE
@@ -714,3 +717,95 @@ If USE_ASK_PLAYER Then
 End If
 
 NO_LIMITS = _FALSE
+
+' ---- Tandy 1000 TVD1 output (the VGA / MS-DOS drop down's Tandy choice), see TVD-WRITER.BM
+Const TVD_PREROLL = 4
+Const TVD_W = 160
+
+Dim Shared FOR_TVD As Integer
+Dim Shared TVD_HGT As Long ' band lines: 150 (16:9) .. 200 (4:3)
+Dim Shared TVD_RATE As Long ' audio samples a second
+Dim Shared TVD_FPS As Long
+Dim Shared TVD_SPF As Long ' samples a frame
+Dim Shared TVD_ABLOCK As Long ' audio block bytes (padded to sectors)
+Dim Shared TVD_HALF As Long ' half picture bytes (padded to sectors)
+Dim Shared TVD_TOP As Long ' the band's first screen line
+Dim Shared TVD_LFN As Long
+Dim Shared TVD_N As Long ' frames written
+Dim Shared TVD_FRAMES As Long
+Dim Shared TVD_OFFCOL As Long ' BMP palette entries that were not exact Tandy colours
+Dim Shared TVD_ERR$
+Dim Shared TVD_MAP$ ' the -remap palette file (16 x 1 PPM)
+Dim Shared TVD_PR(0 To 15) As Long, TVD_PG(0 To 15) As Long, TVD_PB(0 To 15) As Long
+ReDim Shared TVD_SND(0 To 0) As _Unsigned _Byte ' all the sound bytes the file needs
+ReDim Shared TVD_REC(0 To 0) As _Unsigned _Byte ' one record
+
+' ---- EXPERIMENTAL WildBits K2 output, see K2-WRITER.BM
+Const K2_W = 320
+Const K2_SIZE = 56320 ' the biggest picture (320 x 176); K2_PIX is this movie's
+Const K2_AUDMAX = 1530
+' encoder tuning: defaults, and the values used (set from the form by MM_ApplyK2)
+Const K2_DEF_SCENE = 6 ' RMS colour error (0-441) allowed when a frame is moved onto the palette on screen
+Const K2_DEF_MAXSCENE = 200 ' frames: a fresh palette at least this often (convert.py BM3_MAX_SCENE)
+Const K2_DEF_MINRUN = 10 ' shorter repeats are written as literals: cheaper for the 65816 (rle128.py PLAYER_MIN_RUN)
+Const K2_DEF_MINSKIP = 8 ' shortest run of unchanged pixels written as a skip (convert.py BM3_MIN_SKIP)
+Dim Shared K2_SCENE_T As Double, K2_MAXSCENE As Long, K2_MINRUN As Long, K2_MINSKIP As Long
+' pacing: the player's clock, as convert.py --read-ahead models it (ticks)
+Const K2_HOLD_LATE = 3
+Const K2_NAMESLOT = 64 ' the player template's name slot (bytes, plus a zero)
+Const K2_NAMEMAX = 52 ' the player keeps 52 characters of a long name (fat.DIR_NAME_MAX) ' ticks the player may be behind before a frame becomes a repeat (BM3_HOLD_LATE)
+Dim Shared K2_SD25 As Integer ' the 25 MHz SD core (else 12.5 MHz)
+Dim Shared K2_PACE As Integer ' insert repeat frames to keep the picture with the sound
+Dim Shared K2_CURSOR As Double, K2_FLIP As Double
+Dim Shared K2_PACEHOLDS As Long, K2_LATEPRED As Long, K2_ESTSUM As Double, K2_ESTMAX As Double
+Dim Shared K2_MODE As Integer ' frame types: 1 automatic, 2 raw only, 3 RLE key frames only, 4 key + change (no repeats)
+
+Dim Shared FOR_K2 As Integer
+Dim Shared K2_LFN As Long
+Dim Shared K2_N As Long ' frames written
+Dim Shared K2_FRAMES As Long
+Dim Shared K2_FPS As Double
+Dim Shared K2_TPF As Integer ' 60 Hz ticks a frame
+Dim Shared K2_HGT As Long ' 176 or 88
+Dim Shared K2_PIX As Long ' pixels in a picture
+Dim Shared K2_RAWS As Long ' sectors in a raw record (115 / 60)
+Dim Shared K2_TOLV As Long ' change frame tolerance (RGB distance) from the form
+Dim Shared K2_PLAYER As Integer ' write the patched player .pgz
+Dim Shared K2_KBPS As Integer
+Dim Shared K2_DECODED As Long
+Dim Shared K2_SINCEKEY As Long
+Dim Shared K2_HAVEKEY As Integer
+Dim Shared K2_GEN As Long, K2_REFGEN As Long, K2_BACKGEN As Long ' palette number now / of the front / of the back buffer
+Dim Shared K2_TOTSECT As _Unsigned Long
+Dim Shared K2_ALEN As _Unsigned Long
+Dim Shared K2_ERR$
+Dim Shared K2_STAT(0 To 3) As Long
+Dim Shared K2_MP3FILE$
+ReDim Shared K2_MP3(0 To 0) As _Unsigned _Byte
+ReDim Shared K2_REF(0 To K2_SIZE - 1) As _Unsigned _Byte ' the picture on screen (front buffer)
+ReDim Shared K2_BACK(0 To K2_SIZE - 1) As _Unsigned _Byte ' the player's hidden buffer: two pictures ago
+ReDim Shared K2_IMG(0 To K2_SIZE - 1) As _Unsigned _Byte
+ReDim Shared K2_FULL(0 To K2_SIZE - 1) As _Unsigned _Byte ' the frame before the tolerance is applied
+ReDim Shared K2_SAME(0 To K2_SIZE - 1) As _Byte
+ReDim Shared K2_ENC(0 To 70000) As _Unsigned _Byte
+ReDim Shared K2_KEYENC(0 To 70000) As _Unsigned _Byte
+Dim Shared K2_ENCLEN As Long
+Dim Shared K2_CR(0 To 255) As Long, K2_CG(0 To 255) As Long, K2_CB(0 To 255) As Long ' palette on screen
+
+' ---- From DVD (DVD-RIP.BM)
+Const DVD_MAXDISC = 16
+Const DVD_MAXT = 99
+Dim Shared DVD_NDISC As Integer, DVD_DISC$(1 To DVD_MAXDISC)
+Dim Shared DVD_ROOT$, DVD_TS$, DVD_LABEL$, DVD_ERR$, DVD_IOERR As Integer
+Dim Shared DVD_VTS$(1 To 99), DVD_VTSDONE(1 To 99) As Integer
+Dim Shared DVD_VOBN(1 To 99) As Integer, DVD_VOBF$(1 To 99, 1 To 9), DVD_VOBSZ(1 To 99, 1 To 9) As _Integer64
+Dim Shared DVD_NT As Integer, DVD_CURT As Integer
+Dim Shared DVD_T_NO(1 To DVD_MAXT) As Integer, DVD_T_VTS(1 To DVD_MAXT) As Integer, DVD_T_ANG(1 To DVD_MAXT) As Integer
+Dim Shared DVD_T_C0(1 To DVD_MAXT) As Long, DVD_T_C1(1 To DVD_MAXT) As Long, DVD_T_SECS(1 To DVD_MAXT) As Double
+Dim Shared DVD_T_NA(1 To DVD_MAXT) As Integer, DVD_T_AID(1 To DVD_MAXT, 0 To 7) As Long, DVD_T_ADESC$(1 To DVD_MAXT, 0 To 7)
+Dim Shared DVD_NCH As Long, DVD_NRG As Long
+ReDim Shared DVD_CH_SECS(0 To 256) As Double, DVD_CH_R0(0 To 256) As Long, DVD_CH_R1(0 To 256) As Long
+ReDim Shared DVD_CH_SEL(0 To 256) As Integer, DVD_CH_NO(0 To 256) As Integer
+ReDim Shared DVD_RG_A(0 To 1024) As _Integer64, DVD_RG_B(0 To 1024) As _Integer64
+Dim Shared MM_DVD_SRCFILE$ ' the MP4 extracted from a DVD, while it is the source video
+Dim Shared MM_DVD_RUN As Integer, MM_DVD_ABORT As Integer ' an extraction is running / was cancelled

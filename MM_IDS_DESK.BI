@@ -3,11 +3,13 @@ DIM SHARED UnlockFR AS LONG
 DIM SHARED NoLimitsCB AS LONG
 DIM SHARED VgaCB AS LONG
 DIM SHARED AmigaCB AS LONG
+DIM SHARED K2CB AS LONG
 DIM SHARED AboutBtn AS LONG
 DIM SHARED LicenseBtn AS LONG
 DIM SHARED SrcFR AS LONG
 DIM SHARED SrcBtn AS LONG
 DIM SHARED FramesBtn AS LONG
+DIM SHARED DvdBtn AS LONG
 DIM SHARED SrcNameLB AS LONG
 DIM SHARED SrcInfoLB AS LONG
 DIM SHARED ProjLB AS LONG
@@ -20,6 +22,7 @@ DIM SHARED TypeRB3 AS LONG
 DIM SHARED TypeRB4 AS LONG
 DIM SHARED TypeRB5 AS LONG
 DIM SHARED TypeRB6 AS LONG
+DIM SHARED TypeRB7 AS LONG
 DIM SHARED OutFR AS LONG
 DIM SHARED OutLB AS LONG
 DIM SHARED OutTB AS LONG
@@ -43,6 +46,9 @@ DIM SHARED SectCustomCB AS LONG
 DIM SHARED EncDimLB AS LONG
 DIM SHARED EncDimUL AS LONG
 DIM SHARED VgaDD AS LONG
+DIM SHARED TvdSizeLB AS LONG
+DIM SHARED TvdSizeDD AS LONG
+DIM SHARED TvdInfoLB AS LONG
 DIM SHARED AmiStdDD AS LONG
 DIM SHARED AmiHLB AS LONG
 DIM SHARED PromoteCB AS LONG
@@ -56,6 +62,17 @@ DIM SHARED WebpQTB AS LONG
 DIM SHARED WebpQLB AS LONG
 DIM SHARED CmpNoteLB AS LONG
 DIM SHARED SprInfoLB AS LONG
+DIM SHARED K2SizeLB AS LONG
+DIM SHARED K2SizeDD AS LONG
+DIM SHARED K2FpsLB AS LONG
+DIM SHARED K2FpsDD AS LONG
+DIM SHARED K2TolLB AS LONG
+DIM SHARED K2TolDD AS LONG
+DIM SHARED K2SdLB AS LONG
+DIM SHARED K2SdDD AS LONG
+DIM SHARED K2PaceCB AS LONG
+DIM SHARED K2PlayerCB AS LONG
+DIM SHARED K2InfoLB AS LONG
 DIM SHARED TallCB AS LONG
 DIM SHARED AspectCB AS LONG
 DIM SHARED ColFR AS LONG
@@ -73,12 +90,28 @@ DIM SHARED PalShiftCB AS LONG
 DIM SHARED C1FgBtn AS LONG
 DIM SHARED C1BgBtn AS LONG
 DIM SHARED C1PB AS LONG
+DIM SHARED K2TuneLB AS LONG
+DIM SHARED K2SceneLB AS LONG
+DIM SHARED K2SceneTB AS LONG
+DIM SHARED K2MaxSceneLB AS LONG
+DIM SHARED K2MaxSceneTB AS LONG
+DIM SHARED K2MinRunLB AS LONG
+DIM SHARED K2MinRunTB AS LONG
+DIM SHARED K2MinSkipLB AS LONG
+DIM SHARED K2MinSkipTB AS LONG
+DIM SHARED K2TuneBtn AS LONG
+DIM SHARED K2TuneNoteLB AS LONG
 DIM SHARED ExtPalCB AS LONG
 DIM SHARED ExtMethodDD AS LONG
 DIM SHARED SaveMapCB AS LONG
 DIM SHARED FfColorCB AS LONG
 DIM SHARED AudFR AS LONG
 DIM SHARED CustomFpsCB AS LONG
+DIM SHARED K2EncLB AS LONG
+DIM SHARED K2EncRB1 AS LONG
+DIM SHARED K2EncRB2 AS LONG
+DIM SHARED K2EncRB3 AS LONG
+DIM SHARED K2EncRB4 AS LONG
 DIM SHARED FpsTB AS LONG
 DIM SHARED FpsInfoLB AS LONG
 DIM SHARED InterleaveCB AS LONG
@@ -120,96 +153,114 @@ DIM SHARED SnapBtn AS LONG
 DIM SHARED PlayBtn AS LONG
 DIM SHARED OpenBtn AS LONG
 DIM SHARED BackBtn AS LONG
+DIM SHARED DvdHeadLB AS LONG
+DIM SHARED DvdDiscLB AS LONG
+DIM SHARED DvdDiscDD AS LONG
+DIM SHARED DvdRescanBtn AS LONG
+DIM SHARED DvdBrowseBtn AS LONG
+DIM SHARED DvdTitleLB AS LONG
+DIM SHARED DvdTitleDD AS LONG
+DIM SHARED DvdChapLBX AS LONG
+DIM SHARED DvdAudLB AS LONG
+DIM SHARED DvdAudDD AS LONG
+DIM SHARED DvdAllBtn AS LONG
+DIM SHARED DvdNoneBtn AS LONG
+DIM SHARED DvdInfoLB AS LONG
+DIM SHARED DvdGoBtn AS LONG
+DIM SHARED DvdBackBtn AS LONG
 
 ' Control groups used to switch between the setup page and the conversion page
-CONST MM_NSETUP = 83
+CONST MM_NSETUP = 84
 CONST MM_NCONV = 9
+CONST MM_NDVD = 15
 DIM SHARED MM_SetupIDs(1 TO MM_NSETUP) AS LONG
 DIM SHARED MM_ConvIDs(1 TO MM_NCONV) AS LONG
+DIM SHARED MM_DvdIDs(1 TO MM_NDVD) AS LONG
 SUB MM_FillGroups
     MM_SetupIDs(1) = AboutBtn
     MM_SetupIDs(2) = LicenseBtn
     MM_SetupIDs(3) = SrcFR
     MM_SetupIDs(4) = SrcBtn
     MM_SetupIDs(5) = FramesBtn
-    MM_SetupIDs(6) = SrcNameLB
-    MM_SetupIDs(7) = SrcInfoLB
-    MM_SetupIDs(8) = ProjLB
-    MM_SetupIDs(9) = ProjTB
-    MM_SetupIDs(10) = TypeFR
-    MM_SetupIDs(11) = TypeRB2
-    MM_SetupIDs(12) = TypeRB4
-    MM_SetupIDs(13) = OutFR
-    MM_SetupIDs(14) = OutLB
-    MM_SetupIDs(15) = OutTB
-    MM_SetupIDs(16) = DeleteCB
-    MM_SetupIDs(17) = PreviewCB
-    MM_SetupIDs(18) = TestPlayCB
-    MM_SetupIDs(19) = PauseCB
-    MM_SetupIDs(20) = SplitCB
-    MM_SetupIDs(21) = PartSizeLB
-    MM_SetupIDs(22) = PartSizeDD
-    MM_SetupIDs(23) = PartsPrevCB
-    MM_SetupIDs(24) = TargetLB
-    MM_SetupIDs(25) = ResFR
-    MM_SetupIDs(26) = WLB
-    MM_SetupIDs(27) = WTB
-    MM_SetupIDs(28) = HLB
-    MM_SetupIDs(29) = HTB
-    MM_SetupIDs(30) = PromoteCB
-    MM_SetupIDs(31) = Pal24CB
-    MM_SetupIDs(32) = CmpLB
-    MM_SetupIDs(33) = MjpgCB
-    MM_SetupIDs(34) = JpgQTB
-    MM_SetupIDs(35) = JpgQLB
-    MM_SetupIDs(36) = WebpCB
-    MM_SetupIDs(37) = WebpQTB
-    MM_SetupIDs(38) = WebpQLB
-    MM_SetupIDs(39) = CmpNoteLB
-    MM_SetupIDs(40) = TallCB
-    MM_SetupIDs(41) = ColFR
-    MM_SetupIDs(42) = BitsLB
-    MM_SetupIDs(43) = BitRB1
-    MM_SetupIDs(44) = BitRB2
-    MM_SetupIDs(45) = BitRB3
-    MM_SetupIDs(46) = BitRB4
-    MM_SetupIDs(47) = PalLB
-    MM_SetupIDs(48) = PalDD
-    MM_SetupIDs(49) = C1FgBtn
-    MM_SetupIDs(50) = C1BgBtn
-    MM_SetupIDs(51) = C1PB
-    MM_SetupIDs(52) = AudFR
-    MM_SetupIDs(53) = CustomFpsCB
-    MM_SetupIDs(54) = FpsTB
-    MM_SetupIDs(55) = FpsInfoLB
-    MM_SetupIDs(56) = InterleaveCB
-    MM_SetupIDs(57) = Audio16CB
-    MM_SetupIDs(58) = AudioStereoCB
-    MM_SetupIDs(59) = AudioRateLB
-    MM_SetupIDs(60) = AudioRateTB
-    MM_SetupIDs(61) = CropLB
-    MM_SetupIDs(62) = CropDD
-    MM_SetupIDs(63) = RateInfoLB
-    MM_SetupIDs(64) = EngFR
-    MM_SetupIDs(65) = FastCB
-    MM_SetupIDs(66) = ImagickCB
-    MM_SetupIDs(67) = BadmaiCB
-    MM_SetupIDs(68) = YoloCB
-    MM_SetupIDs(69) = ThreadsLB
-    MM_SetupIDs(70) = ThreadsTB
-    MM_SetupIDs(71) = DitherLB
-    MM_SetupIDs(72) = DitherDD
-    MM_SetupIDs(73) = DitherTB
-    MM_SetupIDs(74) = MagickLB
-    MM_SetupIDs(75) = MagickTB
-    MM_SetupIDs(76) = BadmaiXLB
-    MM_SetupIDs(77) = BadmaiXTB
-    MM_SetupIDs(78) = PreFilterCB
-    MM_SetupIDs(79) = PreFilterTB
-    MM_SetupIDs(80) = StatusLB
-    MM_SetupIDs(81) = ConvertBtn
-    MM_SetupIDs(82) = QuitBtn
-    MM_SetupIDs(83) = AspectCB
+    MM_SetupIDs(6) = DvdBtn
+    MM_SetupIDs(7) = SrcNameLB
+    MM_SetupIDs(8) = SrcInfoLB
+    MM_SetupIDs(9) = ProjLB
+    MM_SetupIDs(10) = ProjTB
+    MM_SetupIDs(11) = TypeFR
+    MM_SetupIDs(12) = TypeRB2
+    MM_SetupIDs(13) = TypeRB4
+    MM_SetupIDs(14) = OutFR
+    MM_SetupIDs(15) = OutLB
+    MM_SetupIDs(16) = OutTB
+    MM_SetupIDs(17) = DeleteCB
+    MM_SetupIDs(18) = PreviewCB
+    MM_SetupIDs(19) = TestPlayCB
+    MM_SetupIDs(20) = PauseCB
+    MM_SetupIDs(21) = SplitCB
+    MM_SetupIDs(22) = PartSizeLB
+    MM_SetupIDs(23) = PartSizeDD
+    MM_SetupIDs(24) = PartsPrevCB
+    MM_SetupIDs(25) = TargetLB
+    MM_SetupIDs(26) = ResFR
+    MM_SetupIDs(27) = WLB
+    MM_SetupIDs(28) = WTB
+    MM_SetupIDs(29) = HLB
+    MM_SetupIDs(30) = HTB
+    MM_SetupIDs(31) = PromoteCB
+    MM_SetupIDs(32) = Pal24CB
+    MM_SetupIDs(33) = CmpLB
+    MM_SetupIDs(34) = MjpgCB
+    MM_SetupIDs(35) = JpgQTB
+    MM_SetupIDs(36) = JpgQLB
+    MM_SetupIDs(37) = WebpCB
+    MM_SetupIDs(38) = WebpQTB
+    MM_SetupIDs(39) = WebpQLB
+    MM_SetupIDs(40) = CmpNoteLB
+    MM_SetupIDs(41) = TallCB
+    MM_SetupIDs(42) = AspectCB
+    MM_SetupIDs(43) = ColFR
+    MM_SetupIDs(44) = BitsLB
+    MM_SetupIDs(45) = BitRB1
+    MM_SetupIDs(46) = BitRB2
+    MM_SetupIDs(47) = BitRB3
+    MM_SetupIDs(48) = BitRB4
+    MM_SetupIDs(49) = PalLB
+    MM_SetupIDs(50) = PalDD
+    MM_SetupIDs(51) = C1FgBtn
+    MM_SetupIDs(52) = C1BgBtn
+    MM_SetupIDs(53) = C1PB
+    MM_SetupIDs(54) = AudFR
+    MM_SetupIDs(55) = CustomFpsCB
+    MM_SetupIDs(56) = FpsTB
+    MM_SetupIDs(57) = FpsInfoLB
+    MM_SetupIDs(58) = InterleaveCB
+    MM_SetupIDs(59) = Audio16CB
+    MM_SetupIDs(60) = AudioStereoCB
+    MM_SetupIDs(61) = AudioRateLB
+    MM_SetupIDs(62) = AudioRateTB
+    MM_SetupIDs(63) = CropLB
+    MM_SetupIDs(64) = CropDD
+    MM_SetupIDs(65) = RateInfoLB
+    MM_SetupIDs(66) = EngFR
+    MM_SetupIDs(67) = FastCB
+    MM_SetupIDs(68) = ImagickCB
+    MM_SetupIDs(69) = BadmaiCB
+    MM_SetupIDs(70) = YoloCB
+    MM_SetupIDs(71) = ThreadsLB
+    MM_SetupIDs(72) = ThreadsTB
+    MM_SetupIDs(73) = DitherLB
+    MM_SetupIDs(74) = DitherDD
+    MM_SetupIDs(75) = DitherTB
+    MM_SetupIDs(76) = MagickLB
+    MM_SetupIDs(77) = MagickTB
+    MM_SetupIDs(78) = BadmaiXLB
+    MM_SetupIDs(79) = BadmaiXTB
+    MM_SetupIDs(80) = PreFilterCB
+    MM_SetupIDs(81) = PreFilterTB
+    MM_SetupIDs(82) = StatusLB
+    MM_SetupIDs(83) = ConvertBtn
+    MM_SetupIDs(84) = QuitBtn
     MM_ConvIDs(1) = PreviewPB
     MM_ConvIDs(2) = ConvTitleLB
     MM_ConvIDs(3) = ConvPB
@@ -219,4 +270,19 @@ SUB MM_FillGroups
     MM_ConvIDs(7) = PlayBtn
     MM_ConvIDs(8) = OpenBtn
     MM_ConvIDs(9) = BackBtn
+    MM_DvdIDs(1) = DvdHeadLB
+    MM_DvdIDs(2) = DvdDiscLB
+    MM_DvdIDs(3) = DvdDiscDD
+    MM_DvdIDs(4) = DvdRescanBtn
+    MM_DvdIDs(5) = DvdBrowseBtn
+    MM_DvdIDs(6) = DvdTitleLB
+    MM_DvdIDs(7) = DvdTitleDD
+    MM_DvdIDs(8) = DvdChapLBX
+    MM_DvdIDs(9) = DvdAudLB
+    MM_DvdIDs(10) = DvdAudDD
+    MM_DvdIDs(11) = DvdAllBtn
+    MM_DvdIDs(12) = DvdNoneBtn
+    MM_DvdIDs(13) = DvdInfoLB
+    MM_DvdIDs(14) = DvdGoBtn
+    MM_DvdIDs(15) = DvdBackBtn
 END SUB

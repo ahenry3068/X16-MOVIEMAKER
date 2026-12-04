@@ -90,7 +90,9 @@ Sub Showit
             tmp$ = "Converting - "
         End If
         tmp$ = tmp$ + GetFileName(MovieName$) + " (" + _Trim$(Str$(FrameCount)) + " frames)"
-        If FOR_VGA Then
+        If FOR_TVD Then
+            tmp$ = tmp$ + " (Tandy 1000 TVD)"
+        ElseIf FOR_VGA Then
             tmp$ = tmp$ + " (VGA Mode Video)"
         End If
         MM_ConvTitle tmp$

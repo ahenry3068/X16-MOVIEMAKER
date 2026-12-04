@@ -1,11 +1,12 @@
 # X16 Movie Maker
 
-**Make videos for the Commander X16 (and MS-DOS and Amiga) from ordinary video files.**
+**Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2 and Tandy 1000) from ordinary video files or DVDs.**
 Version 2.0 · MIT-0 licensed · by Anthony W. Henry
 
 The X16 Movie Maker (`MakeX16Movie`) converts MP4, AVI, MOV, MKV, WebM and other common
-video files into **SPV** videos that play on the Commander X16, plus MS-DOS, Amiga and
-desktop-only variants. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
+video files (or chapters straight from a DVD) into **SPV** videos that play on the Commander X16,
+plus MS-DOS (VGA, Mode X, 16 color and VESA), Amiga and desktop-only variants. It also makes
+**WildBits K2** `.vid` videos (F256BMV3, for SprySloth's K2 video player) and **Tandy 1000** `.TVD` videos. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
 with a graphical window built with InForm-PE.
 
 Its companion, the desktop **X16 Movie Player** (`PLAYMOVIES-VID`), which plays SPV videos
@@ -44,11 +45,33 @@ run while it works, and when it finishes you can **Play** the result.
 | X16 Bitmap video (standard) | Commander X16 |
 | X16 High bandwidth sprite / bitmap (sector aligned) | Commander X16, SD card only (not HostFS). Higher frame sizes and data rates |
 | Desktop video | Desktop-only extras (NO_LIMITS): larger frames, 24 bit palette, JPEG (MJPG) or WebP frames. Does not play on the X16 |
-| VGA / MS-DOS video | MS-DOS, VGA Mode 13h and Mode X (and 16 color). Played with the [PLAYSPV](https://github.com/ahenry3068/MSDOS-SPV-PLAYER) DOS player |
+| VGA / MS-DOS video | MS-DOS, VGA Mode 13h and Mode X (and 16 color). Played with the [PLAYSPV](https://github.com/ahenry3068/MSDOS-SPV-PLAYER) DOS player. Also **VESA 640 x 480 / 800 x 600** (256 colours, played with `PLAYVSPV.EXE`, written next to the video; needs a VBE 2.0 BIOS and XMS) and **Tandy 1000 TVD** (160 x 150 to 160 x 200, 16 colours, for TPLAY; see `README-TANDY.md`) |
 | Commodore Amiga video | Amiga |
+| WildBits K2 video (experimental) | F256K2 / Jr2: an `F256BMV3` `.vid` (320 x 176 or 320 x 88, 256 colours, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
 
-Desktop, VGA and Amiga are behind check boxes in the **Unlocks** frame, so a normal
+Desktop, VGA, Amiga and WildBits K2 are behind check boxes in the **Unlocks** frame, so a normal
 X16 conversion stays simple.
+
+### From DVD
+
+**From DVD...** (in the Source frame) opens the DVD page. Movie Maker finds mounted DVDs
+by itself (Linux `/media`, `/run/media`, `/mnt`; macOS `/Volumes`; Windows drive letters), or
+**Browse for a DVD...** picks a disc, a mounted ISO image or a copied `VIDEO_TS` folder.
+
+It reads the disc's own tables (`VIDEO_TS.IFO`, `VTS_nn_0.IFO`) and lists the titles (the
+longest is marked as the main feature) and their chapters with their lengths. Click a chapter
+to pick it or leave it out, or use **Select all** / **Select none**, and choose the audio track.
+**Extract to MP4 and use as source** runs ffmpeg on the conversion page (Cancel works) and
+writes an H.264 / AAC MP4 with square pixels, deinterlaced when needed, to
+`X16VIDPROJECTS/DVD`. That MP4 becomes the source video, and every option works as usual.
+An MP4 that was extracted before can be used again without extracting.
+When a conversion from it finishes, Movie Maker asks whether to delete that temporary MP4
+(No is the default, which keeps it for another conversion).
+
+Only discs without copy protection can be read (home made discs, DVD-R / DVD+R recordings,
+copies of such discs). CSS encrypted discs are detected and refused with a message. Read
+errors, missing or short VOB files and ffmpeg errors end back on the DVD page with an
+explanation, and half made files are removed. Multi-angle titles use the first angle.
 
 ### What you can control
 
@@ -68,7 +91,7 @@ X16 conversion stays simple.
   and are played in order by the parts player.
 - **Compression (desktop videos):** MJPG (JPEG) or WebP frames, each with its own quality setting.
 - **Convenience:** test play when finished, snapshot of the preview, delete temporary files
-  when done, command line presets (`-NODEPS`, `-NOLIMITS`, `-VGA`, `-AMIGA`, `-ALL`, or a video file or folder).
+  when done, command line presets (`-NODEPS`, `-NOLIMITS`, `-VGA`, `-AMIGA`, `-K2`, `-ALL`, or a video file or folder).
 - Controls that do not apply to the current choice are grayed out or hidden, and a status line
   shows what the current settings add up to, or what is wrong.
 
@@ -83,7 +106,8 @@ parts player `PLAYPARTS.PRG`) next to videos that need them.
 - Optional: `cximg2bin` (the Badmai encoder; the Windows build `cximg2bin.exe` is included,
   with the author's permission) beside the program, and the `MMFASTFRAME`
   helper (built from `MMFASTFRAME.bas`) for fast frame loading.
-- The MS-DOS player `PLAYSPV.EXE` and the X16 player templates are included for embedding.
+- The MS-DOS players `PLAYSPV.EXE` and `PLAYVSPV.EXE` (VESA), the X16 player templates and the
+  WildBits K2 player templates (`K2PLAY-TEMPLATE.PGZ`, `K2PLAY-TEMPLATE-12.PGZ`) are included for embedding.
 
 ### Build
 
@@ -99,7 +123,7 @@ Or from the command line: `qb64pe -x MakeX16Movie.bas`.
 ## Related repositories
 
 - **[VIDKIT](https://github.com/ahenry3068/VIDKIT):** the X16 library that plays SPV videos, and the full SPV format documentation.
-- **[SPV-VIDEOPLAYER](https://github.com/ahenry3068/SPV-VIDEOPLAYER):** the desktop X16 Movie Player for SPV videos (and ordinary videos through VLC).
+- **[SPV-VIDEOPLAYER](https://github.com/ahenry3068/SPV-VIDEOPLAYER):** the desktop X16 Movie Player for SPV, TVD and WildBits K2 videos (and ordinary videos through VLC).
 - **[MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER):** PLAYSPV, the MS-DOS player for VGA / Mode X videos made by the Maker.
 
 ## Status

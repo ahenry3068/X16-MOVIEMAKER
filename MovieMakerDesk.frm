@@ -36,6 +36,12 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "K2CB", 10, 10, 0, 0, __UI_GetID("UnlockFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "WildBits K2 video"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Button, "AboutBtn", 90, 32, 884, 8, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "About"
@@ -50,14 +56,19 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Source video"
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "SrcBtn", 165, 32, 10, 24, __UI_GetID("SrcFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "SrcBtn", 108, 32, 10, 24, __UI_GetID("SrcFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Choose Video..."
+    SetCaption __UI_NewID, "Video file..."
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "FramesBtn", 165, 32, 175, 24, __UI_GetID("SrcFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "FramesBtn", 108, 32, 120, 24, __UI_GetID("SrcFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Existing Frames..."
+    SetCaption __UI_NewID, "Frames..."
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdBtn", 110, 32, 230, 24, __UI_GetID("SrcFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "From DVD..."
     Control(__UI_NewID).CanHaveFocus = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "SrcNameLB", 330, 26, 10, 62, __UI_GetID("SrcFR"))
@@ -121,6 +132,12 @@ SUB __UI_LoadForm
     __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB6", 10, 10, 0, 0, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Commodore Amiga video  (for Amiga platform)"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 10, 10, 0, 0, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "WildBits K2 video  (F256K2 / Jr2, experimental)"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
@@ -251,6 +268,24 @@ SUB __UI_LoadForm
     Control(__UI_NewID).BorderSize = 1
     Control(__UI_NewID).Hidden = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "TvdSizeLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Frame"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "TvdSizeDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "TvdInfoLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "AmiStdDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).CanHaveFocus = True
@@ -316,6 +351,75 @@ SUB __UI_LoadForm
     Control(__UI_NewID).VAlign = __UI_Middle
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "SprInfoLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2SizeLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Size"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "K2SizeDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2FpsLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Frame rate"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "K2FpsDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2TolLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Tolerance"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "K2TolDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2SdLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "SD core"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "K2SdDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "K2PaceCB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Keep pace with the player (repeat frames)"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "K2PlayerCB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Write the player (.pgz) with the movie"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2InfoLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
     Control(__UI_NewID).Hidden = True
@@ -413,6 +517,75 @@ SUB __UI_LoadForm
     Control(__UI_NewID).Align = __UI_Center
     Control(__UI_NewID).VAlign = __UI_Middle
 
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2TuneLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "K2 encoder tuning  (experiments)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2SceneLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "New scene at colour error over"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2SceneTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2MaxSceneLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "New palette at least every (frames)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2MaxSceneTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2MinRunLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Shortest repeat run (pixels)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2MinRunTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2MinSkipLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Shortest skip in change frames"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2MinSkipTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "K2TuneBtn", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Defaults"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2TuneNoteLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "ExtPalCB", 10, 10, 0, 0, __UI_GetID("ColFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "One static palette for the whole video"
@@ -446,6 +619,36 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Frame rate"
     Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2EncLB", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "K2 frame types"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB1", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Automatic: raw, RLE, change and repeat frames"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB2", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Raw frames only"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB3", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "RLE key frames only  (new palette each frame)"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB4", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Key and change frames, no repeats"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "FpsTB", 70, 28, 162, 23, __UI_GetID("AudFR"))
     __UI_RegisterResult = 0
@@ -673,6 +876,100 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdHeadLB", 680, 34, 10, 8, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "From DVD"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Font = SetFont("segoeuib.ttf?arialbd.ttf?Arial Bold.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Bold.ttf?TTF/arial.ttf?TTF/arialbd.ttf?truetype/dejavu/DejaVuSans-Bold.ttf?InForm/resources/NotoMono-Regular.ttf?courbd.ttf?Courier.ttc", 14)
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdDiscLB", 60, 30, 10, 50, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Disc"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdDiscDD", 618, 30, 72, 50, 0)
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdRescanBtn", 175, 32, 710, 49, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Rescan drives"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdBrowseBtn", 190, 32, 890, 49, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Browse for a DVD..."
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdTitleLB", 60, 30, 10, 88, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Title"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdTitleDD", 618, 30, 72, 88, 0)
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_ListBox, "DvdChapLBX", 690, 500, 10, 128, 0)
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdAudLB", 370, 26, 710, 128, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Audio track"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdAudDD", 370, 30, 710, 156, 0)
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdAllBtn", 180, 36, 710, 196, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Select all"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdNoneBtn", 180, 36, 900, 196, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Select none"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdInfoLB", 370, 288, 710, 242, 0)
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdGoBtn", 370, 44, 710, 540, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Extract to MP4 and use as source"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdBackBtn", 370, 40, 710, 590, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Cancel"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
 END SUB
 
 SUB __UI_AssignIDs
@@ -681,11 +978,13 @@ SUB __UI_AssignIDs
     NoLimitsCB = __UI_GetID("NoLimitsCB")
     VgaCB = __UI_GetID("VgaCB")
     AmigaCB = __UI_GetID("AmigaCB")
+    K2CB = __UI_GetID("K2CB")
     AboutBtn = __UI_GetID("AboutBtn")
     LicenseBtn = __UI_GetID("LicenseBtn")
     SrcFR = __UI_GetID("SrcFR")
     SrcBtn = __UI_GetID("SrcBtn")
     FramesBtn = __UI_GetID("FramesBtn")
+    DvdBtn = __UI_GetID("DvdBtn")
     SrcNameLB = __UI_GetID("SrcNameLB")
     SrcInfoLB = __UI_GetID("SrcInfoLB")
     ProjLB = __UI_GetID("ProjLB")
@@ -698,6 +997,7 @@ SUB __UI_AssignIDs
     TypeRB4 = __UI_GetID("TypeRB4")
     TypeRB5 = __UI_GetID("TypeRB5")
     TypeRB6 = __UI_GetID("TypeRB6")
+    TypeRB7 = __UI_GetID("TypeRB7")
     OutFR = __UI_GetID("OutFR")
     OutLB = __UI_GetID("OutLB")
     OutTB = __UI_GetID("OutTB")
@@ -721,6 +1021,9 @@ SUB __UI_AssignIDs
     EncDimLB = __UI_GetID("EncDimLB")
     EncDimUL = __UI_GetID("EncDimUL")
     VgaDD = __UI_GetID("VgaDD")
+    TvdSizeLB = __UI_GetID("TvdSizeLB")
+    TvdSizeDD = __UI_GetID("TvdSizeDD")
+    TvdInfoLB = __UI_GetID("TvdInfoLB")
     AmiStdDD = __UI_GetID("AmiStdDD")
     AmiHLB = __UI_GetID("AmiHLB")
     PromoteCB = __UI_GetID("PromoteCB")
@@ -734,6 +1037,17 @@ SUB __UI_AssignIDs
     WebpQLB = __UI_GetID("WebpQLB")
     CmpNoteLB = __UI_GetID("CmpNoteLB")
     SprInfoLB = __UI_GetID("SprInfoLB")
+    K2SizeLB = __UI_GetID("K2SizeLB")
+    K2SizeDD = __UI_GetID("K2SizeDD")
+    K2FpsLB = __UI_GetID("K2FpsLB")
+    K2FpsDD = __UI_GetID("K2FpsDD")
+    K2TolLB = __UI_GetID("K2TolLB")
+    K2TolDD = __UI_GetID("K2TolDD")
+    K2SdLB = __UI_GetID("K2SdLB")
+    K2SdDD = __UI_GetID("K2SdDD")
+    K2PaceCB = __UI_GetID("K2PaceCB")
+    K2PlayerCB = __UI_GetID("K2PlayerCB")
+    K2InfoLB = __UI_GetID("K2InfoLB")
     TallCB = __UI_GetID("TallCB")
     AspectCB = __UI_GetID("AspectCB")
     ColFR = __UI_GetID("ColFR")
@@ -751,12 +1065,28 @@ SUB __UI_AssignIDs
     C1FgBtn = __UI_GetID("C1FgBtn")
     C1BgBtn = __UI_GetID("C1BgBtn")
     C1PB = __UI_GetID("C1PB")
+    K2TuneLB = __UI_GetID("K2TuneLB")
+    K2SceneLB = __UI_GetID("K2SceneLB")
+    K2SceneTB = __UI_GetID("K2SceneTB")
+    K2MaxSceneLB = __UI_GetID("K2MaxSceneLB")
+    K2MaxSceneTB = __UI_GetID("K2MaxSceneTB")
+    K2MinRunLB = __UI_GetID("K2MinRunLB")
+    K2MinRunTB = __UI_GetID("K2MinRunTB")
+    K2MinSkipLB = __UI_GetID("K2MinSkipLB")
+    K2MinSkipTB = __UI_GetID("K2MinSkipTB")
+    K2TuneBtn = __UI_GetID("K2TuneBtn")
+    K2TuneNoteLB = __UI_GetID("K2TuneNoteLB")
     ExtPalCB = __UI_GetID("ExtPalCB")
     ExtMethodDD = __UI_GetID("ExtMethodDD")
     SaveMapCB = __UI_GetID("SaveMapCB")
     FfColorCB = __UI_GetID("FfColorCB")
     AudFR = __UI_GetID("AudFR")
     CustomFpsCB = __UI_GetID("CustomFpsCB")
+    K2EncLB = __UI_GetID("K2EncLB")
+    K2EncRB1 = __UI_GetID("K2EncRB1")
+    K2EncRB2 = __UI_GetID("K2EncRB2")
+    K2EncRB3 = __UI_GetID("K2EncRB3")
+    K2EncRB4 = __UI_GetID("K2EncRB4")
     FpsTB = __UI_GetID("FpsTB")
     FpsInfoLB = __UI_GetID("FpsInfoLB")
     InterleaveCB = __UI_GetID("InterleaveCB")
@@ -798,4 +1128,19 @@ SUB __UI_AssignIDs
     PlayBtn = __UI_GetID("PlayBtn")
     OpenBtn = __UI_GetID("OpenBtn")
     BackBtn = __UI_GetID("BackBtn")
+    DvdHeadLB = __UI_GetID("DvdHeadLB")
+    DvdDiscLB = __UI_GetID("DvdDiscLB")
+    DvdDiscDD = __UI_GetID("DvdDiscDD")
+    DvdRescanBtn = __UI_GetID("DvdRescanBtn")
+    DvdBrowseBtn = __UI_GetID("DvdBrowseBtn")
+    DvdTitleLB = __UI_GetID("DvdTitleLB")
+    DvdTitleDD = __UI_GetID("DvdTitleDD")
+    DvdChapLBX = __UI_GetID("DvdChapLBX")
+    DvdAudLB = __UI_GetID("DvdAudLB")
+    DvdAudDD = __UI_GetID("DvdAudDD")
+    DvdAllBtn = __UI_GetID("DvdAllBtn")
+    DvdNoneBtn = __UI_GetID("DvdNoneBtn")
+    DvdInfoLB = __UI_GetID("DvdInfoLB")
+    DvdGoBtn = __UI_GetID("DvdGoBtn")
+    DvdBackBtn = __UI_GetID("DvdBackBtn")
 END SUB

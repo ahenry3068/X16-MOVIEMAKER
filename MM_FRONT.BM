@@ -2,7 +2,7 @@
 ' One main form replaces every menu, dialog and prompt of the old text mode program.
 ' Included AFTER InForm.bi, the form (.frm), MM_SHIM.BM and the engine.
 
-Dim Shared MM_TypeRB(1 To 6) As Long
+Dim Shared MM_TypeRB(1 To 7) As Long
 Dim Shared SPR_W(1 To 8) As Long, SPR_H(1 To 8) As Long
 Dim Shared BMP_W(1 To 5) As Long, BMP_H(1 To 5) As Long
 Dim Shared MM_DEPS_OK As Integer
@@ -94,14 +94,14 @@ Function MM_Type%
     Dim I As Integer
     If Control(TypeRBHS).Value <> 0 Then MM_Type = MM_SPRITE: Exit Function
     MM_Type = MM_BITMAP
-    For I = 1 To 6
+    For I = 1 To 7
         If Control(MM_TypeRB(I)).Value <> 0 Then MM_Type = I: Exit Function
     Next
 End Function
 
 Sub MM_SetType (T As Integer)
     Dim I As Integer
-    For I = 1 To 6
+    For I = 1 To 7
         If I = T Then Control(MM_TypeRB(I)).Value = -1 Else Control(MM_TypeRB(I)).Value = 0
         Control(MM_TypeRB(I)).Redraw = True
     Next
@@ -217,7 +217,7 @@ Sub MM_Startup
     Dim I As Long
     MM_FillGroups
     MM_TypeRB(1) = TypeRB1: MM_TypeRB(2) = TypeRB2: MM_TypeRB(3) = TypeRB3
-    MM_TypeRB(4) = TypeRB4: MM_TypeRB(5) = TypeRB5: MM_TypeRB(6) = TypeRB6
+    MM_TypeRB(4) = TypeRB4: MM_TypeRB(5) = TypeRB5: MM_TypeRB(6) = TypeRB6: MM_TypeRB(7) = TypeRB7
 
     LOAD_VERA_DEFAULTPALETTES
     Restore RES_CHOICES
@@ -268,8 +268,18 @@ Sub MM_Startup
 
     ' ---- fill the lists
     MM_FillDropdown ColorDD, "256 colors|240 colors  (palette shifting)|224 colors  (palette shifting)|Custom number of colors|16 colors  (4 bit)"
-    MM_FillDropdown VgaDD, "Mode 13h  320x200|Mode X  320x200|Mode X  320x240|VGA 16 color  320x200"
+    MM_FillDropdown VgaDD, "Mode 13h  320x200|Mode X  320x200|Mode X  320x240|VGA 16 color  320x200|Tandy 1000 TVD  160x200 (16 colors)|VESA 640x480 (256 colors, PLAYVSPV)|VESA 800x600 (256 colors, PLAYVSPV)"
+    MM_FillDropdown TvdSizeDD, "160 x 150  (16:9, TPLAY)|160 x 166  (16:10)|160 x 178  (3:2)|160 x 200  (4:3, full screen)"
+    Control(TvdSizeDD).Value = 1
     MM_FillDropdown AmiStdDD, "NTSC|PAL"
+    ' EXPERIMENTAL WildBits K2
+    MM_FillDropdown K2SizeDD, "320 x 176  (full detail)|320 x 88  (rows doubled, lighter)"
+    MM_FillDropdown K2FpsDD, "6|7.5|10|12|15|20"
+    MM_FillDropdown K2TolDD, "0  exact|8|16|24|32"
+    MM_FillDropdown K2SdDD, "25 MHz  (SprySloth's test core)|12.5 MHz  (current release core)"
+    Control(K2SizeDD).Value = 1: Control(K2FpsDD).Value = 4: Control(K2TolDD).Value = 2: Control(K2SdDD).Value = 1
+    MM_K2TuneDefaults
+    Control(K2EncRB1).Value = -1
     MM_FillDropdown PartSizeDD, "0.5 GB|1 GB|1.5 GB|2 GB|2.5 GB|3 GB"
     Control(PartSizeDD).Value = 4
     MM_FillDropdown CropDD, "None  (wide source is marked WIDE)|Crop to 4:3|Letterbox to 4:3  (*Usually unnecessary*)|Crop ultra wide to 16:9"
@@ -282,7 +292,7 @@ Sub MM_Startup
     ' ---- defaults taken from the engine
     $If DESK_EDITION = TRUE Then
         ' desktop edition: the desktop-only extensions are always on, VGA and Amiga never
-        NO_LIMITS = _TRUE: ENABLE_VGA = _FALSE: ENABLE_AMIGA = _FALSE
+        NO_LIMITS = _TRUE: ENABLE_VGA = _FALSE: ENABLE_AMIGA = _FALSE: ENABLE_K2 = _FALSE
         SetCaption SplitCB, "Split into parts if too big for FAT32"
     $Else
         SetCaption SplitCB, "Split into parts if the movie is too big for FAT32"
@@ -290,6 +300,9 @@ Sub MM_Startup
     MM_SetChk NoLimitsCB, NO_LIMITS
     MM_SetChk VgaCB, ENABLE_VGA
     MM_SetChk AmigaCB, ENABLE_AMIGA
+    MM_SetChk K2CB, ENABLE_K2
+    MM_SetChk K2PlayerCB, _TRUE
+    MM_SetChk K2PaceCB, _TRUE ' rate control (convert.py --read-ahead), with the 25 MHz SD core timings
     MM_SetChk DeleteCB, _TRUE
     MM_SetChk PreviewCB, _TRUE
     MM_SetChk TestPlayCB, _TRUE
@@ -449,11 +462,11 @@ Function MM_FormBits%
             End Select
         Case MM_SECTOR
             MM_FormBits = MM_BITSEL
-        Case MM_DESKTOP
+        Case MM_DESKTOP, MM_K2
             MM_FormBits = 8
         Case MM_VGA
-            ' the 16 color choice (4th in the drop down) is a 4 bit video
-            If MM_Sel(VgaDD) = 4 Then MM_FormBits = 4 Else MM_FormBits = 8
+            ' the 16 color choice (4th in the drop down) and the Tandy TVD (5th) are 4 bit videos
+            If MM_Sel(VgaDD) = 4 Or MM_Sel(VgaDD) = 5 Then MM_FormBits = 4 Else MM_FormBits = 8
         Case MM_SPRITE
             If MM_Sel(ColorDD) = 5 Then MM_FormBits = 4 Else MM_FormBits = 8
         Case Else
@@ -568,6 +581,10 @@ Function MM_AutoName$
     End If
     If MM_Type <> MM_DESKTOP Then N$ = COMMODORE_FRIENDLY_NAME(N$)
     If MM_Type = MM_VGA Then N$ = MM_Dos83$(N$)
+    ' Tandy 1000: an 8.3 name with .TVD
+    If MM_IsTvd Then N$ = GetFileName(N$) + ".TVD"
+    ' K2: an 8.3 name with .vid always fits the player's name buffer
+    If MM_Type = MM_K2 Then N$ = GetFileName(MM_Dos83$(N$)) + ".vid"
     MM_AutoName = N$
 End Function
 
@@ -617,4 +634,35 @@ Function MM_Dos83$ (fn$)
     Next
     If o$ = "" Then o$ = "SPV"
     MM_Dos83 = b$ + "." + Left$(o$, 3)
+End Function
+
+' EXPERIMENTAL WildBits K2: the encoder tuning boxes back to the defaults
+Sub MM_K2TuneDefaults
+    MM_SetText K2SceneTB, _Trim$(Str$(K2_DEF_SCENE))
+    MM_SetText K2MaxSceneTB, _Trim$(Str$(K2_DEF_MAXSCENE))
+    MM_SetText K2MinRunTB, _Trim$(Str$(K2_DEF_MINRUN))
+    MM_SetText K2MinSkipTB, _Trim$(Str$(K2_DEF_MINSKIP))
+End Sub
+
+' the frame types radio button chosen (1 automatic .. 4)
+Function MM_K2Mode%
+    MM_K2Mode = 1
+    If Control(K2EncRB2).Value <> 0 Then MM_K2Mode = 2
+    If Control(K2EncRB3).Value <> 0 Then MM_K2Mode = 3
+    If Control(K2EncRB4).Value <> 0 Then MM_K2Mode = 4
+End Function
+
+' ---- Tandy 1000 TVD: the 5th choice of the VGA / MS-DOS drop down
+Function MM_IsTvd%
+    MM_IsTvd = (MM_Type = MM_VGA) _AndAlso (MM_Sel(VgaDD) = 5)
+End Function
+
+' the band's lines: 150 (16:9, what TPLAY plays today) up to the full 200 line screen
+Function MM_TvdHgt&
+    Select Case MM_Sel(TvdSizeDD)
+        Case 2: MM_TvdHgt = 166
+        Case 3: MM_TvdHgt = 178
+        Case 4: MM_TvdHgt = 200
+        Case Else: MM_TvdHgt = 150
+    End Select
 End Function

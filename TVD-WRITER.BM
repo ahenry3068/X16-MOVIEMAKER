@@ -1,0 +1,234 @@
+' TVD-WRITER.BM -- writes TVD1 movies for the Tandy 1000 player (TPLAY), the VGA / MS-DOS drop down's
+' "Tandy 1000 TVD" choice.  Ported from tvdconv.py / tvdconv2.py (TANDYPROJECT):
+'   picture: Tandy video mode 8 (160 x 200, 16 colours), a band of 160 x TVD_HGT lines centred on the
+'            screen (150 = 16:9, the default; up to 200 = 4:3).  The source is fitted at its own aspect
+'            and padded with black (TVD_FitFilter$), ImageMagick dithers it and -remaps it to the 16
+'            Tandy / CGA colours (tvdconv2's way), TVD_PutFrame renumbers the BMP palette to Tandy
+'            colour numbers (nearest, 30/59/11 as FindNearest_MAPPED_COLOR_INDX)
+'   sound:   mono, the SN76496's channel 0 volume as a 4 bit DAC: one byte a sample, $90 + attenuation
+'            (tvdconv.py audio_bytes, the original sound: no noise shaping).  TVD1 = 1 channel.
+'
+' File (little endian, 512 byte sectors):
+'   header 512:  0 'TVD1'  4 fps  6 rate  8 frames (dword)  12 samples a frame  14 audio block bytes
+'                16 half bytes  18 pre-roll blocks  20 band's first screen line  22 band lines
+'   pre-roll:    TVD_PREROLL audio blocks
+'   records:     audio block (frame n + pre-roll), half 1 (the rows on EVEN screen lines),
+'                half 2 (the rows on ODD screen lines), each half padded to whole sectors.
+'   For the 150 line band (top line 25) half 1 = picture rows 1, 3 ... 149, half 2 = rows 0, 2 ... 148,
+'   exactly as tvdconv.py.  A band starting on an even line swaps them (the screen line decides).
+'   A byte holds 2 pixels, the left one in the high nibble.
+
+' (the shared variables and constants are in MM_GLOBALS.BI)
+
+' the Tandy / CGA 16 colours (RGBI, colour 6 brown)
+Sub TVD_InitPal
+    Dim I As Integer, V$
+    V$ = "000000 0000AA 00AA00 00AAAA AA0000 AA00AA AA5500 AAAAAA 555555 5555FF 55FF55 55FFFF FF5555 FF55FF FFFF55 FFFFFF"
+    For I = 0 To 15
+        TVD_PR(I) = Val("&H" + Mid$(V$, I * 7 + 1, 2))
+        TVD_PG(I) = Val("&H" + Mid$(V$, I * 7 + 3, 2))
+        TVD_PB(I) = Val("&H" + Mid$(V$, I * 7 + 5, 2))
+    Next
+End Sub
+
+Function TVD_Sectors& (N As Long)
+    TVD_Sectors = ((N + 511) \ 512) * 512
+End Function
+
+' ffmpeg: fit the source into a square pixel box of the band's display shape (black bars as needed),
+' then squeeze that box into 160 x H.  On a 4:3 screen 160 x 200 shows at 4:3, so a band of H lines
+' shows at (4/3) x (200/H): 150 lines = 16:9, the box 640 x 360 (tvdconv.py read_video)
+Function TVD_FitFilter$ (H As Long)
+    Dim BH As Long
+    BH = Int(2.4 * H / 2 + .5) * 2 ' 640 / ((4/3) x (200/H))
+    TVD_FitFilter = ", scale=640:" + _Trim$(Str$(BH)) + ":force_original_aspect_ratio=decrease,pad=640:" + _Trim$(Str$(BH)) + ":(ow-iw)/2:(oh-ih)/2,setsar=1,scale=" + _Trim$(Str$(TVD_W)) + ":" + _Trim$(Str$(H)) + ":flags=area"
+End Function
+
+' the 16 Tandy colours as a 16 x 1 picture, for ImageMagick's -remap
+Sub TVD_WriteMap (Path$)
+    Dim F As Long, I As Integer, S$
+    TVD_InitPal
+    S$ = "P6" + Chr$(10) + "16 1" + Chr$(10) + "255" + Chr$(10)
+    For I = 0 To 15
+        S$ = S$ + Chr$(TVD_PR(I)) + Chr$(TVD_PG(I)) + Chr$(TVD_PB(I))
+    Next
+    If _FileExists(Path$) Then Kill Path$
+    F = FreeFile
+    Open Path$ For Binary As F
+    Put F, 1, S$
+    Close F
+    TVD_MAP$ = Path$
+End Sub
+
+' the ImageMagick arguments that put the frame on the Tandy colours
+Function TVD_MagickArgs$
+    TVD_MagickArgs = " -remap " + Chr$(34) + TVD_MAP$ + Chr$(34) + " "
+End Function
+
+' ffmpeg: unsigned 8 bit mono at the TVD rate, moved to t = 0 and padded or cut to EXACTLY Secs
+Function TVD_AudioCmd$ (Src$, Rate As Long, Secs As Double, OutF$)
+    Dim T$
+    T$ = _Trim$(Str$(Int(Secs * 1000 + .5) / 1000))
+    TVD_AudioCmd = "ffmpeg -y -i " + Src$ + " -map 0:a:0 -vn -af " + Chr$(34) + "aresample=async=1:first_pts=0,apad" + Chr$(34) + " -t " + T$ + " -ac 1 -ar " + _Trim$(Str$(Rate)) + " -f u8 " + OutF$
+End Function
+
+' make the movie's sound once the frames are counted.  No audio track (or ffmpeg fails): no file, silence
+Sub TVD_MakeAudio (OutF$, Frames As Long, Fps As Long, Rate As Long)
+    Dim Secs As Double
+    If _FileExists(OutF$) Then Kill OutF$
+    If Frames < 1 Or Fps < 1 Or Rate < 1 Then Exit Sub
+    Secs = Frames / Fps
+    MM_ConvText "Tandy audio: " + _Trim$(Str$(Rate)) + " Hz mono, " + _Trim$(Str$(Int(Secs * 10) / 10)) + " s (the video's length)"
+    RUN_FFMPEG TVD_AudioCmd$(TName$, Rate, Secs, OutF$), "EXTRACTING AUDIO (TANDY)", _FALSE
+End Sub
+
+' u8 PCM -> the SN76496 bytes: the nearest of the chip's 16 volumes (attenuation a = 2a dB down, 15 = off),
+' the wave centred at half volume and scaled to the loudest sample (tvdconv.py audio_bytes, shaping 0)
+Sub TVD_MakeSound (U8$, Need As Long)
+    Dim F As Long, L As Long, I As Long, A As Integer, Best As Integer
+    Dim Peak As Double, V As Double, D As Double, BestD As Double, X As Double
+    Dim Amp(0 To 15) As Double, Lut(0 To 255) As _Unsigned _Byte
+    ReDim TVD_SND(0 To Need - 1) As _Unsigned _Byte
+    For I = 0 To Need - 1: TVD_SND(I) = &H93: Next ' attenuation 3 = half volume: silence
+    If U8$ = "" Then Exit Sub
+    If Not _FileExists(U8$) Then Exit Sub
+    F = FreeFile
+    Open U8$ For Binary As F
+    L = LOF(F)
+    If L < 1 Then Close F: Exit Sub
+    ReDim Pcm(0 To L - 1) As _Unsigned _Byte
+    Get F, 1, Pcm()
+    Close F
+    For A = 0 To 14: Amp(A) = 10 ^ (-A / 10): Next
+    Amp(15) = 0
+    Peak = 1
+    For I = 0 To L - 1
+        X = Abs(Pcm(I) - 128)
+        If X > Peak Then Peak = X
+    Next
+    For I = 0 To 255
+        V = .5 + .5 * (I - 128) / Peak
+        BestD = 99: Best = 15
+        For A = 0 To 15
+            D = Abs(V - Amp(A))
+            If D < BestD Then BestD = D: Best = A
+        Next
+        Lut(I) = &H90 Or Best
+    Next
+    If L > Need Then L = Need
+    For I = 0 To L - 1
+        TVD_SND(I) = Lut(Pcm(I))
+    Next
+End Sub
+
+Sub TVD_Header (F As Long, Frames As Long)
+    Dim H$
+    H$ = "TVD1" + _MK$(_Unsigned Integer, TVD_FPS) + _MK$(_Unsigned Integer, TVD_RATE) + _MK$(_Unsigned Long, Frames)
+    H$ = H$ + _MK$(_Unsigned Integer, TVD_SPF) + _MK$(_Unsigned Integer, TVD_ABLOCK) + _MK$(_Unsigned Integer, TVD_HALF)
+    H$ = H$ + _MK$(_Unsigned Integer, TVD_PREROLL) + _MK$(_Unsigned Integer, TVD_TOP) + _MK$(_Unsigned Integer, TVD_HGT)
+    H$ = H$ + String$(512 - Len(H$), 0)
+    Put F, 1, H$
+End Sub
+
+' audio block K (frame slot K) into TVD_REC at P: the samples, then zeros to the block's end
+Sub TVD_PutBlock (K As Long, P As Long)
+    Dim I As Long, S As Long
+    S = K * TVD_SPF
+    For I = 0 To TVD_SPF - 1
+        TVD_REC(P + I) = TVD_SND(S + I)
+    Next
+    For I = TVD_SPF To TVD_ABLOCK - 1
+        TVD_REC(P + I) = 0
+    Next
+End Sub
+
+Sub TVD_Begin (FName$, U8$, Frames As Long, Fps As Long, Rate As Long, Hgt As Long)
+    Dim K As Long, I As Long
+    TVD_ERR$ = ""
+    TVD_InitPal
+    TVD_N = 0: TVD_FRAMES = Frames: TVD_OFFCOL = 0
+    TVD_FPS = Fps: TVD_RATE = Rate
+    TVD_HGT = Hgt
+    If TVD_HGT < 2 Or TVD_HGT > 200 Then TVD_HGT = 150
+    TVD_HGT = (TVD_HGT \ 2) * 2
+    TVD_TOP = (200 - TVD_HGT) \ 2
+    TVD_SPF = TVD_RATE \ TVD_FPS
+    TVD_ABLOCK = TVD_Sectors(TVD_SPF)
+    TVD_HALF = TVD_Sectors((TVD_HGT \ 2) * (TVD_W \ 2))
+    TVD_MakeSound U8$, (Frames + TVD_PREROLL) * TVD_SPF
+    ReDim TVD_REC(0 To TVD_ABLOCK + 2 * TVD_HALF - 1) As _Unsigned _Byte
+    If _FileExists(FName$) Then Kill FName$
+    TVD_LFN = MainLFN ' the converter's movie file number (its Cancel closes and removes it)
+    If TVD_LFN = 0 Then TVD_LFN = 20
+    Open FName$ For Binary As TVD_LFN
+    TVD_Header TVD_LFN, Frames ' written again at the end with the frames really written
+    ' the pre-roll: the first sound, so the player starts with audio queued ahead of the picture
+    ReDim Blk(0 To TVD_ABLOCK - 1) As _Unsigned _Byte
+    For K = 0 To TVD_PREROLL - 1
+        TVD_PutBlock K, 0
+        For I = 0 To TVD_ABLOCK - 1: Blk(I) = TVD_REC(I): Next
+        Put TVD_LFN, , Blk()
+    Next
+End Sub
+
+Sub TVD_PutFrame
+    Dim I As Long, J As Long, R As Long, X As Long, P As Long, P0 As Long, P1 As Long, RB As Long
+    Dim D As Long, BestD As Long, Best As Long, NPal As Long
+    Dim DR As Long, DG As Long, DB As Long
+    Dim C As _Unsigned Long
+    Dim Lut(0 To 255) As _Unsigned _Byte, Exact(0 To 255) As Integer, Used(0 To 255) As Integer
+
+    If TVD_LFN = 0 Then Exit Sub
+    If TVD_N >= TVD_FRAMES Then Exit Sub
+    If UBound(ImageData) + 1 <> TVD_W * TVD_HGT Then
+        If TVD_ERR$ = "" Then TVD_ERR$ = "Frame " + _Trim$(Str$(TVD_N + 1)) + " is not 160 x " + _Trim$(Str$(TVD_HGT)) + "."
+        Exit Sub
+    End If
+    ' the BMP palette (ImageMagick's order) -> Tandy colour numbers
+    NPal = UBound(ImagePalette)
+    If NPal > 255 Then NPal = 255
+    For I = 0 To NPal
+        C = ImagePalette(I)
+        BestD = &H7FFFFFFF: Best = 0
+        For J = 0 To 15
+            DR = _Red32(C) - TVD_PR(J): DG = _Green32(C) - TVD_PG(J): DB = _Blue32(C) - TVD_PB(J)
+            D = 30 * DR * DR + 59 * DG * DG + 11 * DB * DB
+            If D < BestD Then BestD = D: Best = J
+        Next
+        Lut(I) = Best: Exact(I) = (BestD = 0)
+    Next
+    For I = 0 To UBound(ImageData)
+        Used(ImageData(I)) = _TRUE
+    Next
+    For I = 0 To NPal
+        If Used(I) And Not Exact(I) Then TVD_OFFCOL = TVD_OFFCOL + 1
+    Next
+
+    ' the record: audio block, then the even screen lines' half, then the odd screen lines' half
+    TVD_PutBlock TVD_N + TVD_PREROLL, 0
+    P0 = TVD_ABLOCK: P1 = TVD_ABLOCK + TVD_HALF
+    For I = P0 To UBound(TVD_REC): TVD_REC(I) = 0: Next
+    ' picture row R is on screen line TVD_TOP + R: even lines go to half 1
+    For R = 0 To TVD_HGT - 1
+        If ((TVD_TOP + R) And 1) = 0 Then
+            P = P0 + (R \ 2) * (TVD_W \ 2)
+        Else
+            P = P1 + (R \ 2) * (TVD_W \ 2)
+        End If
+        RB = R * TVD_W
+        For X = 0 To TVD_W - 1 Step 2
+            TVD_REC(P) = Lut(ImageData(RB + X)) * 16 + Lut(ImageData(RB + X + 1))
+            P = P + 1
+        Next
+    Next
+    Put TVD_LFN, , TVD_REC()
+    TVD_N = TVD_N + 1
+End Sub
+
+Sub TVD_End
+    If TVD_LFN = 0 Then Exit Sub
+    TVD_Header TVD_LFN, TVD_N
+    Close TVD_LFN
+    TVD_LFN = 0
+    If TVD_N < TVD_FRAMES And TVD_ERR$ = "" Then TVD_ERR$ = "Only " + _Trim$(Str$(TVD_N)) + " of " + _Trim$(Str$(TVD_FRAMES)) + " frames were written."
+End Sub

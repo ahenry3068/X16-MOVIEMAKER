@@ -113,8 +113,13 @@ Sub MM_RateInfo
         Case MM_SECTOR
             vid = Int(((M_W * M_H * M_BITS) / 8 + 511) / 512) * 512
             pal = 512
+        Case MM_K2
+            vid = M_W * M_H: pal = 1024 ' K2: a raw frame (the most), most frames are much smaller (RLE)
         Case MM_VGA
-            If M_BITS = 4 Then
+            If M_SEL = 5 Then
+                ' Tandy TVD1: two halves padded to sectors, the audio block (below), no palette
+                vid = 2 * Int(((M_H \ 2) * (M_W \ 2) + 511) / 512) * 512: pal = 0
+            ElseIf M_BITS = 4 Then
                 vid = (M_W * M_H) / 2: pal = 48 ' VGA 16 color: 4 bit planes, 16 x R,G,B
             Else
                 vid = Int((M_W * M_H + 511) / 512) * 512
@@ -124,13 +129,14 @@ Sub MM_RateInfo
             vid = (M_W * M_H * M_BITS) / 8
             pal = 4 * (2 ^ (M_BITS - 1))
     End Select
-    hasAud = MM_Chk(InterleaveCB) Or T = MM_AMIGA
+    hasAud = MM_Chk(InterleaveCB) Or T = MM_AMIGA Or T = MM_K2 Or (T = MM_VGA And M_SEL = 5)
     If hasAud Then
         kind = MM_AudioKind
         If kind > 0 Then
             N = MM_Sel(AudioSizeDD)
             If N < 1 Or N > MM_ANUM Then N = MM_ADEF
             If N >= 1 And N <= MM_ANUM Then aud = MM_AFRAME(N)
+            If kind = 4 Then aud = Int((aud + 511) / 512) * 512 ' Tandy: the audio block is padded to sectors
         Else
             ar = MM_Num(AudioRateTB)
             If ar > 0 Then
@@ -200,7 +206,9 @@ Function MM_TargetFolder$
     End If
     Select Case M_TYPE
         Case MM_AMIGA: SP$ = "AMIGA"
-        Case MM_VGA: SP$ = "VGA"
+        Case MM_VGA
+            If M_SEL = 5 Then SP$ = "TANDY" Else SP$ = "VGA"
+        Case MM_K2: SP$ = "K2"
         Case Else
             If M_OUTSPEC Then
                 SP$ = "DESK-VIDS"
@@ -227,7 +235,7 @@ Sub MM_UpdateUI
     Dim jpgvis As Integer, promvis As Integer, tallOK As Integer
     Dim kind As Integer, want$, nm$, mj As Integer
     Dim thr As Integer, cropMin As Double
-    Dim palvis As Integer, pv As Integer, one As Integer
+    Dim palvis As Integer, pv As Integer, one As Integer, tvd As Integer
 
     If MM_UI_BUSY Then Exit Sub
     MM_UI_BUSY = _TRUE
@@ -235,15 +243,18 @@ Sub MM_UpdateUI
     NO_LIMITS = MM_Chk(NoLimitsCB)
     ENABLE_VGA = MM_Chk(VgaCB)
     ENABLE_AMIGA = MM_Chk(AmigaCB)
+    ENABLE_K2 = MM_Chk(K2CB)
     T = MM_Type
 
     ' --- the unlock boxes stay on while a type that needs them is selected
     MM_En NoLimitsCB, (T <> MM_DESKTOP)
     MM_En VgaCB, (T <> MM_VGA)
     MM_En AmigaCB, (T <> MM_AMIGA)
+    MM_En K2CB, (T <> MM_K2)
     MM_En TypeRB4, NO_LIMITS
     MM_En TypeRB5, ENABLE_VGA
     MM_En TypeRB6, ENABLE_AMIGA
+    MM_En TypeRB7, ENABLE_K2
 
     ' --- output type changed: new lists and defaults
     If T <> MM_LASTTYPE Or MM_HB <> MM_LASTHB Then
@@ -352,7 +363,33 @@ Sub MM_UpdateUI
     MM_Show2 SectCustomCB, (T = MM_SECTOR), (T = MM_SECTOR And (S = 1 Or S = 2 Or S = 4))
     If Not (T = MM_SECTOR And (S = 1 Or S = 2 Or S = 4)) Then MM_SetChk SectCustomCB, _FALSE
     MM_Show2 VgaDD, (T = MM_VGA), _TRUE
+    ' ---- Tandy 1000 TVD (the VGA / MS-DOS drop down's 5th choice)
+    tvd = MM_IsTvd
+    MM_Show2 TvdSizeLB, tvd, _TRUE: MM_Show2 TvdSizeDD, tvd, _TRUE
+    MM_Vis TvdInfoLB, tvd
+    If tvd Then
+        If MM_TvdHgt = 150 Then
+            MM_SetCap TvdInfoLB, "16 Tandy colours, 1 channel sound (TVD1). The picture is fitted at its own shape into the 16:9 band, black bars as needed."
+        Else
+            MM_SetCap TvdInfoLB, "16 Tandy colours, TVD1. Heights other than 150 need a TPLAY that reads the band from the header (TPLAY4 has the 150 line band built in)."
+        End If
+    End If
     MM_Show2 AmiStdDD, (T = MM_AMIGA), _TRUE
+    ' ---- EXPERIMENTAL WildBits K2 options
+    MM_Show2 K2SizeLB, (T = MM_K2), _TRUE: MM_Show2 K2SizeDD, (T = MM_K2), _TRUE
+    MM_Show2 K2FpsLB, (T = MM_K2), _TRUE: MM_Show2 K2FpsDD, (T = MM_K2), _TRUE
+    MM_Show2 K2TolLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2TolDD, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
+    MM_Show2 K2SdLB, (T = MM_K2), _TRUE: MM_Show2 K2SdDD, (T = MM_K2), _TRUE
+    MM_Show2 K2PaceCB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
+    MM_Show2 K2PlayerCB, (T = MM_K2), _TRUE
+    MM_Vis K2InfoLB, (T = MM_K2)
+    If T = MM_K2 Then
+        If MM_Chk(K2PlayerCB) Then
+            MM_SetCap K2InfoLB, "255 colours, MP3 (Dither Automatic = none). Name: up to 52 characters (the player's long name limit)."
+        Else
+            MM_SetCap K2InfoLB, "255 colours, MP3 (Dither Automatic = none). Play it with SprySloth's video.pgz (lists every .vid)."
+        End If
+    End If
     AMIGA_PAL = (T = MM_AMIGA And MM_Sel(AmiStdDD) = 2)
     MM_Vis AmiHLB, (T = MM_AMIGA)
     If T = MM_AMIGA Then
@@ -395,13 +432,13 @@ Sub MM_UpdateUI
     tallOK = (T = MM_BITMAP Or T = MM_SECTOR Or T = MM_DESKTOP) And (Src_Aspect > 0) And (Src_Aspect < 1) And (M_W = 320 Or M_DESK Or T = MM_DESKTOP)
     ' sprite video (standard and high bandwidth): a portrait source with a custom frame size can be marked TALL ("T")
     If T = MM_SPRITE And S = 9 And Src_Aspect > 0 And Src_Aspect < 1 Then tallOK = _TRUE
-    If (T = MM_VGA And Src_Aspect > 0 And Src_Aspect < 1) Or (T = MM_SPRITE And (S = 3 Or S = 4)) Then
+    If (T = MM_VGA And Not tvd And Src_Aspect > 0 And Src_Aspect < 1) Or (T = MM_SPRITE And (S = 3 Or S = 4)) Then
         ' VGA portrait video, and the two tall sprite sizes (96 x 160, 80 x 144): always marked TALL, can not be switched off
         MM_Show2 TallCB, _TRUE, _FALSE
         MM_SetChk TallCB, _TRUE
         MM_TALLLAST = _FALSE
     Else
-        MM_Show2 TallCB, _TRUE, tallOK
+        MM_Show2 TallCB, (T <> MM_K2 And Not tvd), tallOK
         If tallOK And Not MM_TALLLAST Then MM_SetChk TallCB, _TRUE
         If Not tallOK Then MM_SetChk TallCB, _FALSE
         MM_TALLLAST = tallOK
@@ -435,8 +472,8 @@ Sub MM_UpdateUI
         Case MM_SECTOR
             bEn1 = _TRUE: bEn2 = _TRUE: bEn4 = _TRUE: bEn8 = _TRUE
         Case MM_VGA
-            ' 4 bit = the VGA 16 color choice of the VGA drop down, 8 bit = the 256 color modes
-            If MM_Sel(VgaDD) = 4 Then bitsNow = 4 Else bitsNow = 8
+            ' 4 bit = the VGA 16 color (and Tandy) choice of the VGA drop down, 8 bit = the 256 color modes
+            If MM_Sel(VgaDD) = 4 Or MM_Sel(VgaDD) = 5 Then bitsNow = 4 Else bitsNow = 8
             bEn4 = _TRUE: bEn8 = _TRUE
         Case Else
             bitsNow = 8
@@ -444,7 +481,7 @@ Sub MM_UpdateUI
     MM_Show2 BitRB1, _TRUE, bEn1
     MM_Show2 BitRB2, _TRUE, bEn2
     MM_Show2 BitRB3, _TRUE, bEn4
-    MM_Show2 BitRB4, _TRUE, bEn8
+    MM_Show2 BitRB4, _TRUE, bEn8 ' (K2: Case Else, 8 bit, all greyed)
     MM_SetChk BitRB1, (bitsNow = 1)
     MM_SetChk BitRB2, (bitsNow = 2)
     MM_SetChk BitRB3, (bitsNow = 4)
@@ -459,8 +496,19 @@ Sub MM_UpdateUI
         pv = MM_PalVal(I)
     End If
     one = (palvis And B = 1)
-    MM_Show2 C1FgBtn, _TRUE, one
-    MM_Show2 C1BgBtn, _TRUE, one
+    MM_Show2 C1FgBtn, (T <> MM_K2), one
+    MM_Show2 C1BgBtn, (T <> MM_K2), one
+    ' ---- K2 is always 8 bit: the Color box holds the K2 encoder tuning instead
+    MM_Vis K2TuneLB, (T = MM_K2)
+    MM_Show2 K2SceneLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2SceneTB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
+    MM_Show2 K2MaxSceneLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2MaxSceneTB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
+    MM_Show2 K2MinRunLB, (T = MM_K2), (MM_K2Mode <> 2): MM_Show2 K2MinRunTB, (T = MM_K2), (MM_K2Mode <> 2)
+    MM_Show2 K2MinSkipLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2MinSkipTB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
+    MM_Show2 K2TuneBtn, (T = MM_K2), _TRUE
+    MM_Vis K2TuneNoteLB, (T = MM_K2)
+    If T = MM_K2 Then
+        MM_SetCap K2TuneNoteLB, "Colour error: RMS RGB distance (0-441) when a frame is moved onto the palette on screen; higher = fewer key frames. Defaults: " + _Trim$(Str$(K2_DEF_SCENE)) + ", " + _Trim$(Str$(K2_DEF_MAXSCENE)) + ", " + _Trim$(Str$(K2_DEF_MINRUN)) + " (SprySloth), " + _Trim$(Str$(K2_DEF_MINSKIP)) + "."
+    End If
     MM_Vis C1PB, (one And pv <> COLOR_MODE)
     If one And pv <> COLOR_MODE Then
         Dim sFg As _Unsigned Long, sBg As _Unsigned Long
@@ -494,9 +542,10 @@ Sub MM_UpdateUI
 
     ' =========================== TIMING & AUDIO ===========================
     fe = (T = MM_SECTOR Or T = MM_DESKTOP Or T = MM_VGA Or T = MM_AMIGA) Or (T = MM_SPRITE And S = 9) Or (T = MM_BITMAP And S = 6)
-    MM_Show2 CustomFpsCB, _TRUE, fe
+    MM_Show2 CustomFpsCB, (T <> MM_K2), fe
     If Not fe Then MM_SetChk CustomFpsCB, _FALSE
-    MM_Show2 FpsTB, _TRUE, (fe And MM_Chk(CustomFpsCB))
+    MM_Show2 FpsTB, (T <> MM_K2), (fe And MM_Chk(CustomFpsCB))
+    MM_Vis FpsInfoLB, (T <> MM_K2)
     If Not (fe And MM_Chk(CustomFpsCB)) Then
         If M_ERR$ = "" Then MM_SetText FpsTB, M_FPS$
     End If
@@ -506,15 +555,21 @@ Sub MM_UpdateUI
         MM_SetCap FpsInfoLB, "set by the size"
     End If
     If T = MM_AMIGA Then MM_SetChk InterleaveCB, _TRUE
-    MM_Show2 InterleaveCB, _TRUE, (T <> MM_AMIGA)
-    MM_Show2 Audio16CB, _TRUE, (T <> MM_VGA And T <> MM_AMIGA)
-    MM_Show2 AudioStereoCB, _TRUE, (T <> MM_VGA And T <> MM_AMIGA)
+    If T = MM_K2 Then MM_SetChk InterleaveCB, _TRUE ' K2: the MP3 is always inside the records
+    If tvd Then MM_SetChk InterleaveCB, _TRUE ' Tandy: the sound is always inside the records
+    ' K2 frame types (the only radio buttons in the Timing & audio box)
+    MM_Vis K2EncLB, (T = MM_K2)
+    MM_Show2 K2EncRB1, (T = MM_K2), _TRUE: MM_Show2 K2EncRB2, (T = MM_K2), _TRUE
+    MM_Show2 K2EncRB3, (T = MM_K2), _TRUE: MM_Show2 K2EncRB4, (T = MM_K2), _TRUE
+    MM_Show2 InterleaveCB, (T <> MM_K2), (T <> MM_AMIGA And Not tvd)
+    MM_Show2 Audio16CB, (T <> MM_K2), (T <> MM_VGA And T <> MM_AMIGA)
+    MM_Show2 AudioStereoCB, (T <> MM_K2), (T <> MM_VGA And T <> MM_AMIGA)
     $If DESK_EDITION = TRUE Then
         MM_Show2 AudNoteLB, _FALSE, _TRUE ' (the note is about the X16)
     $Else
-        MM_Show2 AudNoteLB, (T <> MM_VGA And T <> MM_AMIGA), _TRUE
+        MM_Show2 AudNoteLB, (T <> MM_VGA And T <> MM_AMIGA And T <> MM_K2), _TRUE
     $End If
-    If T = MM_VGA Or T = MM_AMIGA Then MM_SetChk Audio16CB, _FALSE: MM_SetChk AudioStereoCB, _FALSE
+    If T = MM_VGA Or T = MM_AMIGA Or T = MM_K2 Then MM_SetChk Audio16CB, _FALSE: MM_SetChk AudioStereoCB, _FALSE
     kind = MM_AudioKind
     MM_Vis AudioRateLB, (kind = 0): MM_Vis AudioRateTB, (kind = 0)
     MM_Vis AudioSizeLB, (kind > 0): MM_Vis AudioSizeDD, (kind > 0)
@@ -524,24 +579,35 @@ Sub MM_UpdateUI
         MM_RATEDEF$ = want$
     Else
         MM_FillAudioList
-        If kind = 2 Then MM_SetCap AudioSizeLB, "Amiga audio rate" Else MM_SetCap AudioSizeLB, "Audio frame size"
+        If kind = 2 Then
+            MM_SetCap AudioSizeLB, "Amiga audio rate"
+        ElseIf kind = 3 Then
+            MM_SetCap AudioSizeLB, "K2 MP3 bit rate"
+        ElseIf kind = 4 Then
+            MM_SetCap AudioSizeLB, "Tandy sound rate"
+        Else
+            MM_SetCap AudioSizeLB, "Audio frame size"
+        End If
     End If
     MM_RateInfo
     MM_CropList
     If T = MM_VGA Then cropMin = 1.4 Else cropMin = 1.35
-    MM_Show2 CropLB, _TRUE, (Src_Aspect > cropMin And VIDEO_IS_PICKED)
-    MM_Show2 CropDD, _TRUE, (Src_Aspect > cropMin And VIDEO_IS_PICKED)
-    If Not (Src_Aspect > cropMin And VIDEO_IS_PICKED) Then MM_SetSel CropDD, 1
+    ' K2: the picture is fitted to the player's 640 x 352 box automatically (crop within 3%, else bars)
+    ' (Tandy: the picture is fitted into the band at its own shape, as tvdconv.py)
+    MM_Show2 CropLB, (T <> MM_K2 And Not tvd), (Src_Aspect > cropMin And VIDEO_IS_PICKED)
+    MM_Show2 CropDD, (T <> MM_K2 And Not tvd), (Src_Aspect > cropMin And VIDEO_IS_PICKED)
+    If Not (Src_Aspect > cropMin And VIDEO_IS_PICKED) Or T = MM_K2 Or tvd Then MM_SetSel CropDD, 1
 
     ' =========================== ENGINE ===========================
-    bad = (MM_BADWANT And CX16_IMG_AVAILABLE)
+    bad = (MM_BADWANT And CX16_IMG_AVAILABLE) And (T <> MM_K2) And Not tvd And Not (T = MM_VGA And MM_Sel(VgaDD) > 5)
     mj = MM_CmpOn
-    MM_Show2 BadmaiCB, _TRUE, (CX16_IMG_AVAILABLE And Not mj)
+    MM_Show2 BadmaiCB, _TRUE, (CX16_IMG_AVAILABLE And Not mj And T <> MM_K2 And Not tvd And Not (T = MM_VGA And MM_Sel(VgaDD) > 5))
     MM_SetChk BadmaiCB, bad
     MM_BADLAST = bad
     fastCap = MM_FastApplies Or (FAST_HELPER_PATH$ <> "" And MM_FastCapable)
     fastEff = MM_FASTWANT And Not bad
-    MM_Show2 FastCB, _TRUE, (FAST_HELPER_PATH$ <> "" And Not bad And Not mj)
+    MM_Show2 FastCB, _TRUE, (FAST_HELPER_PATH$ <> "" And Not bad And Not mj And T <> MM_K2 And Not tvd)
+    If T = MM_K2 Or tvd Then fastEff = _FALSE
     MM_SetChk FastCB, fastEff
     MM_FASTLAST = fastEff
     imgk = Not bad And Not (fastEff And fastCap)
@@ -563,6 +629,7 @@ Sub MM_UpdateUI
         If Not bad Then MM_SetChk YoloCB, _FALSE
         MM_Show2 BadmaiXLB, _TRUE, bad: MM_Show2 BadmaiXTB, _TRUE, bad
         MM_Show2 MagickLB, _TRUE, imgk: MM_Show2 MagickTB, _TRUE, imgk
+        ' (K2: "Automatic" means no dither, as SprySloth's convert.py; the others can be forced)
         MM_Show2 DitherLB, _TRUE, imgk
         MM_Show2 DitherDD, _TRUE, imgk
         MM_Show2 DitherTB, _TRUE, (imgk And MM_Sel(DitherDD) = 11)
@@ -574,6 +641,7 @@ Sub MM_UpdateUI
     MM_SetChk DeleteCB, (NEW_VIDEO_PROJECT And VIDEO_IS_PICKED And Not MM_DELOFF)
     MM_Show2 TestPlayCB, _TRUE, USE_VIDEO_PLAYER
     If Not USE_VIDEO_PLAYER Then MM_SetChk TestPlayCB, _FALSE
+    MM_Show2 SplitCB, _TRUE, (T <> MM_K2 And Not tvd) ' a K2 or Tandy movie is never split (far below the FAT32 limit)
     MM_Show2 PartSizeDD, _TRUE, MM_Chk(SplitCB)
     MM_Show2 PartSizeLB, _TRUE, MM_Chk(SplitCB)
     MM_Show2 PartsPrevCB, _TRUE, (MM_Chk(SplitCB) And USE_VIDEO_PLAYER And USE_ASK_PLAYER)
@@ -619,7 +687,9 @@ Function MM_FastCapable%
         Case MM_DESKTOP
             MM_FastCapable = _TRUE
         Case MM_VGA
-            MM_FastCapable = (MM_Sel(VgaDD) <> 4)
+            MM_FastCapable = (MM_Sel(VgaDD) < 4)
+        Case MM_K2
+            MM_FastCapable = _FALSE
     End Select
 End Function
 
@@ -631,7 +701,10 @@ Function MM_Summary$
         Case MM_BITMAP: S$ = "X16 bitmap video  "
         Case MM_SECTOR: S$ = "X16 high bandwidth video  "
         Case MM_DESKTOP: S$ = "Desktop video  "
-        Case MM_VGA: S$ = "VGA video  "
+        Case MM_VGA
+            If M_SEL = 5 Then S$ = "Tandy 1000 TVD video  " Else S$ = "VGA video  "
+            If M_SEL = 6 Or M_SEL = 7 Then S$ = "VESA video (PLAYVSPV)  "
+        Case MM_K2: S$ = "WildBits K2 video (experimental)  "
         Case MM_AMIGA: S$ = "Amiga video  "
     End Select
     S$ = S$ + _Trim$(Str$(M_W)) + " x " + _Trim$(Str$(M_H)) + "   " + _Trim$(Str$(M_BITS)) + " bit   " + M_FPS$ + " fps"
@@ -771,6 +844,24 @@ Sub MM_VgaDims (sel As Integer, w As Long, h As Long)
     If sel = 3 Then sh = 240 Else sh = 200
     a = Src_Aspect
     w = 320: h = sh
+    If sel = 6 Or sel = 7 Then
+        ' VESA: square pixels on a 4:3 screen, a wide picture is shorter, a narrow one is padded to 4:3
+        If sel = 6 Then w = 640: h = 480 Else w = 800: h = 600
+        If a <= 0 Then Exit Sub
+        If a >= 1.3 Then
+            Select Case Control(CropDD).Value
+                Case 2, 3: a = 4 / 3
+                Case 4: If a > 16 / 9 Then a = 16 / 9
+            End Select
+        End If
+        If a > 1.4 Then h = _Round(w / a)
+        Exit Sub
+    End If
+    If sel = 5 Then
+        ' Tandy 1000 TVD: the 160 wide band; the picture is fitted inside it with black bars
+        w = TVD_W: h = MM_TvdHgt
+        Exit Sub
+    End If
     If a <= 0 Then Exit Sub
     ' the crop choice reshapes a wide picture (a narrow one is always padded)
     If a >= 1.3 Then

@@ -20,7 +20,8 @@ Sub MM_ParseCommandLine
                 Case "-NOLIMITS", "NOLIMITS": NO_LIMITS = _TRUE
                 Case "-AMIGA", "AMIGA": ENABLE_AMIGA = _TRUE
                 Case "-VGA", "VGA": ENABLE_VGA = _TRUE
-                Case "-ALL", "ALL": NO_LIMITS = _TRUE: ENABLE_AMIGA = _TRUE: ENABLE_VGA = _TRUE
+                Case "-K2", "K2": ENABLE_K2 = _TRUE
+                Case "-ALL", "ALL": NO_LIMITS = _TRUE: ENABLE_AMIGA = _TRUE: ENABLE_VGA = _TRUE: ENABLE_K2 = _TRUE
             End Select
         End If
     Next
@@ -105,6 +106,22 @@ Sub __UI_Click (id As Long)
         Case FramesBtn
             GET_EXISTING_FRAMEFOLDER
             MM_UpdateUI
+        Case DvdBtn
+            MM_DvdOpen
+        Case DvdRescanBtn
+            If MM_MODE = 2 And Not MM_BUSY Then MM_DvdRescan
+        Case DvdBrowseBtn
+            If MM_MODE = 2 And Not MM_BUSY Then MM_DvdBrowse
+        Case DvdChapLBX
+            If MM_MODE = 2 And Not MM_BUSY And Not MM_UI_BUSY Then MM_DvdToggle
+        Case DvdAllBtn
+            If MM_MODE = 2 And Not MM_BUSY Then MM_DvdSetAll _TRUE
+        Case DvdNoneBtn
+            If MM_MODE = 2 And Not MM_BUSY Then MM_DvdSetAll _FALSE
+        Case DvdGoBtn
+            If MM_MODE = 2 And Not MM_BUSY Then MM_DvdExtract
+        Case DvdBackBtn
+            If MM_MODE = 2 And Not MM_BUSY Then MM_ShowPage 0
         Case TypeRB4
             MM_DeskWarn
         Case ConvertBtn
@@ -120,6 +137,9 @@ Sub __UI_Click (id As Long)
             MM_UpdateUI
         Case C1BgBtn
             MM_PickCustom1 _FALSE
+            MM_UpdateUI
+        Case K2TuneBtn
+            MM_K2TuneDefaults
             MM_UpdateUI
         Case CancelBtn
             MM_CANCEL = _TRUE
@@ -139,6 +159,12 @@ Sub __UI_Click (id As Long)
 End Sub
 
 Sub __UI_ValueChanged (id As Long)
+    If MM_MODE = 2 And Not MM_UI_BUSY And Not MM_BUSY Then
+        ' DVD page: another disc or another title
+        If id = DvdDiscDD Then MM_DvdLoadDisc Control(DvdDiscDD).Value
+        If id = DvdTitleDD Then MM_DvdShowTitle Control(DvdTitleDD).Value
+        Exit Sub
+    End If
     ' the check box value changes BEFORE Click arrives, so take the user's choice here
     ' (otherwise UpdateUI would put the old preference back and the box looked dead)
     If MM_MODE = 0 And MM_STARTED And (Not MM_UI_BUSY) Then
@@ -154,10 +180,10 @@ Sub __UI_ValueChanged (id As Long)
                     If nb = 4 And cdsel <> 5 And cdsel <> 6 Then MM_SetSel ColorDD, 5
                     If nb = 8 And (cdsel = 5 Or cdsel = 6) Then MM_SetSel ColorDD, 1
                 ElseIf MM_Type = MM_VGA Then
-                    ' 4 bit = VGA 16 color.  8 bit = back to the last 256 color mode chosen
-                    If nb = 4 Then MM_SetSel VgaDD, 4
-                    If nb = 8 And MM_Sel(VgaDD) = 4 Then
-                        If MM_VGALAST < 1 Or MM_VGALAST > 3 Then MM_VGALAST = 1
+                    ' 4 bit = VGA 16 color (the Tandy choice stays).  8 bit = back to the last 256 color mode chosen
+                    If nb = 4 And MM_Sel(VgaDD) <> 4 And MM_Sel(VgaDD) <> 5 Then MM_SetSel VgaDD, 4
+                    If nb = 8 And (MM_Sel(VgaDD) = 4 Or MM_Sel(VgaDD) = 5) Then
+                        If MM_VGALAST < 1 Or MM_VGALAST = 4 Or MM_VGALAST = 5 Or MM_VGALAST > 7 Then MM_VGALAST = 1
                         MM_SetSel VgaDD, MM_VGALAST
                     End If
                 Else
@@ -169,7 +195,7 @@ Sub __UI_ValueChanged (id As Long)
         If id = ResDD Then MM_LinkSize
         If id = VgaDD Then
             ' remember the last 256 color mode, the 8 bit button returns to it
-            If MM_Sel(VgaDD) < 4 Then MM_VGALAST = MM_Sel(VgaDD)
+            If MM_Sel(VgaDD) < 4 Or MM_Sel(VgaDD) > 5 Then MM_VGALAST = MM_Sel(VgaDD)
         End If
         If id = DeleteCB And Control(DeleteCB).Disabled = 0 Then MM_DELOFF = (MM_Chk(DeleteCB) = 0)
         ' engine boxes: BADMAI replaces ImageMagick (and turns Fast off); Fast goes together with ImageMagick.
