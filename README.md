@@ -1,7 +1,7 @@
 # X16 Movie Maker
 
 **Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2 and Tandy 1000) from ordinary video files or DVDs.**
-Version 2.0 · MIT-0 licensed · by Anthony W. Henry
+Version 2.5 · MIT-0 licensed · by Anthony W. Henry
 
 The X16 Movie Maker (`MakeX16Movie`) converts MP4, AVI, MOV, MKV, WebM and other common
 video files (or chapters straight from a DVD) into **SPV** videos that play on the Commander X16,

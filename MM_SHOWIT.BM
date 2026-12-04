@@ -149,10 +149,22 @@ Sub Showit
 
 
         Locate 35, 2
-        Tprint " {WHT}VType{GRN}: {LIGHT GREEN}" + _Trim$(Str$(VideoHeader.VTYPE)) + "   {YEL}"
-        Tprint "{YEL}" + Str$(VideoHeader.BPP) + "{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+        If FOR_K2 Then
+            Tprint " {WHT}Format{GRN}: {LIGHT GREEN}F256BMV3   {YEL}"
+            Tprint "{YEL} 8{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+        ElseIf FOR_TVD Then
+            Tprint " {WHT}Format{GRN}: {LIGHT GREEN}TVD1   {YEL}"
+            Tprint "{YEL} 4{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+        Else
+            Tprint " {WHT}VType{GRN}: {LIGHT GREEN}" + _Trim$(Str$(VideoHeader.VTYPE)) + "   {YEL}"
+            Tprint "{YEL}" + Str$(VideoHeader.BPP) + "{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+        End If
         Tprint "   {WHT}Audio{GRN}: {LIGHT GREEN}"
-        If Interleave_Audio Then
+        If FOR_K2 Then
+            Tprint "MP3 {GRN}inside the {LIGHT GREEN}.vid{WHT}"
+        ElseIf FOR_TVD Then
+            Tprint "SN76496 {GRN}inside the {LIGHT GREEN}.tvd{WHT}"
+        ElseIf Interleave_Audio Then
             Tprint "Embedded{WHT}"
             Tprint "  {YEL}" + _Trim$(Str$(Audio_FrameSize))
             Tprint "{GRAY 1} audio bytes{GRN}/{GRAY 1}frame"

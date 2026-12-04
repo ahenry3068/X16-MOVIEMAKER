@@ -1190,7 +1190,13 @@ Sub MM_Convert
     TMP$ = "###,###,###,###"
     Dim S$
     S$ = _Trim$(Str$(FrameCount)) + " frames" + "\10;"
-    S$ = S$ + "VType " + _Trim$(Str$(VideoHeader.VTYPE)) + "   " + _Trim$(Str$(VideoHeader.BPP)) + " bit" + "\10;"
+    If FOR_K2 Then
+        S$ = S$ + "F256BMV3 (K2)   8 bit" + "\10;"
+    ElseIf FOR_TVD Then
+        S$ = S$ + "TVD1 (Tandy 1000)   4 bit" + "\10;"
+    Else
+        S$ = S$ + "VType " + _Trim$(Str$(VideoHeader.VTYPE)) + "   " + _Trim$(Str$(VideoHeader.BPP)) + " bit" + "\10;"
+    End If
     S$ = S$ + _Trim$(Str$(ImageWidth)) + " x " + _Trim$(Str$(ImageHeight)) + "  " + _Trim$(Str$(TRUE_FPS)) + " fps" + "\10;" + "\10;"
     S$ = S$ + "Movie size:" + "\10;" + MM_Fmt$(TMP$, SPV_TOTAL_SIZE) + " bytes" + "\10;"
     If DO_PART_VIDEO Then S$ = S$ + "in " + _Trim$(Str$(NUMBER_OF_PARTS)) + " parts" + "\10;"
@@ -1426,12 +1432,15 @@ Function MM_Fmt$ (F$, V As Double)
     N$ = _Trim$(Str$(Int(V + .5)))
     If InStr(F$, ".") > 0 Then
         D = Len(F$) - InStr(F$, ".")
-        S$ = Left$(Str$(Int(V * (10 ^ D) + .5) / (10 ^ D)), 20)
-        S$ = _Trim$(S$)
-        If InStr(S$, ".") = 0 Then S$ = S$ + "."
-        Do While Len(S$) - InStr(S$, ".") < D
-            S$ = S$ + "0"
-        Loop
+        ' built from whole numbers: Str$ of a rounded double can show float noise (89.01000000000001)
+        Dim K As _Integer64, P As _Integer64, Fr$
+        P = 10 ^ D
+        K = Int(Abs(V) * P + .5)
+        Fr$ = _Trim$(Str$(K Mod P))
+        Fr$ = String$(D - Len(Fr$), "0") + Fr$
+        S$ = _Trim$(Str$(K \ P))
+        If D > 0 Then S$ = S$ + "." + Fr$
+        If V < 0 And K > 0 Then S$ = "-" + S$
         MM_Fmt = S$
         Exit Function
     End If

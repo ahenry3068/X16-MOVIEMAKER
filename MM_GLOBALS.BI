@@ -11,7 +11,7 @@ MAGICK_PARALLEL = THREAD_DEFAULT ' only a starting value, LOAD_THREAD_CONFIG set
 Const MAX_PIPE_THREADS = 64
 Const THREAD_CFG_NAME$ = "mm.threads.cfg" ' lives beside mm.run.cnt
 Const MAGICK_TIMEOUT = 90 ' seconds to wait on one frame before redoing it directly
-Const MM_VERSION$ = "2.0"
+Const MM_VERSION$ = "2.5"
 Dim Shared SAFEKILL_FAILED As Integer
 Dim Shared PIPE_ANY_OK As Integer ' has any background frame finished yet this run
 Dim Shared CX16_PRERUN As Integer ' cximg2bin already ran for this frame (background job)
