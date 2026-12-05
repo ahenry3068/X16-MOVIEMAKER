@@ -38,7 +38,7 @@ helpers. It also covers the original artwork made for the project (`ffhdr.png`, 
 | **WildBits K2 video player** by **SprySloth** (`K2PLAY-TEMPLATE.PGZ`, `K2PLAY-TEMPLATE-12.PGZ`, built from his sd-25mhz-core source with a 64 byte name slot added) | Embedded in the Maker and written next to K2 videos | MIT License, Copyright (c) 2026 SprySloth. Full text in `LICENSE-K2PLAYER.txt`; keep it with the templates |
 | **FFmpeg, ImageMagick, VLC** | Not included. Installed by the user | Each under its own license |
 
-The MS-DOS players (`PLAYSPV.EXE`, `PLAYVSPV.EXE`) and the Tandy 1000 player (`TPLAY.EXE`) are built with Borland Turbo Pascal 7.0.
+The MS-DOS players (`PLAYSPV.EXE`, `PLAYVSPV.EXE`) and the Tandy 1000 player (`TPLAY.EXE`) are built with Borland Turbo Pascal 7.0; their source is in [MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER).
 
 Cassette-tape, film and other artwork used in the VIDKIT sample programs is credited in the
 VIDKIT repository (`ASSETS-CREDITS.md`).

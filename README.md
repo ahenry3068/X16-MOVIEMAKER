@@ -124,7 +124,7 @@ Or from the command line: `qb64pe -x MakeX16Movie.bas`.
 
 - **[VIDKIT](https://github.com/ahenry3068/VIDKIT):** the X16 library that plays SPV videos, and the full SPV format documentation.
 - **[SPV-VIDEOPLAYER](https://github.com/ahenry3068/SPV-VIDEOPLAYER):** the desktop X16 Movie Player for SPV, TVD and WildBits K2 videos (and ordinary videos through VLC).
-- **[MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER):** PLAYSPV, the MS-DOS player for VGA / Mode X videos made by the Maker.
+- **[MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER):** the DOS players the Maker writes next to its videos: PLAYSPV (VGA / Mode X), PLAYVSPV (VESA) and TPLAY (Tandy 1000 TVD).
 
 ## Status
 
