@@ -237,6 +237,14 @@ Sub __UI_FocusIn (id As Long)
 End Sub
 
 Sub __UI_FocusOut (id As Long)
+    ' the Name box: filled with the default name if it was left empty, and a note (once a session)
+    ' when the name will not work for the chosen output
+    If MM_MODE = 0 And MM_STARTED And id = OutTB Then
+        ' (InForm still has the box as the focus here: fill it directly)
+        If _Trim$(Text(OutTB)) = "" And MM_LASTAUTO$ <> "" Then MM_SetText OutTB, MM_LASTAUTO$
+        MM_NameCheck
+        Exit Sub
+    End If
     ' when a size box is left, show the value that was really used (rounded / clamped)
     If MM_MODE = 0 And MM_STARTED And (id = WTB Or id = HTB) Then
         MM_UpdateUI

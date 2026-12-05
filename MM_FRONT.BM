@@ -588,6 +588,36 @@ Function MM_AutoName$
     MM_AutoName = N$
 End Function
 
+' A note, once a session, when the typed name will not work for the chosen output (the
+' CONVERT button checks again and offers a fixed name)
+Sub MM_NameCheck
+    Dim N$, Why$, Sg$, T As Integer
+    If MM_NAMEWARNED Then Exit Sub
+    N$ = _Trim$(Text(OutTB))
+    If N$ = "" Or N$ = MM_LASTAUTO$ Then Exit Sub
+    T = MM_Type
+    If T = MM_K2 Then
+        If GetFileExt(N$) = "" Or UCase$(GetFileExt(N$)) = ".SPV" Then N$ = GetFileName(N$) + ".vid"
+        If K2_NameOK(N$, (MM_Chk(K2PlayerCB) <> 0)) Then Exit Sub
+        Why$ = "The K2 player opens names of up to 52 characters ending in .vid" + CRLF + "(letters, digits and signs, not starting with a dot or a space)."
+        Sg$ = GetFileName(MM_Dos83$(N$)) + ".vid"
+    ElseIf T = MM_VGA Then
+        If MM_IsTvd Then
+            If GetFileExt(N$) = "" Or UCase$(GetFileExt(N$)) = ".SPV" Then N$ = GetFileName(N$) + ".TVD"
+        ElseIf GetFileExt(N$) = "" Then
+            N$ = N$ + ".SPV"
+        End If
+        If MM_IsDos83(N$) Then Exit Sub
+        Why$ = "MS-DOS needs an 8.3 name: up to 8 letters or digits, a dot and up to 3 more" + CRLF + "(no spaces; also ! # $ % & ' ( ) - @ ^ _ ` { } ~)."
+        Sg$ = MM_Dos83$(N$)
+        If MM_IsTvd Then Sg$ = GetFileName(Sg$) + ".TVD"
+    Else
+        Exit Sub
+    End If
+    MM_NAMEWARNED = _TRUE
+    INFO_DIALOG "OUTPUT NAME", "The name  " + N$ + "  will not work for this output." + CRLF + CRLF + Why$ + CRLF + CRLF + "For example:  " + Sg$ + CRLF + CRLF + "CONVERT will offer to fix it.  (This note is shown once a session.)", "warning"
+End Sub
+
 ' ---- MS-DOS 8.3 file names (VGA types 86 and 88)
 ' valid: 1 to 8 characters, a dot, 0 to 3 characters; A-Z 0-9 and ! # $ % & ' ( ) - @ ^ _ ` { } ~
 Function MM_Dos83Char% (c$)

@@ -658,7 +658,10 @@ Sub MM_UpdateUI
     If Not (MM_Chk(SplitCB) And USE_VIDEO_PLAYER And USE_ASK_PLAYER) Then MM_SetChk PartsPrevCB, _FALSE
     If haveSrc Then
         nm$ = MM_AutoName
-        If _Trim$(Text(OutTB)) = "" Or Text(OutTB) = MM_LASTAUTO$ Then MM_SetText OutTB, nm$
+        ' (never while the box is being typed in: an emptied box stays empty until it is left)
+        If __UI_Focus <> OutTB Then
+            If _Trim$(Text(OutTB)) = "" Or Text(OutTB) = MM_LASTAUTO$ Then MM_SetText OutTB, nm$
+        End If
         MM_LASTAUTO$ = nm$
         If M_ERR$ = "" Then MM_SetCap TargetLB, "Saves to: " + Left$(MM_TargetFolder$, 56)
     Else

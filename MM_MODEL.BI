@@ -39,6 +39,7 @@ Dim Shared MM_PLAYFILE$
 Dim Shared MM_SRCFILE$
 Dim Shared MM_RELAUNCH_FILE$, MM_FATR As Long
 Dim Shared MM_DOS83OK$
+Dim Shared MM_NAMEWARNED As Integer ' the "name will not work" note was shown (once a session)
 Dim Shared MM_IN_FFMPEG As Integer ' an ffmpeg extraction is running
 Dim Shared MM_C1FG As _Unsigned Long
 Dim Shared MM_C1BG As _Unsigned Long
