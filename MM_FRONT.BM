@@ -579,12 +579,19 @@ Function MM_AutoName$
     Else
         N$ = GetFileName(DName$) + ".SPV"
     End If
+    If MM_Type = MM_K2 Then
+        ' K2: the X16's default name (with .vid), cut to the player's 52 characters
+        Dim WasVGA As Integer
+        WasVGA = FOR_VGA: FOR_VGA = _FALSE ' (the X16 rules, whatever output was converted last)
+        N$ = COMMODORE_FRIENDLY_NAME(N$)
+        FOR_VGA = WasVGA
+        MM_AutoName = MM_K2Fix$(N$)
+        Exit Function
+    End If
     If MM_Type <> MM_DESKTOP Then N$ = COMMODORE_FRIENDLY_NAME(N$)
     If MM_Type = MM_VGA Then N$ = MM_Dos83$(N$)
     ' Tandy 1000: an 8.3 name with .TVD
     If MM_IsTvd Then N$ = GetFileName(N$) + ".TVD"
-    ' K2: an 8.3 name with .vid always fits the player's name buffer
-    If MM_Type = MM_K2 Then N$ = GetFileName(MM_Dos83$(N$)) + ".vid"
     MM_AutoName = N$
 End Function
 
@@ -600,7 +607,7 @@ Sub MM_NameCheck
         If GetFileExt(N$) = "" Or UCase$(GetFileExt(N$)) = ".SPV" Then N$ = GetFileName(N$) + ".vid"
         If K2_NameOK(N$, (MM_Chk(K2PlayerCB) <> 0)) Then Exit Sub
         Why$ = "The K2 player opens names of up to 52 characters ending in .vid" + CRLF + "(letters, digits and signs, not starting with a dot or a space)."
-        Sg$ = GetFileName(MM_Dos83$(N$)) + ".vid"
+        Sg$ = MM_K2Fix$(N$)
     ElseIf T = MM_VGA Then
         If MM_IsTvd Then
             If GetFileExt(N$) = "" Or UCase$(GetFileExt(N$)) = ".SPV" Then N$ = GetFileName(N$) + ".TVD"
@@ -623,6 +630,23 @@ Sub MM_NameCheck
     MM_NAMEWARNED = _TRUE
     INFO_DIALOG "OUTPUT NAME", "The name  " + N$ + "  will not work for this output." + CRLF + CRLF + Why$ + CRLF + CRLF + "For example:  " + Sg$ + CRLF + CRLF + "CONVERT will offer to fix it.  (This note is shown once a session.)", "warning"
 End Sub
+
+' a typed name made fit for the K2 player: characters 32 to 126, no leading dot or space, .vid,
+' at most 52 characters
+Function MM_K2Fix$ (N$)
+    Dim B$, K$, I As Long
+    B$ = N$
+    If LCase$(GetFileExt(B$)) = ".vid" Or UCase$(GetFileExt(B$)) = ".SPV" Then B$ = GetFileName(B$)
+    For I = 1 To Len(B$)
+        If Asc(B$, I) >= 32 And Asc(B$, I) <= 126 Then K$ = K$ + Mid$(B$, I, 1)
+    Next
+    Do While Left$(K$, 1) = "." Or Left$(K$, 1) = " "
+        K$ = Mid$(K$, 2)
+    Loop
+    K$ = RTrim$(Left$(K$, K2_NAMEMAX - 4))
+    If K$ = "" Then K$ = "MOVIE"
+    MM_K2Fix = K$ + ".vid"
+End Function
 
 ' a name cut to fit the X16 player's buffer (the extension is kept)
 Function MM_X16Short$ (N$)

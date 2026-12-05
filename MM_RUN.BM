@@ -813,7 +813,7 @@ Sub MM_Convert
     ' K2: the player template and video.pgz match long names of up to 52 characters
     If K2RUN And Not K2_NameOK(MM_CONV_NAME$, (MM_Chk(K2PlayerCB) <> 0)) Then
         Dim k2sg$
-        k2sg$ = GetFileName(MM_Dos83$(MM_CONV_NAME$)) + ".vid"
+        k2sg$ = MM_K2Fix$(MM_CONV_NAME$)
         If Not GotYES("K2 FILE NAME", "The K2 player opens movie names of up to 52 characters ending in .vid," + CRLF + "not starting with a dot or a space, for example  " + k2sg$ + CRLF + CRLF + "Use  " + k2sg$ + "  ?", _TRUE) Then Exit Sub
         MM_CONV_NAME$ = k2sg$
         MM_SetText OutTB, k2sg$
