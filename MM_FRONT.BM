@@ -611,12 +611,26 @@ Sub MM_NameCheck
         Why$ = "MS-DOS needs an 8.3 name: up to 8 letters or digits, a dot and up to 3 more" + CRLF + "(no spaces; also ! # $ % & ' ( ) - @ ^ _ ` { } ~)."
         Sg$ = MM_Dos83$(N$)
         If MM_IsTvd Then Sg$ = GetFileName(Sg$) + ".TVD"
+    ElseIf T <> MM_DESKTOP And T <> MM_AMIGA Then
+        ' Commander X16: any FAT32 name, but the player keeps it in a 96 byte buffer
+        If GetFileExt(N$) = "" Then N$ = N$ + ".SPV"
+        If Len(N$) <= X16_NAMEMAX Then Exit Sub
+        Why$ = "The X16 player has room for names of up to " + _Trim$(Str$(X16_NAMEMAX)) + " characters (with the extension);" + CRLF + "this one has " + _Trim$(Str$(Len(N$))) + "."
+        Sg$ = MM_X16Short$(N$)
     Else
         Exit Sub
     End If
     MM_NAMEWARNED = _TRUE
     INFO_DIALOG "OUTPUT NAME", "The name  " + N$ + "  will not work for this output." + CRLF + CRLF + Why$ + CRLF + CRLF + "For example:  " + Sg$ + CRLF + CRLF + "CONVERT will offer to fix it.  (This note is shown once a session.)", "warning"
 End Sub
+
+' a name cut to fit the X16 player's buffer (the extension is kept)
+Function MM_X16Short$ (N$)
+    Dim E$
+    E$ = GetFileExt(N$)
+    If Len(N$) <= X16_NAMEMAX Then MM_X16Short = N$: Exit Function
+    MM_X16Short = _Trim$(Left$(GetFileName(N$), X16_NAMEMAX - Len(E$))) + E$
+End Function
 
 ' ---- MS-DOS 8.3 file names (VGA types 86 and 88)
 ' valid: 1 to 8 characters, a dot, 0 to 3 characters; A-Z 0-9 and ! # $ % & ' ( ) - @ ^ _ ` { } ~
