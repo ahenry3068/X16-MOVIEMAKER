@@ -745,6 +745,7 @@ End Sub
 '  MM_Convert : the START_ME_UP flow
 ' ---------------------------------------------------------------------------------
 Sub MM_Convert
+    MM_NAMECHECK_AT = 0 ' (CONVERT checks the name itself)
     Dim I As Long
     Dim SubPath$, PDirName$, TPath2$, POPDIR$, TMP$, CMD$, TargetName$, AudioTrackName$
     Dim NukeIT As Integer

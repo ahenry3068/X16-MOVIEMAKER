@@ -81,6 +81,20 @@ Sub __UI_OnLoad
 End Sub
 
 Sub __UI_BeforeUpdateDisplay
+    If MM_NAMECHECK_AT <> 0 Then MM_NameCheckDue
+End Sub
+
+' the Name box check, 0.3 s after the box was left and with no mouse button held (a click on an
+' output type has then been handled); dropped if the box got the focus back
+Sub MM_NameCheckDue
+    Dim D As Double
+    If __UI_Focus = OutTB Or MM_MODE <> 0 Or MM_BUSY Then MM_NAMECHECK_AT = 0: Exit Sub
+    D = Timer(.001) - MM_NAMECHECK_AT
+    If D < 0 Then D = D + 86400
+    If D < .3 Or __UI_MouseButton1 Then Exit Sub
+    MM_NAMECHECK_AT = 0
+    MM_UpdateUI
+    MM_NameCheck
 End Sub
 
 Sub __UI_BeforeUnload
@@ -242,7 +256,10 @@ Sub __UI_FocusOut (id As Long)
     If MM_MODE = 0 And MM_STARTED And id = OutTB Then
         ' (InForm still has the box as the focus here: fill it directly)
         If _Trim$(Text(OutTB)) = "" And MM_LASTAUTO$ <> "" Then MM_SetText OutTB, MM_LASTAUTO$
-        MM_NameCheck
+        ' the name is checked a moment later (MM_NameCheckDue): when the box was left by clicking another
+        ' output type, the check is for that type (no note when the name fits it)
+        MM_NAMECHECK_AT = Timer(.001)
+        If MM_NAMECHECK_AT = 0 Then MM_NAMECHECK_AT = .001
         Exit Sub
     End If
     ' when a size box is left, show the value that was really used (rounded / clamped)
