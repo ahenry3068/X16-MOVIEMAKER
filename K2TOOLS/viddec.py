@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Experimental decoder for F256BMV2/V3 .vid (320x176 8bpp), written from the player disassembly.
+# Decoder for F256BMV2/V3 .vid (320x176 8bpp), written from the player disassembly.
 import struct, sys
 from PIL import Image
 

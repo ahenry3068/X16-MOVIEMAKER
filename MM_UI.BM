@@ -385,7 +385,7 @@ Sub MM_UpdateUI
         End If
     End If
     MM_Show2 AmiStdDD, (T = MM_AMIGA), _TRUE
-    ' ---- EXPERIMENTAL WildBits K2 options
+    ' ---- WildBits K2 options
     MM_Show2 K2SizeLB, (T = MM_K2), _TRUE: MM_Show2 K2SizeDD, (T = MM_K2), _TRUE
     MM_Show2 K2FpsLB, (T = MM_K2), _TRUE: MM_Show2 K2FpsDD, (T = MM_K2), _TRUE
     MM_Show2 K2TolLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2TolDD, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
@@ -717,7 +717,7 @@ Function MM_Summary$
         Case MM_VGA
             If M_SEL = 5 Then S$ = "Tandy 1000 TVD video  " Else S$ = "VGA video  "
             If M_SEL = 6 Or M_SEL = 7 Then S$ = "VESA video (PLAYVSPV)  "
-        Case MM_K2: S$ = "WildBits K2 video (experimental)  "
+        Case MM_K2: S$ = "WildBits K2 video  "
         Case MM_AMIGA: S$ = "Amiga video  "
     End Select
     S$ = S$ + _Trim$(Str$(M_W)) + " x " + _Trim$(Str$(M_H)) + "   " + _Trim$(Str$(M_BITS)) + " bit   " + M_FPS$ + " fps"

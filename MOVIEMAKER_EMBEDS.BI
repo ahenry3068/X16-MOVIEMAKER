@@ -20,7 +20,7 @@ $Embed:'./3270con.ttf','vicfont'
 ' $Embed:'./SPI-TEMPLATE.PRG','spiplayer'
 $Embed:'./VIDPLAY-TEMPLATE.PRG','x16player'
 $Embed:'./PLAYPARTS.PRG','partplayer'
-' EXPERIMENTAL: the WildBits K2 video player templates (SprySloth, MIT, see LICENSE-K2PLAYER.txt); K2_WritePlayer writes the movie name into the K2NAME64 slot
+' The WildBits K2 video player templates (SprySloth, MIT, see LICENSE-K2PLAYER.txt); K2_WritePlayer writes the movie name into the K2NAME64 slot
 $Embed:'./K2PLAY-TEMPLATE.PGZ','k2player'
 $Embed:'./K2PLAY-TEMPLATE-12.PGZ','k2player12'
 

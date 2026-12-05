@@ -110,24 +110,24 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "X16 High bandwidth bitmap (sector aligned)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 22, 10, 112, __UI_GetID("TypeFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Desktop video  (needs NO_LIMITS)"
-    Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB5", 330, 22, 10, 137, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB5", 330, 22, 10, 112, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "VGA / MS-DOS video  (for MS-Dos platform)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB6", 330, 22, 10, 161, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB6", 330, 22, 10, 137, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Commodore Amiga video  (for Amiga platform)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 330, 22, 10, 186, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 330, 22, 10, 161, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "WildBits K2 video  (F256K2 / Jr2, experimental)"
+    SetCaption __UI_NewID, "WildBits K2 video  (F256K2 / Jr2)"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 22, 10, 186, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Desktop video  (NO_LIMITS)"
     Control(__UI_NewID).CanHaveFocus = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 242, 10, 432, 0)
@@ -933,10 +933,10 @@ SUB __UI_AssignIDs
     TypeRBHS = __UI_GetID("TypeRBHS")
     TypeRB2 = __UI_GetID("TypeRB2")
     TypeRB3 = __UI_GetID("TypeRB3")
-    TypeRB4 = __UI_GetID("TypeRB4")
     TypeRB5 = __UI_GetID("TypeRB5")
     TypeRB6 = __UI_GetID("TypeRB6")
     TypeRB7 = __UI_GetID("TypeRB7")
+    TypeRB4 = __UI_GetID("TypeRB4")
     OutFR = __UI_GetID("OutFR")
     OutLB = __UI_GetID("OutLB")
     OutTB = __UI_GetID("OutTB")

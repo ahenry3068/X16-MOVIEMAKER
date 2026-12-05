@@ -19,10 +19,10 @@ DIM SHARED TypeRB1 AS LONG
 DIM SHARED TypeRBHS AS LONG
 DIM SHARED TypeRB2 AS LONG
 DIM SHARED TypeRB3 AS LONG
-DIM SHARED TypeRB4 AS LONG
 DIM SHARED TypeRB5 AS LONG
 DIM SHARED TypeRB6 AS LONG
 DIM SHARED TypeRB7 AS LONG
+DIM SHARED TypeRB4 AS LONG
 DIM SHARED OutFR AS LONG
 DIM SHARED OutLB AS LONG
 DIM SHARED OutTB AS LONG
@@ -197,10 +197,10 @@ SUB MM_FillGroups
     MM_SetupIDs(18) = TypeRBHS
     MM_SetupIDs(19) = TypeRB2
     MM_SetupIDs(20) = TypeRB3
-    MM_SetupIDs(21) = TypeRB4
-    MM_SetupIDs(22) = TypeRB5
-    MM_SetupIDs(23) = TypeRB6
-    MM_SetupIDs(24) = TypeRB7
+    MM_SetupIDs(21) = TypeRB5
+    MM_SetupIDs(22) = TypeRB6
+    MM_SetupIDs(23) = TypeRB7
+    MM_SetupIDs(24) = TypeRB4
     MM_SetupIDs(25) = OutFR
     MM_SetupIDs(26) = OutLB
     MM_SetupIDs(27) = OutTB

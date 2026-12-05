@@ -524,7 +524,7 @@ Sub MM_Calc
             If M_SEL = 6 Then M_W = 640: M_H = 480 ' VESA (VTYPE 87, PLAYVSPV)
             If M_SEL = 7 Then M_W = 800: M_H = 600
         Case MM_K2
-            ' EXPERIMENTAL WildBits K2: 320 x 176, or 320 x 88 (the player doubles the rows)
+            ' WildBits K2: 320 x 176, or 320 x 88 (the player doubles the rows)
             M_BITS = 8: M_NCOLS = 255: M_W = 320
             M_SEL = MM_Sel(K2SizeDD)
             If M_SEL = 2 Then M_H = 88 Else M_H = 176
@@ -664,7 +664,7 @@ Sub MM_Calc
     End If
 End Sub
 
-' EXPERIMENTAL WildBits K2: the frame rate and tolerance lists
+' WildBits K2: the frame rate and tolerance lists
 Function K2_FpsChoice$
     Select Case MM_Sel(K2FpsDD)
         Case 1: K2_FpsChoice = "6"

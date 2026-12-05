@@ -47,7 +47,7 @@ run while it works, and when it finishes you can **Play** the result.
 | Desktop video | Desktop-only extras (NO_LIMITS): larger frames, 24 bit palette, JPEG (MJPG) or WebP frames. Does not play on the X16 |
 | VGA / MS-DOS video | MS-DOS, VGA Mode 13h and Mode X (and 16 color). Played with the [PLAYSPV](https://github.com/ahenry3068/MSDOS-SPV-PLAYER) DOS player. Also **VESA 640 x 480 / 800 x 600** (256 colours, played with `PLAYVSPV.EXE`, written next to the video; needs a VBE 2.0 BIOS and XMS) and **Tandy 1000 TVD** (160 x 150 to 160 x 200, 16 colours, for TPLAY; see `README-TANDY.md`) |
 | Commodore Amiga video | Amiga |
-| WildBits K2 video (experimental) | F256K2 / Jr2: an `F256BMV3` `.vid` (320 x 176 or 320 x 88, 256 colours, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
+| WildBits K2 video | F256K2 / Jr2: an `F256BMV3` `.vid` (320 x 176 or 320 x 88, 256 colours, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
 
 Desktop, VGA, Amiga and WildBits K2 are behind check boxes in the **Unlocks** frame, so a normal
 X16 conversion stays simple.

@@ -433,7 +433,7 @@ Sub MM_ApplyVGA
     If VGA_VESA Then DO_USE_FASTENCODING = _FALSE: CX16_IMG_MODE = _FALSE ' ImageMagick (the fast helpers are 320 wide)
 End Sub
 
-' EXPERIMENTAL WildBits K2: the VGA engine path (8 bit frames, palette per frame)
+' WildBits K2: the VGA engine path (8 bit frames, palette per frame)
 ' with K2-WRITER.BM writing the F256BMV3 records
 Sub MM_ApplyK2
     WIDE_DISPLAY = _FALSE

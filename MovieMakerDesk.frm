@@ -118,11 +118,6 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 28, 10, 24, __UI_GetID("TypeFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Desktop video  (full color, JPG or WebP)"
-    Control(__UI_NewID).CanHaveFocus = True
-
     __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB5", 10, 10, 0, 0, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "VGA / MS-DOS video  (for MS-Dos platform)"
@@ -137,9 +132,14 @@ SUB __UI_LoadForm
 
     __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 10, 10, 0, 0, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "WildBits K2 video  (F256K2 / Jr2, experimental)"
+    SetCaption __UI_NewID, "WildBits K2 video  (F256K2 / Jr2)"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 28, 10, 24, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Desktop video  (full color, JPG or WebP)"
+    Control(__UI_NewID).CanHaveFocus = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 294, 10, 334, 0)
     __UI_RegisterResult = 0
@@ -994,10 +994,10 @@ SUB __UI_AssignIDs
     TypeRBHS = __UI_GetID("TypeRBHS")
     TypeRB2 = __UI_GetID("TypeRB2")
     TypeRB3 = __UI_GetID("TypeRB3")
-    TypeRB4 = __UI_GetID("TypeRB4")
     TypeRB5 = __UI_GetID("TypeRB5")
     TypeRB6 = __UI_GetID("TypeRB6")
     TypeRB7 = __UI_GetID("TypeRB7")
+    TypeRB4 = __UI_GetID("TypeRB4")
     OutFR = __UI_GetID("OutFR")
     OutLB = __UI_GetID("OutLB")
     OutTB = __UI_GetID("OutTB")

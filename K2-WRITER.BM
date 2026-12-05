@@ -1,4 +1,4 @@
-' K2-WRITER.BM -- EXPERIMENTAL: writes F256BMV3 .vid movies for the WildBits K2 / Jr2 video player,
+' K2-WRITER.BM -- writes F256BMV3 .vid movies for the WildBits K2 / Jr2 video player,
 ' and a copy of that player (.pgz) that opens the new movie.
 '
 ' The format was worked out from the player's 65816 code (bbbfast15.pgz) and its sample movies:

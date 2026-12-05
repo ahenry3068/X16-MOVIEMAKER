@@ -1,6 +1,6 @@
-# Movie Maker: WildBits K2 output (experimental)
+# Movie Maker: WildBits K2 output
 
-Movie Maker's **WildBits K2, 320x176, MP3 (experimental)** output. It
+Movie Maker's **WildBits K2, 320x176, MP3** output. It
 writes an `F256BMV3` `.vid` movie and a `.pgz` copy of the K2 video player that opens that movie.
 
 ## Use

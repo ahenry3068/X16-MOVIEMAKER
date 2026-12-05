@@ -56,7 +56,7 @@ Const VGA_X_TYPE = 88
 ' VGA 16 color is VTYPE 88 with header BPP = 4: 4 bit planar frames (EGA mode 0Dh layout) + 16 palette entries of 6 bit R,G,B
 
 Dim Shared ENABLE_VGA As Integer
-Dim Shared ENABLE_K2 As Integer ' EXPERIMENTAL WildBits K2 output type
+Dim Shared ENABLE_K2 As Integer ' WildBits K2 output type
 Dim Shared FOR_VGA As Integer
 Dim Shared DO_JPG As Integer
 Dim Shared DO_WEBP As Integer
@@ -741,7 +741,7 @@ Dim Shared TVD_PR(0 To 15) As Long, TVD_PG(0 To 15) As Long, TVD_PB(0 To 15) As 
 ReDim Shared TVD_SND(0 To 0) As _Unsigned _Byte ' all the sound bytes the file needs
 ReDim Shared TVD_REC(0 To 0) As _Unsigned _Byte ' one record
 
-' ---- EXPERIMENTAL WildBits K2 output, see K2-WRITER.BM
+' ---- WildBits K2 output, see K2-WRITER.BM
 Const K2_W = 320
 Const K2_SIZE = 56320 ' the biggest picture (320 x 176); K2_PIX is this movie's
 Const K2_AUDMAX = 1530

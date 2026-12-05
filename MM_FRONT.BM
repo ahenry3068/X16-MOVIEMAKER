@@ -272,7 +272,7 @@ Sub MM_Startup
     MM_FillDropdown TvdSizeDD, "160 x 150  (16:9, TPLAY)|160 x 166  (16:10)|160 x 178  (3:2)|160 x 200  (4:3, full screen)"
     Control(TvdSizeDD).Value = 1
     MM_FillDropdown AmiStdDD, "NTSC|PAL"
-    ' EXPERIMENTAL WildBits K2
+    ' WildBits K2
     MM_FillDropdown K2SizeDD, "320 x 176  (full detail)|320 x 88  (rows doubled, lighter)"
     MM_FillDropdown K2FpsDD, "6|7.5|10|12|15|20"
     MM_FillDropdown K2TolDD, "0  exact|8|16|24|32"
@@ -704,7 +704,7 @@ Function MM_Dos83$ (fn$)
     MM_Dos83 = b$ + "." + Left$(o$, 3)
 End Function
 
-' EXPERIMENTAL WildBits K2: the encoder tuning boxes back to the defaults
+' WildBits K2: the encoder tuning boxes back to the defaults
 Sub MM_K2TuneDefaults
     MM_SetText K2SceneTB, _Trim$(Str$(K2_DEF_SCENE))
     MM_SetText K2MaxSceneTB, _Trim$(Str$(K2_DEF_MAXSCENE))
