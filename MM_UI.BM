@@ -477,8 +477,9 @@ Sub MM_UpdateUI
                 bEn1 = _TRUE: bEn2 = _TRUE: bEn4 = _TRUE
             End If
         Case MM_AMIGA
-            If bitsNow = 8 Then bitsNow = 4: MM_BITSEL = 4
-            bEn1 = _TRUE: bEn2 = _TRUE: bEn4 = _TRUE
+            ' Amiga: the radios are 1, 2, 3 and 4 bit planes
+            If bitsNow < 1 Or bitsNow > 4 Then bitsNow = 4: MM_BITSEL = 4
+            bEn1 = _TRUE: bEn2 = _TRUE: bEn4 = _TRUE: bEn8 = _TRUE
         Case MM_SECTOR
             bEn1 = _TRUE: bEn2 = _TRUE: bEn4 = _TRUE: bEn8 = _TRUE
         Case MM_VGA
@@ -492,10 +493,15 @@ Sub MM_UpdateUI
     MM_Show2 BitRB2, _TRUE, bEn2
     MM_Show2 BitRB3, _TRUE, bEn4
     MM_Show2 BitRB4, _TRUE, bEn8 ' (K2: Case Else, 8 bit, all greyed)
-    MM_SetChk BitRB1, (bitsNow = 1)
-    MM_SetChk BitRB2, (bitsNow = 2)
-    MM_SetChk BitRB3, (bitsNow = 4)
-    MM_SetChk BitRB4, (bitsNow = 8)
+    If T = MM_AMIGA Then
+        MM_SetCap BitRB3, "3 bit": MM_SetCap BitRB4, "4 bit"
+    Else
+        MM_SetCap BitRB3, "4 bit": MM_SetCap BitRB4, "8 bit"
+    End If
+    MM_SetChk BitRB1, (bitsNow = MM_RBBits(1))
+    MM_SetChk BitRB2, (bitsNow = MM_RBBits(2))
+    MM_SetChk BitRB3, (bitsNow = MM_RBBits(3))
+    MM_SetChk BitRB4, (bitsNow = MM_RBBits(4))
     palvis = (B < 8) And (T = MM_BITMAP Or T = MM_SECTOR Or T = MM_AMIGA Or T = MM_SPRITE)
     If T = MM_BITMAP And promvis And MM_Chk(PromoteCB) Then palvis = _FALSE
     MM_Show2 PalLB, palvis, _TRUE

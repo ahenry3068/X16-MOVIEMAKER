@@ -185,10 +185,10 @@ Sub __UI_ValueChanged (id As Long)
         If id = BitRB1 Or id = BitRB2 Or id = BitRB3 Or id = BitRB4 Then
             If Control(id).Value <> 0 And Control(id).Disabled = 0 Then
                 Dim nb As Integer, cdsel As Integer
-                If id = BitRB1 Then nb = 1
-                If id = BitRB2 Then nb = 2
-                If id = BitRB3 Then nb = 4
-                If id = BitRB4 Then nb = 8
+                If id = BitRB1 Then nb = MM_RBBits(1)
+                If id = BitRB2 Then nb = MM_RBBits(2)
+                If id = BitRB3 Then nb = MM_RBBits(3)
+                If id = BitRB4 Then nb = MM_RBBits(4) ' (Amiga: 1, 2, 3, 4 bit)
                 If MM_Type = MM_SPRITE Then
                     cdsel = MM_Sel(ColorDD)
                     If nb = 4 And cdsel <> 5 And cdsel <> 6 Then MM_SetSel ColorDD, 5

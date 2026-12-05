@@ -81,7 +81,7 @@ Dim Shared M_DEFFPS$
 Dim Shared M_FLIMIT As Integer
 Dim Shared MM_SCALE As Single ' size of the text screens relative to the 20 pt layout
 Dim Shared MM_VGALAST As Integer ' last 8 bit VGA mode chosen (1 = 13h, 2 = Mode X 200, 3 = Mode X 240)
-Dim Shared MM_BITSEL As Integer ' bits per pixel chosen with the radio buttons (1, 2, 4, 8)
+Dim Shared MM_BITSEL As Integer ' bits per pixel chosen with the radio buttons (1, 2, 4, 8;  Amiga 1, 2, 3, 4)
 Dim Shared MM_LINKBUSY As Integer
 Dim Shared MM_CROPSEL As Integer ' crop choice captured before the page switch
 Dim Shared MM_CROPUW As Integer ' crop list currently has the ultra wide entry

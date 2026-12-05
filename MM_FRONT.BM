@@ -354,8 +354,10 @@ Sub MM_RefillBits
     Dim T As Integer
     T = MM_Type
     Select Case T
-        Case MM_BITMAP, MM_AMIGA
+        Case MM_BITMAP
             If MM_LASTTYPE <> T Or (MM_BITSEL <> 1 And MM_BITSEL <> 2 And MM_BITSEL <> 4) Then MM_BITSEL = 4
+        Case MM_AMIGA
+            If MM_LASTTYPE <> T Or MM_BITSEL < 1 Or MM_BITSEL > 4 Then MM_BITSEL = 4
         Case MM_SECTOR
             MM_BITSEL = 8
         Case Else
@@ -450,6 +452,20 @@ Function MM_ResSel%
 End Function
 
 ' bits per pixel chosen on the form for the bit-depth driven types (0 = not applicable)
+' the bit depth of the n-th bit depth radio button: Amiga 1, 2, 3, 4  -  every other type 1, 2, 4, 8
+Function MM_RBBits% (n As Integer)
+    If MM_Type = MM_AMIGA Then
+        MM_RBBits = n
+    Else
+        Select Case n
+            Case 1: MM_RBBits = 1
+            Case 2: MM_RBBits = 2
+            Case 3: MM_RBBits = 4
+            Case Else: MM_RBBits = 8
+        End Select
+    End If
+End Function
+
 Function MM_FormBits%
     Dim T As Integer
     T = MM_Type
@@ -458,6 +474,7 @@ Function MM_FormBits%
             Select Case MM_BITSEL
                 Case 1: MM_FormBits = 1
                 Case 2: MM_FormBits = 2
+                Case 3: If T = MM_AMIGA Then MM_FormBits = 3 Else MM_FormBits = 4
                 Case Else: MM_FormBits = 4
             End Select
         Case MM_SECTOR

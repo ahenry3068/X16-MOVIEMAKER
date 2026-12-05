@@ -541,6 +541,7 @@ Sub MM_ApplyAmiga
     Select Case X_BITS
         Case 1: UsedCols$ = "2"
         Case 2: UsedCols$ = "4"
+        Case 3: UsedCols$ = "8" ' 3 bit planes: ImageMagick -colors 8
         Case Else: UsedCols$ = "16"
     End Select
     PlaneBytes = (ImageWidth \ 8) * ImageHeight

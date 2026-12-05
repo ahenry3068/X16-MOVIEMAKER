@@ -2488,6 +2488,8 @@ Sub InjectGreenPal
             PalEND = 1
         Case 2
             PalEND = 3
+        Case 3
+            PalEND = 7 ' Amiga 3 bit planes (8 colors)
         Case 4
             PalEND = 15
     End Select
@@ -2522,6 +2524,8 @@ Sub InjectAmberPal
             PalEnd = 1
         Case 2
             PalEnd = 3
+        Case 3
+            PalEnd = 7 ' Amiga 3 bit planes (8 colors)
         Case 4
             GMask = &HB0
             RMask = &H0F

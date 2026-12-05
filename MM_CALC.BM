@@ -551,6 +551,7 @@ Sub MM_Calc
             Select Case M_BITS
                 Case 1: M_NCOLS = 2
                 Case 2: M_NCOLS = 4
+                Case 3: M_NCOLS = 8
                 Case Else: M_NCOLS = 16
             End Select
     End Select
