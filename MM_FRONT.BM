@@ -607,6 +607,8 @@ Function MM_AutoName$
     End If
     If MM_Type <> MM_DESKTOP Then N$ = COMMODORE_FRIENDLY_NAME(N$)
     If MM_Type = MM_VGA Then N$ = MM_Dos83$(N$)
+    ' Amiga: the movie and its player must fit an OFS/FFS name (30 characters)
+    If MM_Type = MM_AMIGA Then N$ = MM_AmigaFix$(N$)
     ' Tandy 1000: an 8.3 name with .TVD
     If MM_IsTvd Then N$ = GetFileName(N$) + ".TVD"
     MM_AutoName = N$
@@ -635,7 +637,12 @@ Sub MM_NameCheck
         Why$ = "MS-DOS needs an 8.3 name: up to 8 letters or digits, a dot and up to 3 more" + CRLF + "(no spaces; also ! # $ % & ' ( ) - @ ^ _ ` { } ~)."
         Sg$ = MM_Dos83$(N$)
         If MM_IsTvd Then Sg$ = GetFileName(Sg$) + ".TVD"
-    ElseIf T <> MM_DESKTOP And T <> MM_AMIGA Then
+    ElseIf T = MM_AMIGA Then
+        If GetFileExt(N$) = "" Then N$ = N$ + ".SPV"
+        If MM_AmigaNameOK(N$) Then Exit Sub
+        Why$ = "Amiga disks (OFS/FFS) take names of up to " + _Trim$(Str$(AMIGA_NAMEMAX)) + " characters, without : or /." + CRLF + "The movie (" + N$ + ") and its player (" + GetFileName(N$) + ") must both fit."
+        Sg$ = MM_AmigaFix$(N$)
+    ElseIf T <> MM_DESKTOP Then
         ' Commander X16: any FAT32 name, but the player keeps it in a 96 byte buffer
         If GetFileExt(N$) = "" Then N$ = N$ + ".SPV"
         If Len(N$) <= X16_NAMEMAX Then Exit Sub
@@ -663,6 +670,24 @@ Function MM_K2Fix$ (N$)
     K$ = RTrim$(Left$(K$, K2_NAMEMAX - 4))
     If K$ = "" Then K$ = "MOVIE"
     MM_K2Fix = K$ + ".vid"
+End Function
+
+' ---- Amiga (VTYPE 199): MOVIE.SPV and its player MOVIE live on OFS/FFS disks: 30 characters, no : or /
+Function MM_AmigaNameOK% (N$)
+    MM_AmigaNameOK = (Len(N$) <= AMIGA_NAMEMAX And Len(GetFileName(N$)) > 0 And InStr(N$, ":") = 0 And InStr(N$, "/") = 0)
+End Function
+
+Function MM_AmigaFix$ (N$)
+    Dim B$, E$, K$, I As Long
+    E$ = GetFileExt(N$)
+    If E$ = "" Then E$ = ".SPV"
+    B$ = GetFileName(N$)
+    For I = 1 To Len(B$)
+        If Mid$(B$, I, 1) <> ":" And Mid$(B$, I, 1) <> "/" Then K$ = K$ + Mid$(B$, I, 1)
+    Next
+    K$ = _Trim$(Left$(K$, AMIGA_NAMEMAX - Len(E$)))
+    If K$ = "" Then K$ = "MOVIE"
+    MM_AmigaFix = K$ + E$
 End Function
 
 ' a name cut to fit the X16 player's buffer (the extension is kept)

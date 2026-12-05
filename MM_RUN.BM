@@ -834,6 +834,14 @@ Sub MM_Convert
                 Exit Sub
         End Select
     End If
+    ' Amiga: the movie and its player (the same name without the extension) must fit an OFS/FFS name
+    If MM_Type = MM_AMIGA And Not MM_AmigaNameOK(MM_CONV_NAME$) Then
+        Dim amis$
+        amis$ = MM_AmigaFix$(MM_CONV_NAME$)
+        If Not GotYES("AMIGA FILE NAME", "Amiga disks (OFS/FFS) take names of up to " + _Trim$(Str$(AMIGA_NAMEMAX)) + " characters, without : or /;" + CRLF + "the movie and its player (the name without .SPV) must both fit." + CRLF + CRLF + "Use  " + amis$ + "  ?", _TRUE) Then Exit Sub
+        MM_CONV_NAME$ = amis$
+        MM_SetText OutTB, amis$
+    End If
     ' Commander X16: the player keeps the name in a 96 byte buffer
     If MM_Type <> MM_DESKTOP And MM_Type <> MM_VGA And MM_Type <> MM_AMIGA And Not K2RUN And Len(MM_CONV_NAME$) > X16_NAMEMAX Then
         Dim x16s$
