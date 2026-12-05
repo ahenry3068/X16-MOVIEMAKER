@@ -1710,6 +1710,9 @@ Sub SetBitMapMode
             PALETTE_SHIFTING_ENABLED = _FALSE
         Case 2
             UsedCols$ = "4"
+        Case 3
+            UsedCols$ = "8" ' Amiga 3 bit planes only
+            PALETTE_SHIFTING_ENABLED = _FALSE
         Case 4
             UsedCols$ = "16"
             PALETTE_SHIFTING_ENABLED = _FALSE
@@ -1736,10 +1739,16 @@ Sub SetBitMapMode
             bitdivisor = 2
         Case 8
             bitdivisor = 1
+        Case 3
+            If Not FOR_AMIGA Then ErrorHalt "Error Setting Image Buffer.  Invalid Bitdepth: " + Str$(X_BITS)
         Case Else
             ErrorHalt "Error Setting Image Buffer.  Invalid Bitdepth: " + Str$(X_BITS)
     End Select
-    sizex_bpp = ((ImageHeight * ImageWidth) / bitdivisor)
+    If X_BITS = 3 Then
+        sizex_bpp = (ImageHeight * ImageWidth * 3) \ 8 ' Amiga: 3 planes (written by PutAmiga_PlanarBuffer)
+    Else
+        sizex_bpp = ((ImageHeight * ImageWidth) / bitdivisor)
+    End If
 
 
     If sizex_bpp Mod 512 <> 0 _AndAlso Not FOR_VGA Then
