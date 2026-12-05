@@ -410,24 +410,30 @@ main {
     }
 
     sub open_video() -> pointer {
-        ; the name as given, else with ".SPV" added
-        pointer fh = dos.Open(filename, dos.MODE_OLDFILE)
-        if fh != 0
-            return fh
+        ; a name without an extension: first with ".SPV" added (the player next to the
+        ; video has the video's name without the extension), else as given
+        pointer fh
         ubyte n = 0
-        while filename[n] != 0
+        bool hasdot = false
+        while filename[n] != 0 {
+            if filename[n] == '.'
+                hasdot = true
+            if filename[n] == '/' or filename[n] == ':'
+                hasdot = false
             n++
-        if n > 104
-            return 0
-        filename[n] = '.'
-        filename[n+1] = 'S'
-        filename[n+2] = 'P'
-        filename[n+3] = 'V'
-        filename[n+4] = 0
-        fh = dos.Open(filename, dos.MODE_OLDFILE)
-        if fh == 0
+        }
+        if not hasdot and n <= 104 {
+            filename[n] = '.'
+            filename[n+1] = 'S'
+            filename[n+2] = 'P'
+            filename[n+3] = 'V'
+            filename[n+4] = 0
+            fh = dos.Open(filename, dos.MODE_OLDFILE)
+            if fh != 0
+                return fh
             filename[n] = 0
-        return fh
+        }
+        return dos.Open(filename, dos.MODE_OLDFILE)
     }
 
     ; ================================================================== header
@@ -512,7 +518,9 @@ main {
             txt.print("only 8 bit mono audio is played so far\n")
             return false
         }
-        if hdr.AudFrmSize < 2 or (hdr.AudFrmSize & 1) != 0 {
+        ; Paula plays words: an odd audio frame size loses its last byte (one sample a
+        ; frame); each buffer still holds the whole frame, at an even address
+        if hdr.AudFrmSize < 2 {
             txt.print("bad audio frame size\n")
             return false
         }
@@ -886,7 +894,7 @@ main {
         vidmem = exec.AllocMem(video_bytes + video_bytes + video_bytes, exec.MEMF_CHIP | exec.MEMF_CLEAR)
         if vidmem == 0
             return false
-        long ab = hdr.AudFrmSize as long
+        long ab = ((hdr.AudFrmSize + 1) & $fffe) as long    ; even: Paula needs word addresses
         audmem = exec.AllocMem(ab + ab + ab + ab + 4, exec.MEMF_CHIP | exec.MEMF_CLEAR)
         if audmem == 0 {
             exec.FreeMem(vidmem, video_bytes + video_bytes + video_bytes)
@@ -908,7 +916,7 @@ main {
         if vidmem != 0
             exec.FreeMem(vidmem, video_bytes + video_bytes + video_bytes)
         if audmem != 0 {
-            long ab = hdr.AudFrmSize as long
+            long ab = ((hdr.AudFrmSize + 1) & $fffe) as long
             exec.FreeMem(audmem, ab + ab + ab + ab + 4)
         }
         vidmem = 0

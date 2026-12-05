@@ -925,7 +925,8 @@ Sub OpenAudioFile (AFileName$)
     Dim FSize As Long
 
     DoAdjust = _FALSE
-    If ENABLE_16BIT_PCM Or ENABLE_STEREO_PCM Then
+    If ENABLE_16BIT_PCM Or ENABLE_STEREO_PCM Or FOR_AMIGA Then
+        ' 16 bit or stereo samples, or Amiga (Paula plays words): an even frame size
         DoAdjust = _TRUE
         ModCheck = 2
     End If

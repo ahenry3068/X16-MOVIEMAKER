@@ -36,10 +36,21 @@ Function Make_AmigaAudio&
     N = MM_AUDIOCHOICE
     If N < 1 Then N = MM_ADEF
     If N > MM_ANUM Then N = MM_ANUM
-    aframe = MM_AFRAME(N)
-    AMIGA_PERIOD = MM_APERIOD(N)
-    AMIGA_RATE = MM_ARATE(N)
-    Make_AmigaAudio = _Round(MM_ARATE(N))
+    aframe = MM_AFRAME(N) ' even: Paula plays words
+    ' The audio is made at exactly aframe bytes a frame (rate = aframe * fps), so every
+    ' audio frame is the same even size and stays with its picture; the period is then
+    ' the nearest one to that rate (the player is clocked by the audio, so a period a
+    ' fraction of a percent off only changes the speed by that much, never the sync).
+    ' (Before: the rate of the chosen period, which gave frames like 1769 bytes: odd.)
+    Dim r As Double, clock As Double, per As Long
+    r = aframe * Val(MovieFPS$)
+    If r <= 0 Then r = MM_ARATE(N)
+    If AMIGA_PAL Then clock = AMI_CLOCK_PAL# Else clock = AMI_CLOCK_NTSC#
+    per = _Round(clock / r)
+    If per < AMI_MIN_PERIOD Then per = AMI_MIN_PERIOD
+    AMIGA_PERIOD = per
+    AMIGA_RATE = r
+    Make_AmigaAudio = _Round(r)
 End Function
 
 ' the old "split into parts" questions, answered from the form
