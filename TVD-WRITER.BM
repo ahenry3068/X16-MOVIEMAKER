@@ -2,8 +2,9 @@
 ' "Tandy 1000 TVD" choice.  Ported from tvdconv.py / tvdconv2.py (TANDYPROJECT):
 '   picture: Tandy video mode 8 (160 x 200, 16 colours), a band of 160 x TVD_HGT lines centred on the
 '            screen (150 = 16:9, the default; up to 200 = 4:3).  The source is fitted at its own aspect
-'            and padded with black (TVD_FitFilter$), ImageMagick dithers it and -remaps it to the 16
-'            Tandy / CGA colours (tvdconv2's way), TVD_PutFrame renumbers the BMP palette to Tandy
+'            and padded with black (TVD_FitFilter$), then dithered either by Movie Maker itself
+'            (Internal Tandy, the default: tvdconv.py's Bayer 4x4, TVD_InternalBMP) or by ImageMagick with
+'            -remap to the 16 Tandy / CGA colours (tvdconv2's way); TVD_PutFrame renumbers the BMP palette to Tandy
 '            colour numbers (nearest, 30/59/11 as FindNearest_MAPPED_COLOR_INDX)
 '   sound:   mono, the SN76496's channel 0 volume as a 4 bit DAC: one byte a sample, $90 + attenuation
 '            (tvdconv.py audio_bytes, the original sound: no noise shaping).  TVD1 = 1 channel.
@@ -42,6 +43,74 @@ Function TVD_FitFilter$ (H As Long)
     Dim BH As Long
     BH = Int(2.4 * H / 2 + .5) * 2 ' 640 / ((4/3) x (200/H))
     TVD_FitFilter = ", scale=640:" + _Trim$(Str$(BH)) + ":force_original_aspect_ratio=decrease,pad=640:" + _Trim$(Str$(BH)) + ":(ow-iw)/2:(oh-ih)/2,setsar=1,scale=" + _Trim$(Str$(TVD_W)) + ":" + _Trim$(Str$(H)) + ":flags=area"
+End Function
+
+' The Internal Tandy dither (tvdconv.py quantise): each pixel plus (Bayer 4x4 threshold x 85) on
+' all three channels, then the nearest of the 16 Tandy colours (plain RGB distance, the first one on a
+' tie).  The pattern is fixed to the screen, so it stays still from frame to frame.  Writes an 8 bit
+' BMP (rows top first, as ImageMagick's -flip gives) with the 16 colours as its palette, the file the
+' loader reads for every other conversion.  _FALSE if the frame cannot be read or written.
+Function TVD_InternalBMP% (Src$, Dst$)
+    Static Bayer(0 To 15) As Single, Ready As Integer
+    Dim Img As Long, W As Long, H As Long, X As Long, Y As Long, I As Long, J As Long
+    Dim mi As _MEM, C As _Unsigned Long, R As Single, G As Single, B As Single, T As Single
+    Dim D As Single, BestD As Single, Best As Long, DR As Single, DG As Single, DB As Single
+    Dim Rows$, Hdr$, Pal$, F As Long, RowLen As Long, P As Long, Ok As Integer
+    TVD_InternalBMP = _FALSE
+    If Not Ready Then
+        Ready = _TRUE
+        TVD_InitPal
+        For I = 0 To 15
+            Bayer(I) = (Val(Mid$("00 08 02 10 12 04 14 06 03 11 01 09 15 07 13 05", I * 3 + 1, 2)) + .5) / 16 - .5
+        Next
+    End If
+    If Not _FileExists(Src$) Then Exit Function
+    Img = _LoadImage(Src$, 32)
+    If Img > -2 Then Exit Function
+    If _Width(Img) <> TVD_W Or _Height(Img) <> ImageHeight Then
+        ' (the frames come from ffmpeg at 160 x lines; anything else is resized first)
+        Dim Img2 As Long
+        Img2 = _NewImage(TVD_W, ImageHeight, 32)
+        _PutImage , Img, Img2
+        _FreeImage Img
+        Img = Img2
+    End If
+    W = _Width(Img): H = _Height(Img)
+    RowLen = W + ((4 - (W Mod 4)) Mod 4)
+    Rows$ = String$(RowLen * H, 0)
+    mi = _MemImage(Img)
+    For Y = 0 To H - 1
+        For X = 0 To W - 1
+            C = _MemGet(mi, mi.OFFSET + (Y * W + X) * 4, _Unsigned Long)
+            T = Bayer((Y And 3) * 4 + (X And 3)) * 85
+            R = _Red32(C) + T: G = _Green32(C) + T: B = _Blue32(C) + T
+            BestD = 1E+30: Best = 0
+            For J = 0 To 15
+                DR = R - TVD_PR(J): DG = G - TVD_PG(J): DB = B - TVD_PB(J)
+                D = DR * DR + DG * DG + DB * DB
+                If D < BestD Then BestD = D: Best = J
+            Next
+            Asc(Rows$, Y * RowLen + X + 1) = Best
+        Next
+    Next
+    _MemFree mi
+    _FreeImage Img
+    ' BMP: 14 + 40 byte header, 256 palette entries (16 used), the rows
+    Pal$ = String$(1024, 0)
+    For J = 0 To 15
+        Mid$(Pal$, J * 4 + 1, 3) = Chr$(TVD_PB(J)) + Chr$(TVD_PG(J)) + Chr$(TVD_PR(J))
+    Next
+    Hdr$ = "BM" + MKL$(1078 + Len(Rows$)) + MKI$(0) + MKI$(0) + MKL$(1078)
+    Hdr$ = Hdr$ + MKL$(40) + MKL$(W) + MKL$(H) + MKI$(1) + MKI$(8) + MKL$(0) + MKL$(Len(Rows$)) + MKL$(2835) + MKL$(2835) + MKL$(16) + MKL$(16)
+    If _FileExists(Dst$) Then Kill Dst$
+    F = FreeFile
+    Open Dst$ + ".TMP" For Binary As #F
+    Put #F, 1, Hdr$
+    Put #F, , Pal$
+    Put #F, , Rows$
+    Close #F
+    Name Dst$ + ".TMP" As Dst$
+    TVD_InternalBMP = _TRUE
 End Function
 
 ' the 16 Tandy colours as a 16 x 1 picture, for ImageMagick's -remap

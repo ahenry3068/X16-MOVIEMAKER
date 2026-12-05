@@ -736,6 +736,7 @@ Dim Shared TVD_FRAMES As Long
 Dim Shared TVD_OFFCOL As Long ' BMP palette entries that were not exact Tandy colours
 Dim Shared TVD_ERR$
 Dim Shared TVD_MAP$ ' the -remap palette file (16 x 1 PPM)
+Dim Shared TVD_INTERNAL As Integer ' the Internal Tandy dither (tvdconv.py's Bayer 4x4) instead of ImageMagick
 Dim Shared TVD_PR(0 To 15) As Long, TVD_PG(0 To 15) As Long, TVD_PB(0 To 15) As Long
 ReDim Shared TVD_SND(0 To 0) As _Unsigned _Byte ' all the sound bytes the file needs
 ReDim Shared TVD_REC(0 To 0) As _Unsigned _Byte ' one record

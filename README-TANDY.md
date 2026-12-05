@@ -13,8 +13,10 @@ tvdconv.py (checked byte for byte).
 3. **Frame rate**: default 10. Tick *Frame rate* to type another; it must be a whole number.
 4. **Tandy sound rate**: only rates that divide by the frame rate are listed (8000 Hz at 10 fps,
    7200 Hz at 12 fps are the defaults, as tvdconv.py). The sound is always inside the records.
-5. **Dither**: Automatic = Movie Maker's 4 bit dither (`-ordered-dither o2x2,15,15,15`), as tvdconv2.py.
-   The other dithers in the list can be chosen.
+5. **Dither**: the default, **Internal Tandy (Bayer 4x4)**, is tvdconv.py's own dither, done inside
+   Movie Maker without ImageMagick: a fixed 4x4 Bayer pattern (it stays still from frame to frame), then
+   the nearest of the 16 Tandy colours. It gives the same pictures as tvdconv.py. Any other choice in the
+   list goes through ImageMagick and `-remap` to the 16 colours, as tvdconv2.py.
 
 The movie goes to `X16VIDPROJECTS/TANDY/<project>/NAME.TVD` (an 8.3 name).
 

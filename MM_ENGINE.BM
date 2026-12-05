@@ -2814,6 +2814,11 @@ End Function
 Function MagickCmd$ (Infile$, Outfile$)
     ' Builds the ImageMagick command line for one frame (no screen output)
     Dim Grey$, CMD$, Sz$, Dither$
+    If TVD_INTERNAL Then
+        ' (only shown on the conversion screen: the Internal Tandy dither runs in Movie Maker)
+        MagickCmd = "Internal Tandy dither: Bayer 4x4, the 16 Tandy colours (as tvdconv.py)  " + Infile$ + " -> " + Outfile$
+        Exit Function
+    End If
 
     Grey$ = " -depth 8 "
     If VideoHeader.BPP < 4 Then Grey$ = " -depth 4 "
@@ -2924,6 +2929,10 @@ End Sub
 
 Sub MagickIt (Infile$, Outfile$)
     Dim CMD$
+    If TVD_INTERNAL Then
+        MagickShow Infile$, MagickCmd$(Infile$, Outfile$)
+        If TVD_InternalBMP(Infile$, Outfile$) Then Exit Sub
+    End If
     CMD$ = MagickCmd$(Infile$, Outfile$)
     MagickShow Infile$, CMD$
     Shell CMD$
@@ -2971,6 +2980,18 @@ Sub PIPE_LAUNCH (N As Long)
     SAFE_KILL Tmp$
     SAFE_KILL Er$
     SAFE_KILL Lg$
+    If TVD_INTERNAL Then
+        ' Internal Tandy dither: Movie Maker writes the BMP itself (no ImageMagick), right away
+        If RUN_PRE_FILTER Then
+            PF_KILLFILES N
+            Shell _Hide PF_CMD$(N, Src$) + " && echo ok > MP" + PIPE_NUM$(N) + ".OK"
+        End If
+        If Not TVD_InternalBMP(Src$, Fin$) Then
+            CMD$ = "echo x > " + Er$
+            Shell _Hide CMD$
+        End If
+        Exit Sub
+    End If
     If CX16_IMG_MODE Then
         ' cximg2bin writes <frame>.bin and <frame>.pal itself.  Fin$ is only a
         ' marker, written once the program has finished and succeeded.

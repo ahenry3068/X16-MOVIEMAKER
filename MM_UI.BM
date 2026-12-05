@@ -365,6 +365,16 @@ Sub MM_UpdateUI
     MM_Show2 VgaDD, (T = MM_VGA), _TRUE
     ' ---- Tandy 1000 TVD (the VGA / MS-DOS drop down's 5th choice)
     tvd = MM_IsTvd
+    ' the dither box's first choice: tvdconv.py's own dither for Tandy, "Automatic" for the rest
+    Static DitherTvd As Integer
+    If tvd <> DitherTvd Then
+        DitherTvd = tvd
+        If tvd Then
+            ReplaceItem DitherDD, 1, "Internal Tandy (Bayer 4x4)"
+        Else
+            ReplaceItem DitherDD, 1, "Automatic"
+        End If
+    End If
     MM_Show2 TvdSizeLB, tvd, _TRUE: MM_Show2 TvdSizeDD, tvd, _TRUE
     MM_Vis TvdInfoLB, tvd
     If tvd Then

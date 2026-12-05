@@ -158,7 +158,7 @@ End Sub
 ' ---------------------------------------------------------------------------------
 Sub MM_ApplyCommon
     Dim dd As Integer, X$, tmp$
-    GO_SPRITE = _FALSE: GO_BITMAP = _FALSE: FOR_AMIGA = _FALSE: FOR_VGA = _FALSE: FOR_K2 = _FALSE: FOR_TVD = _FALSE: VGA_VESA = _FALSE
+    GO_SPRITE = _FALSE: GO_BITMAP = _FALSE: FOR_AMIGA = _FALSE: FOR_VGA = _FALSE: FOR_K2 = _FALSE: FOR_TVD = _FALSE: TVD_INTERNAL = _FALSE: VGA_VESA = _FALSE
     VGA_16C = _FALSE: VGA16_BARS = _FALSE
     GO_DESKTOP_VIDEO = _FALSE: EXPERT_MODE = _FALSE: Bit_Map_Mode = _FALSE
     MAKE_SECTOR_VIDEO = _FALSE: ENABLE_SPI_SPRITES = _FALSE: DO_JPG = _FALSE: DO_WEBP = _FALSE
@@ -497,7 +497,10 @@ Sub MM_ApplyTandy
     ImageWidth = TVD_W
     ImageHeight = M_H ' 150 (16:9) up to 200 (4:3)
     TVD_HGT = M_H
-    MM_AutoDither 4 ' Automatic = Movie Maker's 4 bit dither (o2x2,15,15,15), as tvdconv2.py
+    MM_AutoDither 4
+    ' the dither box's first choice is "Internal Tandy" here: tvdconv.py's own Bayer 4x4 dither, done by
+    ' Movie Maker itself (TVD_InternalBMP); any other choice goes through ImageMagick (tvdconv2.py's way)
+    TVD_INTERNAL = Not USER_CHOSEN_DITHER
     GO_BITMAP = _TRUE
     SetBitMapMode
     UsedCols$ = "16"
