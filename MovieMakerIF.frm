@@ -86,51 +86,51 @@ SUB __UI_LoadForm
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "TypeFR", 350, 204, 10, 210, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "TypeFR", 350, 214, 10, 210, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Output type"
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB1", 330, 22, 10, 15, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB1", 330, 22, 10, 14, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 Sprite video (standard)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRBHS", 330, 22, 10, 38, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRBHS", 330, 22, 10, 39, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 High bandwidth sprite (sector aligned)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB2", 330, 22, 10, 61, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB2", 330, 22, 10, 63, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 Bitmap video (standard)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB3", 330, 22, 10, 84, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB3", 330, 22, 10, 88, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 High bandwidth bitmap (sector aligned)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 22, 10, 107, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 22, 10, 112, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Desktop video  (needs NO_LIMITS)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB5", 330, 22, 10, 130, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB5", 330, 22, 10, 137, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "VGA / MS-DOS video  (for MS-Dos platform)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB6", 330, 22, 10, 153, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB6", 330, 22, 10, 161, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Commodore Amiga video  (for Amiga platform)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 330, 22, 10, 176, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 330, 22, 10, 186, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "WildBits K2 video  (F256K2 / Jr2, experimental)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 252, 10, 422, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 242, 10, 432, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Output"
 
@@ -186,7 +186,7 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "Preview each part when complete"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "TargetLB", 330, 22, 10, 224, __UI_GetID("OutFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "TargetLB", 330, 22, 10, 218, __UI_GetID("OutFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
 
