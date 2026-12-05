@@ -3,6 +3,8 @@
 Movie Maker's **WildBits K2, 320x176, MP3** output. It
 writes an `F256BMV3` `.vid` movie and a `.pgz` copy of the K2 video player that opens that movie.
 
+The K2 video player and the `convert.py` encoder this output follows are by **SprySloth** (MIT license): [wildbits-video-player, sd-25mhz-core branch](https://github.com/cmassat/wildbits-video-player/tree/sd-25mhz-core).
+
 ## Use
 
 1. Tick **WildBits K2 video** in the Unlocks bar (or start with `-K2`; `-ALL` includes it).
@@ -48,4 +50,4 @@ writes an `F256BMV3` `.vid` movie and a `.pgz` copy of the K2 video player that 
   - The patched PGZ differs from the original only in the name bytes.
   - `MovieMakerIF.bas` compiles with QB64-PE 4.7.
 - **Not yet tested:** on a real K2, and a full conversion through the form.
-- **The player is SprySloth's work, MIT licensed.** The templates are built from the author's sd-25mhz-core source with one local change: the play-one-file name is a 64 byte, zero terminated slot after the tag `K2NAME64` and a length word, so Movie Maker writes the name there instead of patching fixed offsets. The player's directory records keep 52 characters of a long name, which is why Movie Maker stops at 52.
+- **The player is SprySloth's work, MIT licensed.** The templates are built from the author's [sd-25mhz-core source](https://github.com/cmassat/wildbits-video-player/tree/sd-25mhz-core) with one local change: the play-one-file name is a 64 byte, zero terminated slot after the tag `K2NAME64` and a length word, so Movie Maker writes the name there instead of patching fixed offsets. The player's directory records keep 52 characters of a long name, which is why Movie Maker stops at 52.

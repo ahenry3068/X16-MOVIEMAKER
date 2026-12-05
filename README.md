@@ -126,6 +126,10 @@ Or from the command line: `qb64pe -x MakeX16Movie.bas`.
 - **[SPV-VIDEOPLAYER](https://github.com/ahenry3068/SPV-VIDEOPLAYER):** the desktop X16 Movie Player for SPV, TVD and WildBits K2 videos (and ordinary videos through VLC).
 - **[MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER):** the DOS players the Maker writes next to its videos: PLAYSPV (VGA / Mode X), PLAYVSPV (VESA) and TPLAY (Tandy 1000 TVD).
 
+## Credits
+
+- **WildBits K2 video player:** by **SprySloth**, MIT licensed. The `.pgz` player that Movie Maker writes next to K2 videos is built from his [wildbits-video-player (sd-25mhz-core branch)](https://github.com/cmassat/wildbits-video-player/tree/sd-25mhz-core) source, and the K2 output follows his `convert.py` encoder. See `README-K2.md` and `LICENSE-K2PLAYER.txt`.
+
 ## Status
 
 Developed and compile-checked on Linux with QB64-PE. Windows builds use the same code but
