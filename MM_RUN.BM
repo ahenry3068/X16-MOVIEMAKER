@@ -1337,6 +1337,7 @@ Sub MM_Convert
         If Wipe_TMP_Files And NEW_VIDEO_PROJECT Then SAFE_KILL SRC_AUDIOFILE$
     ElseIf FOR_TVD Then
         If TVD_ERR$ <> "" Then INFO_DIALOG "TANDY MOVIE", TVD_ERR$, "error"
+        WriteX16Player ' TPLAY.EXE and the .BAT that plays the movie
         If Wipe_TMP_Files And NEW_VIDEO_PROJECT Then SAFE_KILL SRC_AUDIOFILE$
     Else
         WriteX16Player

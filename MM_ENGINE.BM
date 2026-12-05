@@ -717,6 +717,17 @@ Sub WriteX16Player ()
     Dim I As Integer
     Dim SeekPos As Long
 
+    If FOR_TVD Then
+        ' Tandy 1000 TVD: the Tandy player, TPLAY.EXE (embedded)
+        _WriteFile TARGET_FOLDER$ + "TPLAY.EXE", _Embedded$("TANDYPLAYER")
+        pfName$ = TARGET_FOLDER$ + UCase$(BASENAME$) + ".BAT"
+        I = FreeFile
+        Open pfName$ For Output As I
+        Print #I, "TPLAY " + UCase$(GetFileName(MovieName$) + GetFileExt(MovieName$))
+        Print #I, ""
+        Close I
+        Exit Sub
+    End If
     If FOR_VGA And VGA_VESA Then
         ' VESA (VTYPE 87): the VESA player, PLAYVSPV.EXE (embedded)
         _WriteFile TARGET_FOLDER$ + "PLAYVSPV.EXE", _Embedded$("VESAPLAYER")

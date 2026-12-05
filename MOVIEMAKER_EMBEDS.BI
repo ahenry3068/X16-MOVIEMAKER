@@ -9,6 +9,7 @@ $Embed:'./ffhdr.png','ffhdr'
 $Embed:'./test1bpp.bmp','testIMG1BPP'
 $Embed:'./PLAYSPV.EXE','DOSPLAYER'
 $Embed:'./PLAYVSPV.EXE','VESAPLAYER'
+$Embed:'./TPLAY.EXE','TANDYPLAYER'
 
 
 ' $Embed:'./SPL.TTF','myfont'
