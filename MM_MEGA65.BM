@@ -9,8 +9,8 @@
 '                          rewritten as it goes and ending with progress=end.  FILE.stop cancels.
 '   --preview-file FILE    the newest preview frame, 320 x 200 RGB (192000 bytes)
 
-' Movie Maker can not play .JGL in PLAYMOVIES-VID yet: no Test play for MEGA65 video until it can.
-Const M65_CANPLAY = 0
+' PLAYMOVIES-VID plays .JGL (JGL-HANDLES.BM in the video library): Test play works for MEGA65 video.
+Const M65_CANPLAY = -1
 
 ' ---- the tool ----------------------------------------------------------------------------------
 

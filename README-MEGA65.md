@@ -36,9 +36,10 @@ Names: the player opens plain ASCII names of up to 62 characters, ending in `.JG
 movies go to `x16vidprojects/MEGA65/<project>/`.
 
 These Movie Maker features do not apply to MEGA65 video and are greyed out: frames folders as
-the source (juggle65 reads the video itself), crop, splitting, pausing to edit the audio, and
-test play (PLAYMOVIES-VID does not play `.JGL` yet). DVD sources work: the DVD is ripped to an
-MP4 first, as usual.
+the source (juggle65 reads the video itself), crop, splitting and pausing to edit the audio. DVD
+sources work: the DVD is ripped to an MP4 first, as usual. **Test play** opens the `.JGL` in
+PLAYMOVIES-VID, which plays Juggle65 video (Lossless and Cinema, PCM and ADPCM sound; SID tunes
+are not played).
 
 ## On the MEGA65
 
