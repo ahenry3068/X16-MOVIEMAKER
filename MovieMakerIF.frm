@@ -6,24 +6,14 @@ SUB __UI_LoadForm
 
     DIM __UI_NewID AS LONG, __UI_RegisterResult AS LONG
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Form, "MovieMakerIF", 1100, 720, 0, 0, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Form, "MovieMakerIF", 1100, 668, 0, 0, 0)
     __UI_RegisterResult = 0
     SetTheme "light"
     SetCaption __UI_NewID, "X16 Movie Maker"
     Control(__UI_NewID).Font = SetFont("segoeui.ttf?arial.ttf?Arial.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Regular.ttf?TTF/arial.ttf?InForm/resources/NotoMono-Regular.ttf?cour.ttf?Courier.ttc", 12)
     Control(__UI_NewID).CenteredWindow = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "AboutBtn", 85, 28, 870, 15, 0)
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "About"
-    Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "LicenseBtn", 90, 28, 960, 15, 0)
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "License"
-    Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "SrcFR", 350, 142, 10, 60, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "SrcFR", 350, 142, 10, 8, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Source video"
 
@@ -62,7 +52,7 @@ SUB __UI_LoadForm
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "TypeFR", 350, 164, 10, 210, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "TypeFR", 350, 164, 10, 158, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Output type"
 
@@ -120,7 +110,7 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 288, 10, 386, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 288, 10, 334, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Output"
 
@@ -180,7 +170,7 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ResFR", 350, 260, 370, 60, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ResFR", 350, 260, 370, 8, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Resolution"
 
@@ -390,7 +380,7 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "Keep original aspect"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ColFR", 350, 344, 370, 330, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ColFR", 350, 344, 370, 278, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Color"
 
@@ -548,7 +538,7 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "FFmpeg color smoothing pass (slow)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "AudFR", 360, 260, 730, 60, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "AudFR", 360, 260, 730, 8, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Timing && audio"
 
@@ -649,7 +639,7 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "EngFR", 360, 344, 730, 330, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "EngFR", 360, 344, 730, 278, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Conversion engine"
 
@@ -734,21 +724,31 @@ SUB __UI_LoadForm
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "StatusLB", 770, 26, 10, 686, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "StatusLB", 380, 36, 10, 628, 0)
     __UI_RegisterResult = 0
-    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).WordWrap = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "ConvertBtn", 200, 36, 790, 680, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "ConvertBtn", 200, 36, 400, 628, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "CONVERT"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "QuitBtn", 90, 36, 1000, 680, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "QuitBtn", 90, 36, 610, 628, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Quit"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_PictureBox, "PreviewPB", 770, 642, 10, 28, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "AboutBtn", 85, 28, 910, 632, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "About"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "LicenseBtn", 90, 28, 1000, 632, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "License"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_PictureBox, "PreviewPB", 770, 610, 10, 8, 0)
     __UI_RegisterResult = 0
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
@@ -756,144 +756,144 @@ SUB __UI_LoadForm
     Control(__UI_NewID).VAlign = __UI_Middle
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "ConvTitleLB", 300, 24, 790, 40, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "ConvTitleLB", 300, 24, 790, 20, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Converting"
     Control(__UI_NewID).VAlign = __UI_Middle
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_ProgressBar, "ConvPB", 300, 26, 790, 70, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_ProgressBar, "ConvPB", 300, 26, 790, 50, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Progress: \#"
     Control(__UI_NewID).Max = 100
     Control(__UI_NewID).ShowPercentage = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "ConvInfoLB", 300, 330, 790, 106, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "ConvInfoLB", 300, 330, 790, 86, 0)
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
     Control(__UI_NewID).Font = SetFont("segoeui.ttf?arial.ttf?Arial.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Regular.ttf?TTF/arial.ttf?InForm/resources/NotoMono-Regular.ttf?cour.ttf?Courier.ttc", 15)
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "CancelBtn", 145, 36, 790, 520, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "CancelBtn", 145, 36, 790, 468, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Cancel"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "SnapBtn", 145, 36, 945, 520, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "SnapBtn", 145, 36, 945, 468, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Snapshot"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "PlayBtn", 145, 36, 790, 566, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "PlayBtn", 145, 36, 790, 514, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Test play"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "OpenBtn", 145, 36, 945, 566, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "OpenBtn", 145, 36, 945, 514, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Open folder"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "BackBtn", 300, 36, 790, 612, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "BackBtn", 300, 36, 790, 560, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Back to setup"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdHeadLB", 1080, 28, 10, 24, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdHeadLB", 1080, 28, 10, 4, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "From DVD"
     Control(__UI_NewID).VAlign = __UI_Middle
     Control(__UI_NewID).Font = SetFont("segoeuib.ttf?arialbd.ttf?Arial Bold.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Bold.ttf?TTF/arialbd.ttf?truetype/dejavu/DejaVuSans-Bold.ttf?InForm/resources/NotoMono-Regular.ttf?courbd.ttf?Courier.ttc", 14)
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdDiscLB", 60, 26, 10, 60, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdDiscLB", 60, 26, 10, 40, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Disc"
     Control(__UI_NewID).VAlign = __UI_Middle
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdDiscDD", 640, 26, 72, 60, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdDiscDD", 640, 26, 72, 40, 0)
     __UI_RegisterResult = 0
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdRescanBtn", 170, 28, 722, 59, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdRescanBtn", 170, 28, 722, 39, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Rescan drives"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdBrowseBtn", 190, 28, 900, 59, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdBrowseBtn", 190, 28, 900, 39, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Browse for a DVD..."
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdTitleLB", 60, 26, 10, 94, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdTitleLB", 60, 26, 10, 74, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Title"
     Control(__UI_NewID).VAlign = __UI_Middle
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdTitleDD", 640, 26, 72, 94, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdTitleDD", 640, 26, 72, 74, 0)
     __UI_RegisterResult = 0
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_ListBox, "DvdChapLBX", 702, 540, 10, 130, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_ListBox, "DvdChapLBX", 702, 508, 10, 110, 0)
     __UI_RegisterResult = 0
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdAudLB", 368, 22, 722, 130, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdAudLB", 368, 22, 722, 110, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Audio track"
     Control(__UI_NewID).VAlign = __UI_Middle
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdAudDD", 368, 26, 722, 154, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "DvdAudDD", 368, 26, 722, 134, 0)
     __UI_RegisterResult = 0
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdAllBtn", 180, 34, 722, 196, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdAllBtn", 180, 34, 722, 176, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Select all"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdNoneBtn", 180, 34, 910, 196, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdNoneBtn", 180, 34, 910, 176, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Select none"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdInfoLB", 368, 300, 722, 240, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "DvdInfoLB", 368, 268, 722, 220, 0)
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdGoBtn", 368, 44, 722, 560, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdGoBtn", 368, 44, 722, 508, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Extract to MP4 and use as source"
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdBackBtn", 368, 36, 722, 612, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "DvdBackBtn", 368, 36, 722, 560, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Cancel"
     Control(__UI_NewID).CanHaveFocus = True
@@ -903,8 +903,6 @@ END SUB
 
 SUB __UI_AssignIDs
     MovieMakerIF = __UI_GetID("MovieMakerIF")
-    AboutBtn = __UI_GetID("AboutBtn")
-    LicenseBtn = __UI_GetID("LicenseBtn")
     SrcFR = __UI_GetID("SrcFR")
     SrcBtn = __UI_GetID("SrcBtn")
     FramesBtn = __UI_GetID("FramesBtn")
@@ -1046,6 +1044,8 @@ SUB __UI_AssignIDs
     StatusLB = __UI_GetID("StatusLB")
     ConvertBtn = __UI_GetID("ConvertBtn")
     QuitBtn = __UI_GetID("QuitBtn")
+    AboutBtn = __UI_GetID("AboutBtn")
+    LicenseBtn = __UI_GetID("LicenseBtn")
     PreviewPB = __UI_GetID("PreviewPB")
     ConvTitleLB = __UI_GetID("ConvTitleLB")
     ConvPB = __UI_GetID("ConvPB")

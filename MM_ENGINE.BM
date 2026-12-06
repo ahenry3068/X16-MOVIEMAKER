@@ -4824,12 +4824,15 @@ Sub ABOUT
     Y_ADJUSTOR = -50
     AboutMsg$ = "Commander X16 Movie Maker" + CRLF
     AboutMsg$ = AboutMsg$ + "Version " + MM_VERSION$ + CRLF + CRLF
-    AboutMsg$ = AboutMsg$ + "An application to create X16 playable videos." + CRLF
-    AboutMsg$ = AboutMsg$ + "from standard desktop formats.  (.mp4,.avi,.mov..etc...)" + CRLF + CRLF
+    AboutMsg$ = AboutMsg$ + "An application to create Videos for playback on the" + CRLF
+    AboutMsg$ = AboutMsg$ + "X16 and other Retro platforms, from standard desktop" + CRLF
+    AboutMsg$ = AboutMsg$ + "formats.  (.mp4, .avi, .mov ...etc...)" + CRLF + CRLF
     AboutMsg$ = AboutMsg$ + "AUTHOR: Anthony W. Henry" + CRLF
     AboutMsg$ = AboutMsg$ + "        (c) 2026 " + CRLF + CRLF
     AboutMsg$ = AboutMsg$ + "Distributed under the MIT no attribution license" + CRLF
-    AboutMsg$ = AboutMsg$ + "https://opensource.org/license/mit-0"
+    AboutMsg$ = AboutMsg$ + "https://opensource.org/license/mit-0" + CRLF + CRLF
+    AboutMsg$ = AboutMsg$ + "The WildBits K2 video player (.pgz) is by SprySloth," + CRLF
+    AboutMsg$ = AboutMsg$ + "MIT licensed.  github.com/cmassat/wildbits-video-player"
     INFO_DIALOG "ABOUT X16 Movie Maker", AboutMsg$, "info"
 End Sub
 

@@ -13,16 +13,6 @@ SUB __UI_LoadForm
     Control(__UI_NewID).Font = SetFont("segoeui.ttf?arial.ttf?Arial.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Regular.ttf?TTF/arial.ttf?InForm/resources/NotoMono-Regular.ttf?cour.ttf?Courier.ttc", 14)
     Control(__UI_NewID).CenteredWindow = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "AboutBtn", 90, 32, 884, 8, 0)
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "About"
-    Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "LicenseBtn", 100, 32, 980, 8, 0)
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "License"
-    Control(__UI_NewID).CanHaveFocus = True
-
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "SrcFR", 350, 166, 10, 50, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Source video"
@@ -795,7 +785,7 @@ SUB __UI_LoadForm
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "StatusLB", 760, 30, 10, 642, 0)
     __UI_RegisterResult = 0
-    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).WordWrap = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Button, "ConvertBtn", 200, 40, 780, 638, 0)
     __UI_RegisterResult = 0
@@ -805,6 +795,16 @@ SUB __UI_LoadForm
     __UI_NewID = __UI_NewControl(__UI_Type_Button, "QuitBtn", 90, 40, 990, 638, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Quit"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "AboutBtn", 90, 32, 884, 8, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "About"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Button, "LicenseBtn", 100, 32, 980, 8, 0)
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "License"
     Control(__UI_NewID).CanHaveFocus = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_PictureBox, "PreviewPB", 740, 622, 10, 28, 0)
@@ -962,8 +962,6 @@ END SUB
 
 SUB __UI_AssignIDs
     MovieMakerIF = __UI_GetID("MovieMakerIF")
-    AboutBtn = __UI_GetID("AboutBtn")
-    LicenseBtn = __UI_GetID("LicenseBtn")
     SrcFR = __UI_GetID("SrcFR")
     SrcBtn = __UI_GetID("SrcBtn")
     FramesBtn = __UI_GetID("FramesBtn")
@@ -1105,6 +1103,8 @@ SUB __UI_AssignIDs
     StatusLB = __UI_GetID("StatusLB")
     ConvertBtn = __UI_GetID("ConvertBtn")
     QuitBtn = __UI_GetID("QuitBtn")
+    AboutBtn = __UI_GetID("AboutBtn")
+    LicenseBtn = __UI_GetID("LicenseBtn")
     PreviewPB = __UI_GetID("PreviewPB")
     ConvTitleLB = __UI_GetID("ConvTitleLB")
     ConvPB = __UI_GetID("ConvPB")
