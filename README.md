@@ -48,9 +48,10 @@ run while it works, and when it finishes you can **Play** the result.
 | VGA / MS-DOS video | MS-DOS, VGA Mode 13h and Mode X (and 16 color). Played with the [PLAYSPV](https://github.com/ahenry3068/MSDOS-SPV-PLAYER) DOS player. Also **VESA 640 x 480 / 800 x 600** (256 colours, played with `PLAYVSPV.EXE`, written next to the video; needs a VBE 2.0 BIOS and XMS) and **Tandy 1000 TVD** (160 x 150 to 160 x 200, 16 colours, for TPLAY; see `README-TANDY.md`) |
 | Commodore Amiga video | Amiga |
 | WildBits K2 video | F256K2 / Jr2: an `F256BMV3` `.vid` (320 x 176 or 320 x 88, 256 colours, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
+| MEGA65 video | MEGA65: a **Juggle65** `.JGL` (320 x 200, 256 colours, Lossless or Cinema codec, PCM / ADPCM sound) with its `.PRG` player and optionally a `.D81`. Encoded by Tiwaz's `juggle65` tool, which Movie Maker runs. See `README-MEGA65.md` |
 
 The **Output type** frame starts with a platform drop down: Commander X16 (the default),
-MS-DOS, Commodore Amiga, WildBits K2 and Desktop. Only the formats of the picked platform are
+MS-DOS, Commodore Amiga, WildBits K2, MEGA65 and Desktop. Only the formats of the picked platform are
 shown, so a normal X16 conversion stays simple. The Desktop-only extras (larger frames, more than
 15 fps, JPEG / WebP frames) apply only to the Desktop platform; X16 types always stay within the
 X16 limits.
@@ -131,6 +132,7 @@ Or from the command line: `qb64pe -x MakeX16Movie.bas`.
 
 ## Credits
 
+- **MEGA65 video (Juggle65):** by **Tiwaz**, MIT licensed. The `.JGL` format, the `juggle65` encoder that Movie Maker runs for MEGA65 output, and the MEGA65 players are his [Juggle65](https://github.com/TiwazM/Juggle65). See `README-MEGA65.md` and `LICENSE-JUGGLE65.txt`.
 - **WildBits K2 video player:** by **SprySloth**, MIT licensed. The `.pgz` player that Movie Maker writes next to K2 videos is built from his [wildbits-video-player (sd-25mhz-core branch)](https://github.com/cmassat/wildbits-video-player/tree/sd-25mhz-core) source, and the K2 output follows his `convert.py` encoder. See `README-K2.md` and `LICENSE-K2PLAYER.txt`.
 
 ## Status

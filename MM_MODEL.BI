@@ -9,6 +9,11 @@ Const MM_DESKTOP = 4
 Const MM_VGA = 5
 Const MM_AMIGA = 6
 Const MM_K2 = 7 ' WildBits K2
+Const MM_MEGA65 = 8 ' MEGA65: Juggle65 .JGL, made by Tiwaz's juggle65 encoder (see MM_MEGA65.BM)
+Dim Shared M65_TOOL$ ' juggle65 (juggle65.exe) next to Movie Maker, "" when it is not there
+Dim Shared MM_M65HID(1 To 400) As Long, MM_M65NHID As Integer ' controls hidden while MEGA65 is chosen
+Dim Shared MM_M65DIS(1 To 40) As Long, MM_M65NDIS As Integer ' Output controls greyed while MEGA65 is chosen
+Dim Shared MM_M65IMG As Long ' the MEGA65 conversion preview
 
 ' Values worked out from the form by MM_Calc
 Dim Shared M_TYPE As Integer
@@ -41,6 +46,7 @@ Dim Shared MM_RELAUNCH_FILE$, MM_FATR As Long
 Dim Shared MM_DOS83OK$
 Const X16_NAMEMAX = 95 ' X16 player: a 96 byte name buffer (the name with its extension, and the closing 0)
 Const AMIGA_NAMEMAX = 30 ' OFS/FFS file names (the movie and its player)
+Const M65_NAMEMAX = 62 ' Juggle65 player: plain ASCII names of up to 62 characters (with the extension)
 Dim Shared MM_NAMECHECK_AT As Double ' when the Name box was left (0 = no check waiting)
 Dim Shared MM_NAMEWARNED As Integer ' the "name will not work" note was shown (once a session)
 Dim Shared MM_IN_FFMPEG As Integer ' an ffmpeg extraction is running

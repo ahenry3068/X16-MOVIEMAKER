@@ -4832,7 +4832,10 @@ Sub ABOUT
     AboutMsg$ = AboutMsg$ + "Distributed under the MIT no attribution license" + CRLF
     AboutMsg$ = AboutMsg$ + "https://opensource.org/license/mit-0" + CRLF + CRLF
     AboutMsg$ = AboutMsg$ + "The WildBits K2 video player (.pgz) is by SprySloth," + CRLF
-    AboutMsg$ = AboutMsg$ + "MIT licensed.  github.com/cmassat/wildbits-video-player"
+    AboutMsg$ = AboutMsg$ + "MIT licensed.  github.com/cmassat/wildbits-video-player" + CRLF + CRLF
+    AboutMsg$ = AboutMsg$ + "The MEGA65 video format (Juggle65 .JGL), its encoder" + CRLF
+    AboutMsg$ = AboutMsg$ + "(juggle65) and its players are by Tiwaz, MIT licensed." + CRLF
+    AboutMsg$ = AboutMsg$ + "github.com/TiwazM/Juggle65"
     INFO_DIALOG "ABOUT X16 Movie Maker", AboutMsg$, "info"
 End Sub
 

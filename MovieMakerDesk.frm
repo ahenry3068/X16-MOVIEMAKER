@@ -109,6 +109,12 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "Desktop video  (full color, JPG or WebP)"
     Control(__UI_NewID).CanHaveFocus = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB8", 10, 10, 0, 0, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "MEGA65 video  (Juggle65 .JGL, 320 x 200)"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "PlatNoteLB", 10, 10, 0, 0, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
@@ -274,6 +280,50 @@ SUB __UI_LoadForm
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "AmiHLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65PreLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Preset"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "M65PreDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65DispLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Display"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "M65DispDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65ScaleLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Picture"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "M65ScaleDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65InfoLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
     Control(__UI_NewID).Hidden = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "PromoteCB", 330, 26, 10, 60, __UI_GetID("ResFR"))
@@ -589,6 +639,37 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65CodecLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Codec"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "M65CodecDD", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65CoarseLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Cinema coarseness  (40 - 300)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "M65CoarseTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65CodecNoteLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "AudFR", 360, 260, 730, 50, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Timing && audio"
@@ -698,6 +779,49 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "M65AudCB", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Sound"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65RateLB", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Sample rate (Hz)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "M65RateDD", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65BitsLB", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Sample format"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "M65BitsDD", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "M65StereoCB", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Stereo"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65AudNoteLB", 10, 10, 0, 0, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "EngFR", 360, 306, 730, 322, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Conversion engine"
@@ -782,6 +906,34 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65EngLB", 10, 10, 0, 0, __UI_GetID("EngFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Encoder: juggle65 by Tiwaz  (MIT licence)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65ToolLB", 10, 10, 0, 0, __UI_GetID("EngFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "M65PrgCB", 10, 10, 0, 0, __UI_GetID("EngFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Write the player (.PRG) with the movie"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "M65D81CB", 10, 10, 0, 0, __UI_GetID("EngFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Also write a disk image (.D81) with the player"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65EngNoteLB", 10, 10, 0, 0, __UI_GetID("EngFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "StatusLB", 760, 30, 10, 642, 0)
     __UI_RegisterResult = 0
@@ -980,6 +1132,7 @@ SUB __UI_AssignIDs
     TypeRB6 = __UI_GetID("TypeRB6")
     TypeRB7 = __UI_GetID("TypeRB7")
     TypeRB4 = __UI_GetID("TypeRB4")
+    TypeRB8 = __UI_GetID("TypeRB8")
     PlatNoteLB = __UI_GetID("PlatNoteLB")
     PlatNote2LB = __UI_GetID("PlatNote2LB")
     OutFR = __UI_GetID("OutFR")
@@ -1010,6 +1163,13 @@ SUB __UI_AssignIDs
     TvdInfoLB = __UI_GetID("TvdInfoLB")
     AmiStdDD = __UI_GetID("AmiStdDD")
     AmiHLB = __UI_GetID("AmiHLB")
+    M65PreLB = __UI_GetID("M65PreLB")
+    M65PreDD = __UI_GetID("M65PreDD")
+    M65DispLB = __UI_GetID("M65DispLB")
+    M65DispDD = __UI_GetID("M65DispDD")
+    M65ScaleLB = __UI_GetID("M65ScaleLB")
+    M65ScaleDD = __UI_GetID("M65ScaleDD")
+    M65InfoLB = __UI_GetID("M65InfoLB")
     PromoteCB = __UI_GetID("PromoteCB")
     Pal24CB = __UI_GetID("Pal24CB")
     CmpLB = __UI_GetID("CmpLB")
@@ -1064,6 +1224,11 @@ SUB __UI_AssignIDs
     ExtMethodDD = __UI_GetID("ExtMethodDD")
     SaveMapCB = __UI_GetID("SaveMapCB")
     FfColorCB = __UI_GetID("FfColorCB")
+    M65CodecLB = __UI_GetID("M65CodecLB")
+    M65CodecDD = __UI_GetID("M65CodecDD")
+    M65CoarseLB = __UI_GetID("M65CoarseLB")
+    M65CoarseTB = __UI_GetID("M65CoarseTB")
+    M65CodecNoteLB = __UI_GetID("M65CodecNoteLB")
     AudFR = __UI_GetID("AudFR")
     CustomFpsCB = __UI_GetID("CustomFpsCB")
     K2EncLB = __UI_GetID("K2EncLB")
@@ -1084,6 +1249,13 @@ SUB __UI_AssignIDs
     CropLB = __UI_GetID("CropLB")
     CropDD = __UI_GetID("CropDD")
     RateInfoLB = __UI_GetID("RateInfoLB")
+    M65AudCB = __UI_GetID("M65AudCB")
+    M65RateLB = __UI_GetID("M65RateLB")
+    M65RateDD = __UI_GetID("M65RateDD")
+    M65BitsLB = __UI_GetID("M65BitsLB")
+    M65BitsDD = __UI_GetID("M65BitsDD")
+    M65StereoCB = __UI_GetID("M65StereoCB")
+    M65AudNoteLB = __UI_GetID("M65AudNoteLB")
     EngFR = __UI_GetID("EngFR")
     FastCB = __UI_GetID("FastCB")
     ImagickCB = __UI_GetID("ImagickCB")
@@ -1100,6 +1272,11 @@ SUB __UI_AssignIDs
     BadmaiXTB = __UI_GetID("BadmaiXTB")
     PreFilterCB = __UI_GetID("PreFilterCB")
     PreFilterTB = __UI_GetID("PreFilterTB")
+    M65EngLB = __UI_GetID("M65EngLB")
+    M65ToolLB = __UI_GetID("M65ToolLB")
+    M65PrgCB = __UI_GetID("M65PrgCB")
+    M65D81CB = __UI_GetID("M65D81CB")
+    M65EngNoteLB = __UI_GetID("M65EngNoteLB")
     StatusLB = __UI_GetID("StatusLB")
     ConvertBtn = __UI_GetID("ConvertBtn")
     QuitBtn = __UI_GetID("QuitBtn")

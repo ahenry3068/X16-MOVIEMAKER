@@ -2,9 +2,9 @@
 ' One main form replaces every menu, dialog and prompt of the old text mode program.
 ' Included AFTER InForm.bi, the form (.frm), MM_SHIM.BM and the engine.
 
-Dim Shared MM_TypeRB(1 To 7) As Long
+Dim Shared MM_TypeRB(1 To 8) As Long
 ' ---- Output type: a platform drop-down (PlatDD) over that platform's own format radios
-Const PLAT_X16 = 1, PLAT_DOS = 2, PLAT_AMIGA = 3, PLAT_K2 = 4, PLAT_DESK = 5, PLAT_MAX = 5
+Const PLAT_X16 = 1, PLAT_DOS = 2, PLAT_AMIGA = 3, PLAT_K2 = 4, PLAT_M65 = 5, PLAT_DESK = 6, PLAT_MAX = 6
 Dim Shared MM_PLATLIST(1 To PLAT_MAX) As Integer ' drop-down line -> platform
 Dim Shared MM_PLATN As Integer                   ' lines in the drop-down
 Dim Shared MM_X16LASTT As Integer, MM_X16LASTHB As Integer ' the X16 format to return to
@@ -99,14 +99,14 @@ Function MM_Type%
     Dim I As Integer
     If Control(TypeRBHS).Value <> 0 Then MM_Type = MM_SPRITE: Exit Function
     MM_Type = MM_BITMAP
-    For I = 1 To 7
+    For I = 1 To 8
         If Control(MM_TypeRB(I)).Value <> 0 Then MM_Type = I: Exit Function
     Next
 End Function
 
 Sub MM_SetType (T As Integer)
     Dim I As Integer
-    For I = 1 To 7
+    For I = 1 To 8
         If I = T Then Control(MM_TypeRB(I)).Value = -1 Else Control(MM_TypeRB(I)).Value = 0
         Control(MM_TypeRB(I)).Redraw = True
     Next
@@ -121,6 +121,7 @@ Function MM_PlatOf% (T As Integer)
         Case MM_VGA: MM_PlatOf = PLAT_DOS
         Case MM_AMIGA: MM_PlatOf = PLAT_AMIGA
         Case MM_K2: MM_PlatOf = PLAT_K2
+        Case MM_MEGA65: MM_PlatOf = PLAT_M65
         Case MM_DESKTOP: MM_PlatOf = PLAT_DESK
         Case Else: MM_PlatOf = PLAT_X16
     End Select
@@ -132,6 +133,7 @@ Function MM_PlatName$ (P As Integer)
         Case PLAT_DOS: MM_PlatName = "MS-DOS / Tandy 1000"
         Case PLAT_AMIGA: MM_PlatName = "Commodore Amiga"
         Case PLAT_K2: MM_PlatName = "WildBits K2 (F256K2 / Jr2)"
+        Case PLAT_M65: MM_PlatName = "MEGA65  (Juggle65 by Tiwaz)"
         Case PLAT_DESK: MM_PlatName = "Desktop  (PLAYMOVIES-VID, no X16 limits)"
     End Select
 End Function
@@ -173,12 +175,14 @@ Sub MM_PlatformUI (T As Integer)
     MM_Vis TypeRB5, (P = PLAT_DOS)
     MM_Vis TypeRB6, (P = PLAT_AMIGA)
     MM_Vis TypeRB7, (P = PLAT_K2)
+    MM_Vis TypeRB8, (P = PLAT_M65)
     MM_Vis TypeRB4, (P = PLAT_DESK)
     ' one-format platforms: two lines on what it makes and where it plays
     Select Case P
         Case PLAT_DOS: N$ = "Mode under Resolution: VGA, Mode X, VGA 16,": L$ = "VESA (PLAYVSPV) or Tandy 1000 TVD (TPLAY)"
         Case PLAT_AMIGA: N$ = "SPV type 199, played by the Amiga player": L$ = "(Kickstart 2.0+, written next to the video)"
         Case PLAT_K2: N$ = "F256BMV3 .vid with MP3 sound, and the": L$ = "SprySloth K2 player (.pgz) for the SD card"
+        Case PLAT_M65: N$ = "256 colours, a palette per scene, PCM sound;": L$ = "encoded and played by Tiwaz's Juggle65"
         Case PLAT_DESK: N$ = "Full colour or beyond the X16 limits:": L$ = "plays in PLAYMOVIES-VID and the library only"
         Case Else: N$ = "": L$ = ""
     End Select
@@ -205,6 +209,7 @@ Sub MM_PlatformPicked
         Case PLAT_DOS: MM_SetType MM_VGA
         Case PLAT_AMIGA: MM_SetType MM_AMIGA
         Case PLAT_K2: MM_SetType MM_K2
+        Case PLAT_M65: MM_SetType MM_MEGA65
         Case PLAT_DESK
             MM_SetType MM_DESKTOP
             MM_DeskWarn
@@ -320,6 +325,7 @@ Sub MM_Startup
     MM_FillGroups
     MM_TypeRB(1) = TypeRB1: MM_TypeRB(2) = TypeRB2: MM_TypeRB(3) = TypeRB3
     MM_TypeRB(4) = TypeRB4: MM_TypeRB(5) = TypeRB5: MM_TypeRB(6) = TypeRB6: MM_TypeRB(7) = TypeRB7
+    MM_TypeRB(8) = TypeRB8
 
     LOAD_VERA_DEFAULTPALETTES
     Restore RES_CHOICES
@@ -382,6 +388,7 @@ Sub MM_Startup
     Control(K2SizeDD).Value = 1: Control(K2FpsDD).Value = 4: Control(K2TolDD).Value = 2: Control(K2SdDD).Value = 1
     MM_K2TuneDefaults
     Control(K2EncRB1).Value = -1
+    MM_M65Setup
     MM_FillDropdown PartSizeDD, "0.5 GB|1 GB|1.5 GB|2 GB|2.5 GB|3 GB"
     Control(PartSizeDD).Value = 4
     MM_FillDropdown CropDD, "None  (wide source is marked WIDE)|Crop to 4:3|Letterbox to 4:3  (*Usually unnecessary*)|Crop ultra wide to 16:9"
@@ -698,6 +705,11 @@ Function MM_AutoName$
     Else
         N$ = GetFileName(DName$) + ".SPV"
     End If
+    If MM_Type = MM_MEGA65 Then
+        ' MEGA65: the Juggle65 player opens plain ASCII names of up to 62 characters
+        MM_AutoName = MM_M65Fix$(UCase$(GetFileName(N$)) + ".JGL")
+        Exit Function
+    End If
     If MM_Type = MM_K2 Then
         ' K2: the X16's default name (with .vid), cut to the player's 52 characters
         Dim WasVGA As Integer
@@ -739,6 +751,11 @@ Sub MM_NameCheck
         Why$ = "MS-DOS needs an 8.3 name: up to 8 letters or digits, a dot and up to 3 more" + CRLF + "(no spaces; also ! # $ % & ' ( ) - @ ^ _ ` { } ~)."
         Sg$ = MM_Dos83$(N$)
         If MM_IsTvd Then Sg$ = GetFileName(Sg$) + ".TVD"
+    ElseIf T = MM_MEGA65 Then
+        If GetFileExt(N$) = "" Or UCase$(GetFileExt(N$)) = ".SPV" Then N$ = GetFileName(N$) + ".JGL"
+        If MM_M65NameOK(N$) Then Exit Sub
+        Why$ = "The Juggle65 player opens plain ASCII names of up to " + _Trim$(Str$(M65_NAMEMAX)) + " characters" + CRLF + "(with the extension, no / or \)."
+        Sg$ = MM_M65Fix$(N$)
     ElseIf T = MM_AMIGA Then
         If GetFileExt(N$) = "" Then N$ = N$ + ".SPV"
         If MM_AmigaNameOK(N$) Then Exit Sub

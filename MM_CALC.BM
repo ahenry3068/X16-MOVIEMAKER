@@ -293,6 +293,13 @@ Sub MM_Calc
     MM_CROPSEL = 0
     If Control(CropDD).Disabled = 0 And Control(CropDD).Hidden = 0 Then MM_CROPSEL = MM_Sel(CropDD) - 1
     T = MM_Type: M_TYPE = T: S = MM_ResSel: M_SEL = S
+    If T = MM_MEGA65 Then
+        ' MEGA65: juggle65 reads the source itself (320 x 200, 256 colours); only its own checks apply
+        M_W = 320: M_H = 200: M_BITS = 8
+        M_FPS$ = MM_M65Fps$
+        M_ERR$ = MM_M65Check$
+        Exit Sub
+    End If
     M_CUSTOM = _FALSE: M_GRAY = _FALSE: M_PSHIFT = _FALSE: M_EXT = _FALSE
     M_DOWEBP = _FALSE
     M_DOJPG = _FALSE: M_PROMOTE = _FALSE: M_PAL24 = _FALSE: M_SPI = _FALSE

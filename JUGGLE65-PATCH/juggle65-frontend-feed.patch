@@ -1,0 +1,314 @@
+diff --git a/rust/cli/src/main.rs b/rust/cli/src/main.rs
+index 649f7fb..e724d93 100644
+--- a/rust/cli/src/main.rs
++++ b/rust/cli/src/main.rs
+@@ -8,6 +8,7 @@ use jgl::media::Scale;
+ use jgl::player::{build_player, Build};
+ use std::io::{IsTerminal, Write};
+ use std::path::{Path, PathBuf};
++use std::time::Instant;
+ 
+ #[derive(Parser)]
+ #[command(
+@@ -145,6 +146,15 @@ enum Cmd {
+         d81: bool,
+         #[arg(short, long)]
+         quiet: bool,
++        /// For front ends: write progress to this file as key=value lines (rewritten
++        /// as it goes, ending with progress=end and result=ok|error|cancelled).
++        /// Creating FILE.stop cancels the encode.
++        #[arg(long, value_name = "FILE")]
++        progress_file: Option<PathBuf>,
++        /// For front ends: write the latest preview frame to this file
++        /// (320x200 RGB, 192000 bytes, row-major)
++        #[arg(long, value_name = "FILE")]
++        preview_file: Option<PathBuf>,
+     },
+     /// Compare a stream with its source: colour error (PSNR) and blockiness
+     Quality {
+@@ -206,6 +216,107 @@ enum Cmd {
+     },
+ }
+ 
++/// Progress and preview files for a front end (Movie Maker reads them the way it
++/// reads FFmpeg's -progress file).  Writes are best effort: a front end that has
++/// the file open at that moment just gets the next one.
++struct Feed {
++    progress: Option<PathBuf>,
++    preview: Option<PathBuf>,
++    stop: Option<PathBuf>,
++    phase: &'static str,
++    done: usize,
++    total: usize,
++    frame: usize,
++    last: Option<Instant>,
++}
++
++impl Feed {
++    fn new(progress: Option<PathBuf>, preview: Option<PathBuf>) -> Feed {
++        let stop = progress.as_ref().map(|p| with_suffix(p, ".stop"));
++        if let Some(s) = &stop {
++            let _ = std::fs::remove_file(s);
++        }
++        let f = Feed {
++            progress,
++            preview,
++            stop,
++            phase: "Starting",
++            done: 0,
++            total: 0,
++            frame: 0,
++            last: None,
++        };
++        f.write("continue", "");
++        f
++    }
++
++    /// Returns false when the front end asked to stop.
++    fn event(&mut self, e: &Event) -> bool {
++        match e {
++            Event::Progress { phase, done, total } => {
++                let changed = self.phase != phase.label();
++                self.phase = phase.label();
++                self.done = *done;
++                self.total = *total;
++                let now = Instant::now();
++                if changed || self.last.map_or(true, |t| now.duration_since(t).as_millis() >= 250) {
++                    self.last = Some(now);
++                    self.write("continue", "");
++                }
++            }
++            Event::Preview { frame, rgb } => {
++                self.frame = *frame;
++                if let Some(p) = &self.preview {
++                    write_atomic(p, rgb);
++                }
++            }
++            Event::Log(_) => {}
++        }
++        self.stop.as_ref().map_or(true, |s| !s.exists())
++    }
++
++    fn write(&self, state: &str, result: &str) {
++        if let Some(p) = &self.progress {
++            let t = format!(
++                "phase={}\ndone={}\ntotal={}\nframe={}\n{result}progress={state}\n",
++                self.phase, self.done, self.total, self.frame
++            );
++            write_atomic(p, t.as_bytes());
++        }
++    }
++
++    fn finish(&self, r: &Result<()>) {
++        let res = match r {
++            Ok(()) => "result=ok\n".to_string(),
++            Err(e) if e.downcast_ref::<encoder::Cancelled>().is_some() => "result=cancelled\n".to_string(),
++            Err(e) => format!(
++                "result=error\nmessage={}\n",
++                format!("{e:#}").replace(['\n', '\r'], " ")
++            ),
++        };
++        self.write("end", &res);
++        if let Some(s) = &self.stop {
++            let _ = std::fs::remove_file(s);
++        }
++    }
++}
++
++fn with_suffix(p: &Path, suffix: &str) -> PathBuf {
++    let mut s = p.as_os_str().to_owned();
++    s.push(suffix);
++    PathBuf::from(s)
++}
++
++/// Write to FILE.tmp and rename it over FILE, so a reader never sees half a file.
++fn write_atomic(path: &Path, bytes: &[u8]) {
++    let tmp = with_suffix(path, ".tmp");
++    if std::fs::write(&tmp, bytes).is_ok() && std::fs::rename(&tmp, path).is_err() {
++        // Windows: the reader had FILE open; write it directly instead.
++        let _ = std::fs::write(path, bytes);
++        let _ = std::fs::remove_file(&tmp);
++    }
++}
++
+ fn default_output(input: &Path) -> PathBuf {
+     let stem: String = input
+         .file_stem()
+@@ -262,88 +373,99 @@ fn main() -> Result<()> {
+             player,
+             d81,
+             quiet,
++            progress_file,
++            preview_file,
+         } => {
+-            let o = Options {
+-                fps,
+-                scale: match scale {
+-                    ScaleArg::Fit => Scale::Fit,
+-                    ScaleArg::Fill => Scale::Fill,
+-                    ScaleArg::Stretch => Scale::Stretch,
+-                },
+-                par,
+-                start,
+-                duration,
+-                palette: match palette {
+-                    PaletteArg::Scene => PaletteMode::Scene,
+-                    PaletteArg::Global => PaletteMode::Global,
+-                },
+-                scene_threshold,
+-                dither,
+-                denoise,
+-                codec: match codec {
+-                    CodecArg::Lossless => encoder::Codec::Lossless,
+-                    CodecArg::Cinema => encoder::Codec::Codebook,
+-                },
+-                cb_lambda: coarseness,
+-                stab_block,
+-                focus,
+-                match_search,
+-                lam: lam / 1000.0,
+-                tile_t: stabilise,
+-                tile_max: stabilise_max,
+-                pix_t: pixel_stabilise,
+-                audio: !no_audio,
+-                audio_rate,
+-                audio_channels: if stereo { 2 } else { 1 },
+-                audio_bits,
+-                sid,
+-                sid_song,
+-                sd_rate: sd_rate * 1e6,
+-                rate_control: !no_rate_control,
+-                preroll_s: preroll,
+-                checksums,
+-                display: match display {
+-                    DisplayArg::Auto => Display::Auto,
+-                    DisplayArg::Pal => Display::Pal,
+-                    DisplayArg::Ntsc => Display::Ntsc,
+-                    DisplayArg::Any => Display::Any,
+-                },
+-                title: title.unwrap_or_default(),
+-                ..Options::default()
+-            };
+-            let out = output.unwrap_or_else(|| default_output(&input));
+-            let tty = std::io::stderr().is_terminal();
+-            let rep = encoder::encode(&input, &out, &o, &mut |e| {
+-                if quiet {
+-                    return true;
+-                }
+-                match e {
+-                    Event::Log(s) if tty => eprintln!("\r{s:<70}"),
+-                    Event::Log(s) => eprintln!("{s}"),
+-                    Event::Progress { phase, done, total } if tty => {
+-                        eprint!("\r  {}: {done}/{total}      ", phase.label());
+-                        let _ = std::io::stderr().flush();
++            let mut feed = Feed::new(progress_file, preview_file);
++            let result = (|| -> Result<()> {
++                let o = Options {
++                    fps,
++                    scale: match scale {
++                        ScaleArg::Fit => Scale::Fit,
++                        ScaleArg::Fill => Scale::Fill,
++                        ScaleArg::Stretch => Scale::Stretch,
++                    },
++                    par,
++                    start,
++                    duration,
++                    palette: match palette {
++                        PaletteArg::Scene => PaletteMode::Scene,
++                        PaletteArg::Global => PaletteMode::Global,
++                    },
++                    scene_threshold,
++                    dither,
++                    denoise,
++                    codec: match codec {
++                        CodecArg::Lossless => encoder::Codec::Lossless,
++                        CodecArg::Cinema => encoder::Codec::Codebook,
++                    },
++                    cb_lambda: coarseness,
++                    stab_block,
++                    focus,
++                    match_search,
++                    lam: lam / 1000.0,
++                    tile_t: stabilise,
++                    tile_max: stabilise_max,
++                    pix_t: pixel_stabilise,
++                    audio: !no_audio,
++                    audio_rate,
++                    audio_channels: if stereo { 2 } else { 1 },
++                    audio_bits,
++                    sid,
++                    sid_song,
++                    sd_rate: sd_rate * 1e6,
++                    rate_control: !no_rate_control,
++                    preroll_s: preroll,
++                    checksums,
++                    display: match display {
++                        DisplayArg::Auto => Display::Auto,
++                        DisplayArg::Pal => Display::Pal,
++                        DisplayArg::Ntsc => Display::Ntsc,
++                        DisplayArg::Any => Display::Any,
++                    },
++                    title: title.unwrap_or_default(),
++                    ..Options::default()
++                };
++                let out = output.unwrap_or_else(|| default_output(&input));
++                let tty = std::io::stderr().is_terminal();
++                let rep = encoder::encode(&input, &out, &o, &mut |e| {
++                    if !feed.event(&e) {
++                        return false;
++                    }
++                    if quiet {
++                        return true;
+                     }
+-                    _ => {}
++                    match e {
++                        Event::Log(s) if tty => eprintln!("\r{s:<70}"),
++                        Event::Log(s) => eprintln!("{s}"),
++                        Event::Progress { phase, done, total } if tty => {
++                            eprint!("\r  {}: {done}/{total}      ", phase.label());
++                            let _ = std::io::stderr().flush();
++                        }
++                        _ => {}
++                    }
++                    true
++                })?;
++                if let Some(p) = report {
++                    std::fs::write(p, serde_json::to_string_pretty(&rep)?)?;
+                 }
+-                true
+-            })?;
+-            if let Some(p) = report {
+-                std::fs::write(p, serde_json::to_string_pretty(&rep)?)?;
+-            }
+-            if player || d81 {
+-                let name = out.file_name().unwrap().to_string_lossy().to_uppercase();
+-                let prg = build_player(&name, Build::Plain, rep.codec == encoder::Codec::Codebook)?;
+-                let prg_path = out.with_extension("PRG");
+-                std::fs::write(&prg_path, &prg)?;
+-                eprintln!("player for {name}: {}", prg_path.display());
+-                if d81 {
+-                    let d81_path = out.with_extension("D81");
+-                    let stem = out.file_stem().unwrap().to_string_lossy().to_uppercase();
+-                    std::fs::write(&d81_path, jgl::d81::make_d81(&[(stem.clone(), prg)], &stem)?)?;
+-                    eprintln!("disk image: {}", d81_path.display());
++                if player || d81 {
++                    let name = out.file_name().unwrap().to_string_lossy().to_uppercase();
++                    let prg = build_player(&name, Build::Plain, rep.codec == encoder::Codec::Codebook)?;
++                    let prg_path = out.with_extension("PRG");
++                    std::fs::write(&prg_path, &prg)?;
++                    eprintln!("player for {name}: {}", prg_path.display());
++                    if d81 {
++                        let d81_path = out.with_extension("D81");
++                        let stem = out.file_stem().unwrap().to_string_lossy().to_uppercase();
++                        std::fs::write(&d81_path, jgl::d81::make_d81(&[(stem.clone(), prg)], &stem)?)?;
++                        eprintln!("disk image: {}", d81_path.display());
++                    }
+                 }
+-            }
++                Ok(())
++            })();
++            feed.finish(&result);
++            result?;
+         }
+         Cmd::Quality {
+             source,

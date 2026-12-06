@@ -810,11 +810,16 @@ Sub MM_Convert
     If TVDRUN Then
         If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".TVD"
     End If
+    If MM_Type = MM_MEGA65 Then
+        If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".JGL"
+    End If
     If GetFileExt(MM_CONV_NAME$) = "" Then MM_CONV_NAME$ = MM_CONV_NAME$ + ".SPV"
     If InStr(MM_CONV_NAME$, "/") > 0 Or InStr(MM_CONV_NAME$, "\") > 0 Then
         MessageBox "The movie name can not contain a folder.", "OUTPUT NAME", MsgBox_OkOnly + MsgBox_Exclamation
         Exit Sub
     End If
+    ' MEGA65: Tiwaz's juggle65 makes the whole movie (MM_MEGA65.BM)
+    If MM_Type = MM_MEGA65 Then MM_M65Convert: Exit Sub
     ' VGA (MS-DOS) videos need an 8.3 file name unless the user says otherwise
     ' K2: the player template and video.pgz match long names of up to 52 characters
     If K2RUN And Not K2_NameOK(MM_CONV_NAME$, (MM_Chk(K2PlayerCB) <> 0)) Then

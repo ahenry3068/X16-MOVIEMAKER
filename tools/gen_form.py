@@ -25,6 +25,7 @@ add('RadioButton','TypeRB5',10,54,330,22,'TypeFR','MS-DOS video  (VGA, VESA or T
 add('RadioButton','TypeRB6',10,54,330,22,'TypeFR','Commodore Amiga video  (planar, 1 to 4 bit)','S')
 add('RadioButton','TypeRB7',10,54,330,22,'TypeFR','WildBits K2 video  (F256K2 / Jr2)','S')
 add('RadioButton','TypeRB4',10,54,330,22,'TypeFR','Desktop video  (no X16 limits)','S')
+add('RadioButton','TypeRB8',10,54,330,22,'TypeFR','MEGA65 video  (Juggle65 .JGL, 320 x 200)','S')
 add('Label','PlatNoteLB',10,82,330,22,'TypeFR','','S',{'VA':1})
 add('Label','PlatNote2LB',10,104,330,22,'TypeFR','','S',{'VA':1})
 # ---- Output
@@ -57,6 +58,14 @@ add('DropdownList','TvdSizeDD',72,144,268,24,'ResFR','','S')
 add('Label','TvdInfoLB',10,174,330,52,'ResFR','','S',{'WRAP':1})
 add('DropdownList','AmiStdDD',10,88,330,24,'ResFR','','S')
 add('Label','AmiHLB',10,118,330,22,'ResFR','','S',{'VA':1})
+# MEGA65 (Juggle65): the Resolution box holds the picture choices
+add('Label','M65PreLB',10,24,70,22,'ResFR','Preset','S',{'VA':1})
+add('DropdownList','M65PreDD',82,22,258,24,'ResFR','','S')
+add('Label','M65DispLB',10,56,70,22,'ResFR','Display','S',{'VA':1})
+add('DropdownList','M65DispDD',82,54,258,24,'ResFR','','S')
+add('Label','M65ScaleLB',10,88,70,22,'ResFR','Picture','S',{'VA':1})
+add('DropdownList','M65ScaleDD',82,86,258,24,'ResFR','','S')
+add('Label','M65InfoLB',10,120,330,130,'ResFR','','S',{'WRAP':1})
 add('CheckBox','PromoteCB',10,118,330,22,'ResFR','256 color video','S')
 add('CheckBox','Pal24CB',10,144,330,22,'ResFR','24 bit palette','S')
 add('Label','CmpLB',10,96,330,20,'ResFR','Compression method','S',{'VA':1})
@@ -112,6 +121,12 @@ add('CheckBox','ExtPalCB',10,214,330,22,'ColFR','One static palette for the whol
 add('DropdownList','ExtMethodDD',28,242,312,24,'ColFR','','S')
 add('CheckBox','SaveMapCB',28,272,312,22,'ColFR','Save the color map with the movie','S')
 add('CheckBox','FfColorCB',28,298,312,22,'ColFR','FFmpeg color smoothing pass (slow)','S')
+# MEGA65 (Juggle65): the Color box holds the codec
+add('Label','M65CodecLB',10,24,70,22,'ColFR','Codec','S',{'VA':1})
+add('DropdownList','M65CodecDD',82,22,258,24,'ColFR','','S')
+add('Label','M65CoarseLB',10,58,240,22,'ColFR','Cinema coarseness  (40 - 300)','S',{'VA':1})
+add('TextBox','M65CoarseTB',262,56,78,24,'ColFR','','S')
+add('Label','M65CodecNoteLB',10,90,330,150,'ColFR','','S',{'WRAP':1})
 # ---- Timing && audio
 add('Frame','AudFR',730,6,360,262,'','Timing && audio','S')
 add('CheckBox','CustomFpsCB',10,22,150,22,'AudFR','Frame rate','S')
@@ -133,6 +148,14 @@ add('DropdownList','AudioSizeDD',10,166,340,24,'AudFR','','S')
 add('Label','CropLB',10,198,60,22,'AudFR','Crop','S',{'VA':1})
 add('DropdownList','CropDD',72,196,278,24,'AudFR','','S')
 add('Label','RateInfoLB',10,224,340,34,'AudFR','','S',{'WRAP':1})
+# MEGA65 (Juggle65) sound
+add('CheckBox','M65AudCB',10,22,340,22,'AudFR','Sound','S')
+add('Label','M65RateLB',10,52,130,22,'AudFR','Sample rate (Hz)','S',{'VA':1})
+add('DropdownList','M65RateDD',142,50,208,24,'AudFR','','S')
+add('Label','M65BitsLB',10,84,130,22,'AudFR','Sample format','S',{'VA':1})
+add('DropdownList','M65BitsDD',142,82,208,24,'AudFR','','S')
+add('CheckBox','M65StereoCB',10,114,340,22,'AudFR','Stereo','S')
+add('Label','M65AudNoteLB',10,142,340,110,'AudFR','','S',{'WRAP':1})
 # ---- Engine
 add('Frame','EngFR',730,274,360,348,'','Conversion engine','S')
 add('CheckBox','FastCB',10,19,340,22,'EngFR','Fast frame loading (8 bit only)','S')
@@ -150,6 +173,12 @@ add('Label','BadmaiXLB',10,240,330,20,'EngFR',"Extra BADMAI encoder parameters",
 add('TextBox','BadmaiXTB',10,262,340,24,'EngFR','','S')
 add('CheckBox','PreFilterCB',10,294,340,22,'EngFR','Run an external image pre-filter','S')
 add('TextBox','PreFilterTB',10,320,340,24,'EngFR','','S')
+# MEGA65 (Juggle65): the encoder and what is written with the movie
+add('Label','M65EngLB',10,22,340,22,'EngFR','Encoder: juggle65 by Tiwaz  (MIT licence)','S',{'VA':1})
+add('Label','M65ToolLB',10,46,340,44,'EngFR','','S',{'WRAP':1})
+add('CheckBox','M65PrgCB',10,96,340,22,'EngFR','Write the player (.PRG) with the movie','S')
+add('CheckBox','M65D81CB',10,120,340,22,'EngFR','Also write a disk image (.D81) with the player','S')
+add('Label','M65EngNoteLB',10,150,340,190,'EngFR','','S',{'WRAP':1})
 # ---- bottom bar
 # status at the left, CONVERT + Quit as a pair in the centre, About + License at the right
 add('Label','StatusLB',10,628,380,36,'','','B',{'WRAP':1})   # 2 lines: long 'Check:' messages wrap

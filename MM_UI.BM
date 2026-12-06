@@ -209,6 +209,7 @@ Function MM_TargetFolder$
         Case MM_VGA
             If M_SEL = 5 Then SP$ = "TANDY" Else SP$ = "VGA"
         Case MM_K2: SP$ = "K2"
+        Case MM_MEGA65: SP$ = "MEGA65"
         Case Else
             If M_OUTSPEC Then
                 SP$ = "DESK-VIDS"
@@ -665,6 +666,10 @@ Sub MM_UpdateUI
         MM_SetCap TargetLB, ""
     End If
 
+    ' =========================== MEGA65 (Juggle65) ===========================
+    ' its own controls replace the contents of the Resolution, Color, Timing and Engine boxes
+    MM_M65Page T
+
     ' =========================== STATUS / CONVERT BUTTON ===========================
     If Not MM_DEPS_OK Then
         MM_Status "Missing programs - see the message at start up."
@@ -705,6 +710,7 @@ End Function
 
 Function MM_Summary$
     Dim S$
+    If M_TYPE = MM_MEGA65 Then MM_Summary = MM_M65Summary$: Exit Function
     Select Case M_TYPE
         Case MM_SPRITE
             If M_SPI Then S$ = "X16 high bandwidth sprite video  " Else S$ = "X16 sprite video  "

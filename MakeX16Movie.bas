@@ -55,6 +55,7 @@ End Declare
 '$Include:'MM_CALC.BM'
 '$Include:'MM_UI.BM'
 '$Include:'MM_RUN.BM'
+'$Include:'MM_MEGA65.BM'
 '$Include:'MM_EVENTS.BM'
 '$Include:'DVD-RIP.BM'
 

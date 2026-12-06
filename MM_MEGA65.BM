@@ -1,0 +1,523 @@
+' MM_MEGA65.BM -- MEGA65 video: Juggle65 .JGL streams, made by Tiwaz's juggle65 encoder.
+'
+' Juggle65 (https://github.com/TiwazM/Juggle65) is by Tiwaz, MIT licence.  Movie Maker does not
+' encode MEGA65 video itself: it runs the juggle65 command line tool (found next to Movie Maker)
+' on the source video, shows its progress and preview, and lists what it wrote.
+'
+' juggle65 needs two front end options (the "front end feed" patch to rust/cli/src/main.rs):
+'   --progress-file FILE   key=value lines (phase, done, total, frame, progress, result, message),
+'                          rewritten as it goes and ending with progress=end.  FILE.stop cancels.
+'   --preview-file FILE    the newest preview frame, 320 x 200 RGB (192000 bytes)
+
+' Movie Maker can not play .JGL in PLAYMOVIES-VID yet: no Test play for MEGA65 video until it can.
+Const M65_CANPLAY = 0
+
+' ---- the tool ----------------------------------------------------------------------------------
+
+' juggle65 next to Movie Maker (or in the juggle65 / Juggle65 folder of a release unpacked there)
+Sub MM_M65Find
+    Dim E$, P$
+    $If WINDOWS Then
+        E$ = ".exe"
+    $End If
+    M65_TOOL$ = ""
+    P$ = MY_INSTALL_DIR$ + "juggle65" + E$
+    If _FileExists(P$) Then M65_TOOL$ = P$: Exit Sub
+    P$ = MY_INSTALL_DIR$ + "juggle65" + Slash$ + "juggle65" + E$
+    If _FileExists(P$) Then M65_TOOL$ = P$: Exit Sub
+    P$ = MY_INSTALL_DIR$ + "Juggle65" + Slash$ + "juggle65" + E$
+    If _FileExists(P$) Then M65_TOOL$ = P$: Exit Sub
+End Sub
+
+Function MM_M65Q$ (S$)
+    MM_M65Q = Chr$(34) + S$ + Chr$(34)
+End Function
+
+' ---- the form ----------------------------------------------------------------------------------
+
+Sub MM_M65Setup
+    MM_FillDropdown M65PreDD, "Classic  (16.67 fps PAL / 15 NTSC)|Balanced  (25 fps PAL / 30 NTSC)|Fast SPI core  (50 / 60 fps, 1.5 MB/s)"
+    MM_FillDropdown M65DispDD, "PAL  (50 Hz)|NTSC  (60 Hz)"
+    MM_FillDropdown M65ScaleDD, "Fit  (letterbox)|Fill  (crop to fill 320 x 200)|Stretch"
+    MM_FillDropdown M65CodecDD, "Lossless  (exact frames)|Cinema  (lossy, far smaller)"
+    MM_FillDropdown M65RateDD, "11025|16000|22050|32000|44100"
+    MM_FillDropdown M65BitsDD, "16 bit|8 bit|5 bit ADPCM  (smaller)"
+    Control(M65PreDD).Value = 2: Control(M65DispDD).Value = 1: Control(M65ScaleDD).Value = 1
+    Control(M65CodecDD).Value = 1: Control(M65RateDD).Value = 3: Control(M65BitsDD).Value = 1
+    MM_SetText M65CoarseTB, "100"
+    MM_SetChk M65AudCB, _TRUE
+    MM_SetChk M65PrgCB, _TRUE
+    MM_M65Find
+End Sub
+
+Function MM_M65Pal%
+    MM_M65Pal = (MM_Sel(M65DispDD) = 1)
+End Function
+
+Function MM_M65Fps$
+    Dim pal As Integer
+    pal = MM_M65Pal
+    Select Case MM_Sel(M65PreDD)
+        Case 1: If pal Then MM_M65Fps = "16.67" Else MM_M65Fps = "15"
+        Case 3: If pal Then MM_M65Fps = "50" Else MM_M65Fps = "60"
+        Case Else: If pal Then MM_M65Fps = "25" Else MM_M65Fps = "30"
+    End Select
+End Function
+
+Function MM_M65Bits$
+    Select Case MM_Sel(M65BitsDD)
+        Case 2: MM_M65Bits = "8"
+        Case 3: MM_M65Bits = "5"
+        Case Else: MM_M65Bits = "16"
+    End Select
+End Function
+
+Function MM_M65Rate$
+    Dim R$(1 To 5)
+    R$(1) = "11025": R$(2) = "16000": R$(3) = "22050": R$(4) = "32000": R$(5) = "44100"
+    MM_M65Rate = R$(MM_Sel(M65RateDD))
+End Function
+
+' what MM_Calc reports as the problem with the settings ("" = none)
+Function MM_M65Check$
+    Dim c As Double, E$
+    MM_M65Check = ""
+    If USE_EXISTING_FRAMEFOLDER Then
+        MM_M65Check = "MEGA65 video is made from a video file (juggle65 reads it itself), not from a frames folder."
+        Exit Function
+    End If
+    If M65_TOOL$ = "" Then MM_M65Find
+    If M65_TOOL$ = "" Then
+        $If WINDOWS Then
+            E$ = ".exe"
+        $End If
+        MM_M65Check = "juggle65" + E$ + " was not found next to Movie Maker. Copy it there from the Juggle65 download."
+        Exit Function
+    End If
+    If MM_Sel(M65CodecDD) = 2 Then
+        c = MM_Num(M65CoarseTB)
+        If c < 10 Or c > 1000 Then MM_M65Check = "Cinema coarseness: a number from 10 to 1000 (40 to 300 is the useful range).": Exit Function
+    End If
+End Function
+
+Function MM_M65Desc$
+    Dim S$
+    S$ = MM_M65Fps$ + " fps "
+    If MM_M65Pal Then S$ = S$ + "PAL" Else S$ = S$ + "NTSC"
+    If MM_Sel(M65CodecDD) = 2 Then S$ = S$ + "   Cinema" Else S$ = S$ + "   Lossless"
+    If MM_Chk(M65AudCB) Then
+        S$ = S$ + "   " + MM_M65Rate$ + " Hz "
+        If MM_M65Bits$ = "5" Then S$ = S$ + "ADPCM" Else S$ = S$ + MM_M65Bits$ + " bit"
+        If MM_Chk(M65StereoCB) Then S$ = S$ + " stereo" Else S$ = S$ + " mono"
+    Else
+        S$ = S$ + "   no sound"
+    End If
+    MM_M65Desc = S$
+End Function
+
+Function MM_M65Summary$
+    MM_M65Summary = "MEGA65 video (Juggle65)  320 x 200  256 colours  " + MM_M65Desc$
+End Function
+
+' The MEGA65 page: called at the end of MM_UpdateUI for every type.  While MEGA65 is chosen, the
+' contents of the Resolution, Color, Timing & audio and Conversion engine boxes are hidden and the
+' M65 controls shown in their place; the controls it hid are shown again when another type is chosen.
+Sub MM_M65Page (T As Integer)
+    Dim I As Long, J As Long, isOn As Integer, nm$, p As Long, found As Integer
+    isOn = (T = MM_MEGA65)
+    If Not isOn Then
+        For I = 1 To MM_M65NHID
+            MM_Vis MM_M65HID(I), _TRUE
+        Next
+        MM_M65NHID = 0
+        For I = 1 To MM_M65NDIS
+            MM_En MM_M65DIS(I), _TRUE
+        Next
+        MM_M65NDIS = 0
+    End If
+    For I = 1 To UBound(Control)
+        If Control(I).ID > 0 Then
+            nm$ = UCase$(RTrim$(Control(I).Name))
+            p = Control(I).ParentID
+            If Left$(nm$, 3) = "M65" Then
+                MM_Vis I, isOn
+            ElseIf isOn And (p = ResFR Or p = ColFR Or p = AudFR Or p = EngFR) Then
+                If Control(I).Hidden = 0 Then
+                    Control(I).Hidden = -1: Control(I).Redraw = True
+                    found = _FALSE
+                    For J = 1 To MM_M65NHID
+                        If MM_M65HID(J) = I Then found = _TRUE: Exit For
+                    Next
+                    If Not found And MM_M65NHID < UBound(MM_M65HID) Then MM_M65NHID = MM_M65NHID + 1: MM_M65HID(MM_M65NHID) = I
+                End If
+            End If
+        End If
+    Next
+    If Not isOn Then Exit Sub
+
+    ' ---- the Output box: what does not apply to MEGA65 video
+    MM_En DeleteCB, _FALSE: MM_SetChk DeleteCB, _FALSE ' (nothing temporary is made)
+    MM_En SplitCB, _FALSE: MM_En PartSizeDD, _FALSE: MM_En PartSizeLB, _FALSE: MM_En PartsPrevCB, _FALSE
+    If Not M65_CANPLAY Then MM_En TestPlayCB, _FALSE
+    If Control(PauseCB).Disabled = 0 Then
+        MM_En PauseCB, _FALSE
+        If MM_M65NDIS < UBound(MM_M65DIS) Then MM_M65NDIS = MM_M65NDIS + 1: MM_M65DIS(MM_M65NDIS) = PauseCB
+    End If
+
+    ' ---- picture
+    Dim S$
+    S$ = "320 x 200, 256 colours, one palette per scene. Each frame is shown for a whole number of vblanks. "
+    Select Case MM_Sel(M65PreDD)
+        Case 1: S$ = S$ + "Classic: each frame gets the most of the SD card (about 47 KB a frame at 0.66 MB/s)."
+        Case 3: S$ = S$ + "Fast SPI core: 50 / 60 fps at 1.5 MB/s, for a MEGA65 core with fast SD card access."
+        Case Else: S$ = S$ + "Balanced: Juggle65's default, fine for computer graphics. When the card can not keep up, parts of the last frame are kept."
+    End Select
+    MM_SetCap M65InfoLB, S$
+
+    ' ---- codec
+    MM_Show2 M65CoarseLB, _TRUE, (MM_Sel(M65CodecDD) = 2): MM_Show2 M65CoarseTB, _TRUE, (MM_Sel(M65CodecDD) = 2)
+    If MM_Sel(M65CodecDD) = 2 Then
+        MM_SetCap M65CodecNoteLB, "Cinema: lossy codebook coding, often under half the size of Lossless, softer and slightly blocky. Larger coarseness = smaller and coarser. It needs the Cinema player, which is written for it."
+    Else
+        MM_SetCap M65CodecNoteLB, "Lossless: exact frames on the palette of each scene. The encoder decodes the stream again and stops if any frame differs."
+    End If
+
+    ' ---- sound
+    Dim au As Integer
+    au = MM_Chk(M65AudCB)
+    MM_Show2 M65RateLB, _TRUE, au: MM_Show2 M65RateDD, _TRUE, au
+    MM_Show2 M65BitsLB, _TRUE, au: MM_Show2 M65BitsDD, _TRUE, au
+    MM_Show2 M65StereoCB, _TRUE, au
+    MM_SetCap M65AudNoteLB, "The rate is moved to the nearest one the MEGA65 audio DMA plays exactly (22050 becomes 22018 Hz). 5 bit ADPCM sounds about as clean as 8 bit at 63% of its size."
+
+    ' ---- encoder
+    If M65_TOOL$ = "" Then MM_M65Find
+    If M65_TOOL$ <> "" Then
+        MM_SetCap M65ToolLB, "Found: " + M65_TOOL$
+    Else
+        MM_SetCap M65ToolLB, "Not found. Copy juggle65 from the Juggle65 download (github.com/TiwazM/Juggle65) next to Movie Maker."
+    End If
+    MM_SetCap M65EngNoteLB, "On the MEGA65: copy the .JGL (and the .D81) to the SD card, MOUNT the .D81, then DLOAD and RUN the player. Or use Tiwaz's JUGGLE65.D81 menu disk, which plays every .JGL in its folder."
+End Sub
+
+' ---- names -------------------------------------------------------------------------------------
+
+' the player opens plain ASCII names of up to 62 characters (with the extension), no folders
+Function MM_M65NameOK% (N$)
+    Dim I As Long, c As Integer
+    MM_M65NameOK = _FALSE
+    If Len(N$) = 0 Or Len(N$) > M65_NAMEMAX Then Exit Function
+    If UCase$(GetFileExt(N$)) <> ".JGL" Then Exit Function
+    For I = 1 To Len(N$)
+        c = Asc(N$, I)
+        If c < 32 Or c > 126 Or c = 34 Or c = 47 Or c = 92 Then Exit Function
+    Next
+    MM_M65NameOK = _TRUE
+End Function
+
+Function MM_M65Fix$ (N$)
+    Dim B$, R$, I As Long, c As Integer
+    B$ = GetFileName(N$)
+    For I = 1 To Len(B$)
+        c = Asc(B$, I)
+        If c < 32 Or c > 126 Or c = 34 Or c = 47 Or c = 92 Or c = 58 Then R$ = R$ + "_" Else R$ = R$ + Chr$(c)
+    Next
+    R$ = _Trim$(R$)
+    If R$ = "" Then R$ = "MOVIE"
+    If Len(R$) > M65_NAMEMAX - 4 Then R$ = _Trim$(Left$(R$, M65_NAMEMAX - 4))
+    MM_M65Fix = R$ + ".JGL"
+End Function
+
+' ---- the conversion ----------------------------------------------------------------------------
+
+Sub MM_M65MakeDirs (D$)
+    Dim I As Long, P$
+    For I = 1 To Len(D$)
+        If Mid$(D$, I, 1) = Slash$ And I > 1 Then
+            P$ = Left$(D$, I - 1)
+            If Right$(P$, 1) <> ":" Then
+                If Not _DirExists(P$) Then MkDir P$
+            End If
+        End If
+    Next
+    If Not _DirExists(D$) Then MkDir D$
+End Sub
+
+' the conversion screen: the preview frame at the MEGA65's 4:3 shape over a text panel
+Sub MM_M65Screen (rgb$, L1$, L2$, L3$, L4$)
+    Const SCRW = 700, SCRH = 584
+    Const PX = 70, PY = 18, PW = 560, PH = 420
+    Static fr As Long
+    Dim D As Long, m As _MEM, I As Long, p As Long, ci As Long, OC As _Unsigned Long
+    D = _Dest
+    If MM_M65IMG = 0 Then
+        MM_M65IMG = _NewImage(SCRW, SCRH, 32)
+        _Dest MM_M65IMG
+        Line (0, 0)-(SCRW - 1, 452), _RGB32(0, 0, 175), BF
+        Line (PX - 6, PY - 6)-(PX + PW + 5, PY + PH + 5), _RGB32(120, 120, 140), BF
+        Line (PX, PY)-(PX + PW - 1, PY + PH - 1), _RGB32(0, 0, 0), BF
+        MM_PREVIEW_IMG = MM_M65IMG
+        MM_PREVIEW_ON = _TRUE
+    End If
+    If Len(rgb$) = 192000 Then
+        If fr = 0 Then fr = _NewImage(320, 200, 32)
+        m = _MemImage(fr)
+        $Checking:Off
+        For I = 0 To 63999
+            p = I * 3 + 1
+            _MemPut m, m.OFFSET + I * 4, _RGB32(Asc(rgb$, p), Asc(rgb$, p + 1), Asc(rgb$, p + 2)) As _UNSIGNED LONG
+        Next
+        $Checking:On
+        _MemFree m
+        _PutImage (PX, PY)-(PX + PW - 1, PY + PH - 1), fr, MM_M65IMG
+    End If
+    _Dest MM_M65IMG
+    _Font 16, MM_M65IMG
+    Line (0, 453)-(SCRW - 1, SCRH - 1), _RGB32(0, 0, 0), BF
+    For ci = 0 To 2
+        If ci = 0 Then OC = _RGB32(180, 100, 100)
+        If ci = 1 Then OC = _RGB32(150, 70, 70)
+        If ci = 2 Then OC = _RGB32(85, 40, 40)
+        Line (ci, 454 + ci)-(SCRW - 1 - ci, SCRH - 1 - ci), OC, B
+    Next
+    _PrintMode _KeepBackground
+    Color _RGB32(255, 255, 0): _PrintString (14, 468), L1$
+    Color _RGB32(255, 255, 255): _PrintString (14, 494), L2$
+    Color _RGB32(128, 244, 55): _PrintString (14, 520), L3$
+    Color _RGB32(170, 170, 170): _PrintString (14, 546), L4$
+    _PrintMode _FillBackground
+    If D <> 0 Then _Dest D
+    MM_Blit
+End Sub
+
+' read FILE.  "" when it is not there (or juggle65 is just replacing it)
+Function MM_M65ReadFile$ (F$)
+    Dim fn As Integer, S$
+    MM_M65ReadFile = ""
+    If Not _FileExists(F$) Then Exit Function
+    fn = FreeFile
+    Open F$ For Binary As fn
+    If LOF(fn) > 0 Then
+        S$ = Space$(LOF(fn))
+        Get fn, 1, S$
+    End If
+    Close fn
+    MM_M65ReadFile = S$
+End Function
+
+' value of key= in juggle65's progress text
+Function MM_M65Key$ (T$, K$)
+    Dim p As Long, e As Long, L$
+    L$ = Chr$(10) + T$
+    p = InStr(L$, Chr$(10) + K$ + "=")
+    If p = 0 Then MM_M65Key = "": Exit Function
+    p = p + Len(K$) + 2
+    e = InStr(p, L$, Chr$(10))
+    If e = 0 Then e = Len(L$) + 1
+    MM_M65Key = _Trim$(Replace$(Mid$(L$, p, e - p), Chr$(13), "", True, 0))
+End Function
+
+Sub MM_M65KillTool
+    $If WINDOWS Then
+        Shell _Hide "taskkill /F /IM juggle65.exe >nul 2>&1"
+    $Else
+        Shell _Hide "pkill -x juggle65 >/dev/null 2>&1"
+    $End If
+End Sub
+
+Sub MM_M65Convert
+    Dim N$, Sg$, Out$, Stem$, Pf$, Pv$, Stp$, Lg$, Rc$, CMD$, Title$, T$, Ex$, S$
+    Dim prog$, phase$, done$, total$, frame$, result$, msg$, rgb$, el$
+    Dim t0 As Double, tLast As Double, tStop As Double, pct As Long, I As Long
+    Dim stopAsked As Integer, wantPrev As Integer, d81$
+
+    ' ---- the name: plain ASCII, up to 62 characters, .JGL
+    N$ = MM_CONV_NAME$
+    If Not MM_M65NameOK(N$) Then
+        Sg$ = MM_M65Fix$(N$)
+        If Not GotYES("MEGA65 FILE NAME", "The Juggle65 player opens plain ASCII names of up to " + _Trim$(Str$(M65_NAMEMAX)) + " characters" + CRLF + "ending in .JGL (no / or \), for example  " + Sg$ + CRLF + CRLF + "Use  " + Sg$ + "  ?", _TRUE) Then Exit Sub
+        N$ = Sg$: MM_CONV_NAME$ = N$: MM_SetText OutTB, N$
+    End If
+    Stem$ = GetFileName(N$)
+    TARGET_FOLDER$ = MM_TargetFolder$
+    Out$ = TARGET_FOLDER$ + N$
+    Ex$ = ""
+    If _FileExists(Out$) Then Ex$ = Ex$ + N$ + CRLF
+    If (MM_Chk(M65PrgCB) Or MM_Chk(M65D81CB)) And _FileExists(TARGET_FOLDER$ + Stem$ + ".PRG") Then Ex$ = Ex$ + Stem$ + ".PRG" + CRLF
+    If MM_Chk(M65D81CB) And _FileExists(TARGET_FOLDER$ + Stem$ + ".D81") Then Ex$ = Ex$ + Stem$ + ".D81" + CRLF
+    If Ex$ <> "" Then
+        If Not GotYES("MOVIE FILE EXISTS", Ex$ + CRLF + "Already in the target folder !" + CRLF + "Overwrite ?   (No = choose another name)", _FALSE) Then Exit Sub
+    End If
+    MM_M65MakeDirs TARGET_FOLDER$
+
+    ' ---- the files juggle65 talks to us through
+    Pf$ = TARGET_FOLDER$ + "juggle65-progress.dat"
+    Pv$ = TARGET_FOLDER$ + "juggle65-preview.rgb"
+    Stp$ = Pf$ + ".stop"
+    Lg$ = TARGET_FOLDER$ + "juggle65-log.txt"
+    Rc$ = TARGET_FOLDER$ + "juggle65-exit.dat"
+    For I = 1 To 5
+        Select Case I
+            Case 1: S$ = Pf$
+            Case 2: S$ = Pv$
+            Case 3: S$ = Stp$
+            Case 4: S$ = Lg$
+            Case 5: S$ = Rc$
+        End Select
+        If _FileExists(S$) Then SAFE_KILL S$
+    Next
+    wantPrev = MM_Chk(PreviewCB)
+
+    Title$ = Replace$(Stem$, Chr$(34), "", True, 0)
+    CMD$ = MM_M65Q(M65_TOOL$) + " encode " + MM_M65Q(TName$) + " -o " + MM_M65Q(Out$)
+    CMD$ = CMD$ + " --fps " + MM_M65Fps$
+    If MM_M65Pal Then CMD$ = CMD$ + " --display pal" Else CMD$ = CMD$ + " --display ntsc"
+    If MM_Sel(M65PreDD) = 3 Then CMD$ = CMD$ + " --sd-rate 1.5"
+    Select Case MM_Sel(M65ScaleDD)
+        Case 2: CMD$ = CMD$ + " --scale fill"
+        Case 3: CMD$ = CMD$ + " --scale stretch"
+        Case Else: CMD$ = CMD$ + " --scale fit"
+    End Select
+    If MM_Sel(M65CodecDD) = 2 Then CMD$ = CMD$ + " --codec cinema --coarseness " + _Trim$(Str$(MM_Num(M65CoarseTB)))
+    If MM_Chk(M65AudCB) Then
+        CMD$ = CMD$ + " --audio-rate " + MM_M65Rate$ + " --audio-bits " + MM_M65Bits$
+        If MM_Chk(M65StereoCB) Then CMD$ = CMD$ + " --stereo"
+    Else
+        CMD$ = CMD$ + " --no-audio"
+    End If
+    If MM_Chk(M65PrgCB) Then CMD$ = CMD$ + " --player"
+    If MM_Chk(M65D81CB) Then CMD$ = CMD$ + " --d81"
+    CMD$ = CMD$ + " --title " + MM_M65Q(Title$) + " --progress-file " + MM_M65Q(Pf$)
+    If wantPrev Then CMD$ = CMD$ + " --preview-file " + MM_M65Q(Pv$)
+    CMD$ = CMD$ + " > " + MM_M65Q(Lg$) + " 2>&1"
+    ' a marker file once juggle65 has ended, however it ended
+    $If WINDOWS Then
+        CMD$ = Chr$(34) + CMD$ + " & echo done> " + MM_M65Q(Rc$) + Chr$(34)
+    $Else
+        CMD$ = "( " + CMD$ + " ; echo done > " + MM_M65Q(Rc$) + " )"
+    $End If
+
+    ' ---- go
+    MM_BUSY = _TRUE: MM_DONE = _FALSE: MM_CANCEL = _FALSE: MM_SNAPREQ = _FALSE: MM_ABORT_REQ = _FALSE: MM_ABORTED = _FALSE
+    MM_ShowPage 1
+    MM_En CancelBtn, _TRUE: MM_En SnapBtn, _FALSE: MM_En PlayBtn, _FALSE: MM_En OpenBtn, _FALSE
+    MM_Vis BackBtn, _FALSE
+    Control(ConvPB).Value = 0
+    MM_ConvTitle "MEGA65 video - " + N$
+    MM_ConvText "Starting juggle65..." + "\10;" + "\10;" + MM_M65Desc$
+    MM_STARTCLK$ = Time$
+    t0 = Timer
+    CURRENT_OUTSPV$ = Out$
+    MM_M65Screen "", "Juggle65 by Tiwaz  -  MEGA65 320 x 200, 256 colours", MM_M65Desc$, "Starting juggle65...", ""
+    IN_CRITICAL_SECTION = _TRUE
+    $If WINDOWS Then
+        Shell _DontWait _Hide CMD$
+    $Else
+        Shell _DontWait CMD$
+    $End If
+
+    phase$ = "Starting": prog$ = ""
+    Do
+        _Limit 20
+        MM_Pump
+        T$ = MM_M65ReadFile$(Pf$)
+        If T$ <> "" Then
+            If MM_M65Key$(T$, "phase") <> "" Then phase$ = MM_M65Key$(T$, "phase")
+            done$ = MM_M65Key$(T$, "done"): total$ = MM_M65Key$(T$, "total"): frame$ = MM_M65Key$(T$, "frame")
+            prog$ = MM_M65Key$(T$, "progress")
+            result$ = MM_M65Key$(T$, "result"): msg$ = MM_M65Key$(T$, "message")
+        End If
+        If Abs(Timer - tLast) > .25 Or prog$ = "end" Then
+            tLast = Timer
+            el$ = MM_TimeStr$(Timer - t0)
+            pct = 0
+            If Val(total$) > 0 Then pct = Int(Val(done$) * 100 / Val(total$))
+            If pct > 100 Then pct = 100
+            Control(ConvPB).Value = pct
+            Control(ConvPB).Redraw = True
+            S$ = phase$
+            If Val(total$) > 0 Then S$ = S$ + "  " + done$ + " / " + total$
+            MM_ConvText S$ + "\10;" + "\10;" + MM_M65Desc$ + "\10;" + "\10;" + "Time  " + el$
+            rgb$ = ""
+            If wantPrev Then rgb$ = MM_M65ReadFile$(Pv$)
+            If Val(frame$) > 0 Then S$ = S$ + "     frame " + frame$
+            MM_M65Screen rgb$, "Juggle65 by Tiwaz  -  MEGA65 320 x 200, 256 colours", MM_M65Desc$, S$, "Time " + el$ + "     " + N$
+        End If
+        If prog$ = "end" Then Exit Do
+        ' juggle65 ended without its last progress line: it did not start (or broke off)
+        If _FileExists(Rc$) Then
+            MM_Delay .5
+            T$ = MM_M65ReadFile$(Pf$)
+            If MM_M65Key$(T$, "progress") = "end" Then
+                result$ = MM_M65Key$(T$, "result"): msg$ = MM_M65Key$(T$, "message"): prog$ = "end"
+            Else
+                result$ = "error": msg$ = ""
+            End If
+            Exit Do
+        End If
+        ' Cancel: ask, then ask juggle65 to stop (it ends with result=cancelled); kill it if it does not
+        If MM_CANCEL Then
+            MM_CANCEL = _FALSE
+            If Not stopAsked Then
+                If GotYES("CANCEL CONVERSION", "Cancel this conversion ?" + CRLF + CRLF + "juggle65 will be stopped.", _FALSE) Then
+                    Open Stp$ For Output As #77: Print #77, "stop": Close #77
+                    stopAsked = _TRUE: tStop = Timer
+                    MM_ConvTitle "Stopping juggle65..."
+                End If
+            End If
+        End If
+        If stopAsked And Abs(Timer - tStop) > 15 Then
+            MM_M65KillTool
+            result$ = "cancelled"
+            Exit Do
+        End If
+    Loop
+    IN_CRITICAL_SECTION = _FALSE
+    MM_ENDCLK$ = Time$
+    If _FileExists(Pv$) Then SAFE_KILL Pv$
+    If _FileExists(Pf$) Then SAFE_KILL Pf$
+    If _FileExists(Stp$) Then SAFE_KILL Stp$
+    If _FileExists(Rc$) Then SAFE_KILL Rc$
+
+    If result$ = "cancelled" Or stopAsked Then
+        If _FileExists(Out$) Then SAFE_KILL Out$
+        MM_Finish _FALSE, "The conversion was cancelled."
+        Exit Sub
+    End If
+    If result$ <> "ok" Or Not _FileExists(Out$) Then
+        ' juggle65's own words: the message from the progress file, else the end of its log
+        Dim LogT$
+        LogT$ = MM_M65ReadFile$(Lg$)
+        If InStr(LogT$, "--progress-file") > 0 And InStr(LCase$(LogT$), "unexpected argument") > 0 Then
+            msg$ = "This juggle65 does not have the --progress-file option." + CRLF + "Movie Maker needs a juggle65 built with the front end feed (see README-MEGA65.md)."
+        ElseIf msg$ = "" Then
+            If Len(LogT$) > 600 Then LogT$ = "..." + Right$(LogT$, 600)
+            msg$ = "juggle65 stopped:" + CRLF + CRLF + _Trim$(LogT$)
+        Else
+            msg$ = "juggle65: " + msg$
+        End If
+        _SndPlay ERROR_BEEP
+        MessageBox MM_Msg$(msg$), "X16 Movie Maker", MsgBox_OkOnly + MsgBox_Critical
+        MM_Finish _FALSE, "Stopped:" + "\10;" + Replace$(Replace$(msg$, CRLF, "\10;", True, 0), Chr$(13), "", True, 0)
+        Exit Sub
+    End If
+
+    ' ---- done
+    _SndPlay VID_FINISHED_SND
+    S$ = "DONE !" + "\10;" + "\10;" + N$ + "\10;"
+    If MM_Chk(M65PrgCB) Or MM_Chk(M65D81CB) Then S$ = S$ + Stem$ + ".PRG  (the player)" + "\10;"
+    If MM_Chk(M65D81CB) Then
+        d81$ = UCase$(Left$(Stem$, 16))
+        S$ = S$ + Stem$ + ".D81  (MOUNT it, DLOAD " + Chr$(34) + d81$ + Chr$(34) + ", RUN)" + "\10;"
+    End If
+    S$ = S$ + "\10;" + "Started   " + MM_STARTCLK$ + "\10;" + "Finished  " + MM_ENDCLK$ + "\10;" + "\10;"
+    S$ = S$ + "Conversion time" + "\10;" + MM_TimeStr$(Timer - t0) + "\10;" + "\10;"
+    S$ = S$ + MM_M65Desc$ + "\10;" + "Encoded by Tiwaz's juggle65.  The log is in juggle65-log.txt."
+    MM_M65Screen "", "DONE !  " + N$, MM_M65Desc$, "Started " + MM_STARTCLK$ + "   Finished " + MM_ENDCLK$, "Conversion time " + MM_TimeStr$(Timer - t0)
+    MM_Finish _TRUE, S$
+    If Not M65_CANPLAY Then MM_En PlayBtn, _FALSE
+    If M65_CANPLAY And MM_Chk(TestPlayCB) And USE_VIDEO_PLAYER Then
+        If GotYES("TEST PLAY", "Do you want a Test Play of " + CRLF + CRLF + N$ + " ?", _TRUE) Then MM_PlayLast
+    End If
+    MM_DvdAskDelete
+End Sub
