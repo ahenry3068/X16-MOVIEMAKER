@@ -113,10 +113,6 @@ End Sub
 Sub MM_Relaunch
     Dim CMD$
     CMD$ = ""
-    If NO_LIMITS Then CMD$ = CMD$ + " -NOLIMITS"
-    If ENABLE_VGA Then CMD$ = CMD$ + " -VGA"
-    If ENABLE_AMIGA Then CMD$ = CMD$ + " -AMIGA"
-    If ENABLE_K2 Then CMD$ = CMD$ + " -K2"
     If Len(MM_RELAUNCH_FILE$) > 0 Then CMD$ = CMD$ + " " + Chr$(34) + MM_RELAUNCH_FILE$ + Chr$(34)
     ChDir MY_POP_DIR$
     $If WINDOWS Then
@@ -176,10 +172,7 @@ Sub MM_ApplyCommon
     FULL_24BIT_PALETTE = _FALSE: IS_DESKTOP_ONLY = _FALSE: OUT_OF_X16SPEC = _FALSE
     WIDE_DISPLAY = _FALSE: K_TYPE = _FALSE: WANT_A_TALLVIDEO = _FALSE
     Use_EMBEDDED_FramePalette = _TRUE: EXT_PALETTE_ON = _FALSE
-    NO_LIMITS = MM_Chk(NoLimitsCB)
-    ENABLE_VGA = MM_Chk(VgaCB)
-    ENABLE_AMIGA = MM_Chk(AmigaCB)
-    ENABLE_K2 = MM_Chk(K2CB)
+    MM_SetLimits MM_Type
 
     ' ---- audio
     Interleave_Audio = MM_Chk(InterleaveCB)

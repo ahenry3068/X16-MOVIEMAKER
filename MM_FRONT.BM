@@ -3,6 +3,11 @@
 ' Included AFTER InForm.bi, the form (.frm), MM_SHIM.BM and the engine.
 
 Dim Shared MM_TypeRB(1 To 7) As Long
+' ---- Output type: a platform drop-down (PlatDD) over that platform's own format radios
+Const PLAT_X16 = 1, PLAT_DOS = 2, PLAT_AMIGA = 3, PLAT_K2 = 4, PLAT_DESK = 5, PLAT_MAX = 5
+Dim Shared MM_PLATLIST(1 To PLAT_MAX) As Integer ' drop-down line -> platform
+Dim Shared MM_PLATN As Integer                   ' lines in the drop-down
+Dim Shared MM_X16LASTT As Integer, MM_X16LASTHB As Integer ' the X16 format to return to
 Dim Shared SPR_W(1 To 8) As Long, SPR_H(1 To 8) As Long
 Dim Shared BMP_W(1 To 5) As Long, BMP_H(1 To 5) As Long
 Dim Shared MM_DEPS_OK As Integer
@@ -107,6 +112,103 @@ Sub MM_SetType (T As Integer)
     Next
     Control(TypeRBHS).Value = 0
     Control(TypeRBHS).Redraw = True
+End Sub
+
+' ---- platforms
+
+Function MM_PlatOf% (T As Integer)
+    Select Case T
+        Case MM_VGA: MM_PlatOf = PLAT_DOS
+        Case MM_AMIGA: MM_PlatOf = PLAT_AMIGA
+        Case MM_K2: MM_PlatOf = PLAT_K2
+        Case MM_DESKTOP: MM_PlatOf = PLAT_DESK
+        Case Else: MM_PlatOf = PLAT_X16
+    End Select
+End Function
+
+Function MM_PlatName$ (P As Integer)
+    Select Case P
+        Case PLAT_X16: MM_PlatName = "Commander X16"
+        Case PLAT_DOS: MM_PlatName = "MS-DOS / Tandy 1000"
+        Case PLAT_AMIGA: MM_PlatName = "Commodore Amiga"
+        Case PLAT_K2: MM_PlatName = "WildBits K2 (F256K2 / Jr2)"
+        Case PLAT_DESK: MM_PlatName = "Desktop  (PLAYMOVIES-VID, no X16 limits)"
+    End Select
+End Function
+
+' The platforms: the X16 first (the Maker's own), the others shown when picked.
+' NO_LIMITS (the desktop-only extensions) belongs to the Desktop platform alone, every
+' platform's type is always available (the old Unlocks bar and -VGA/-AMIGA/-K2/-NOLIMITS/-ALL are gone).
+Sub MM_SetLimits (T As Integer)
+    $If DESK_EDITION = TRUE Then
+        NO_LIMITS = _TRUE: ENABLE_VGA = _FALSE: ENABLE_AMIGA = _FALSE: ENABLE_K2 = _FALSE
+    $Else
+        NO_LIMITS = (T = MM_DESKTOP)
+        ENABLE_VGA = _TRUE: ENABLE_AMIGA = _TRUE: ENABLE_K2 = _TRUE
+    $End If
+End Sub
+
+Sub MM_FillPlatforms
+    Dim I As Integer, L$
+    MM_PLATN = PLAT_MAX
+    For I = 1 To PLAT_MAX
+        MM_PLATLIST(I) = I
+        If I > 1 Then L$ = L$ + "|"
+        L$ = L$ + MM_PlatName$(I)
+    Next
+    MM_FillDropdown PlatDD, L$
+End Sub
+
+' The output type frame: the drop-down shows the current type's platform, and only that
+' platform's radios are visible.  Called from MM_UpdateUI.
+Sub MM_PlatformUI (T As Integer)
+    Dim P As Integer, x16 As Integer, N$, L$
+    P = MM_PlatOf(T)
+    ' the drop-down follows the type (set from a radio, the command line or a project)
+    MM_SetSel PlatDD, P
+
+    x16 = (P = PLAT_X16)
+    If x16 Then MM_X16LASTT = T: MM_X16LASTHB = MM_HB
+    MM_Vis TypeRB1, x16: MM_Vis TypeRBHS, x16: MM_Vis TypeRB2, x16: MM_Vis TypeRB3, x16
+    MM_Vis TypeRB5, (P = PLAT_DOS)
+    MM_Vis TypeRB6, (P = PLAT_AMIGA)
+    MM_Vis TypeRB7, (P = PLAT_K2)
+    MM_Vis TypeRB4, (P = PLAT_DESK)
+    ' one-format platforms: two lines on what it makes and where it plays
+    Select Case P
+        Case PLAT_DOS: N$ = "Mode under Resolution: VGA, Mode X, VGA 16,": L$ = "VESA (PLAYVSPV) or Tandy 1000 TVD (TPLAY)"
+        Case PLAT_AMIGA: N$ = "SPV type 199, played by the Amiga player": L$ = "(Kickstart 2.0+, written next to the video)"
+        Case PLAT_K2: N$ = "F256BMV3 .vid with MP3 sound, and the": L$ = "SprySloth K2 player (.pgz) for the SD card"
+        Case PLAT_DESK: N$ = "Full colour or beyond the X16 limits:": L$ = "plays in PLAYMOVIES-VID and the library only"
+        Case Else: N$ = "": L$ = ""
+    End Select
+    MM_Vis PlatNoteLB, (Not x16): MM_Vis PlatNote2LB, (Not x16)
+    MM_SetCap PlatNoteLB, N$
+    MM_SetCap PlatNote2LB, L$
+End Sub
+
+' the user picked a platform in the drop-down: its format becomes the output type
+Sub MM_PlatformPicked
+    Dim I As Integer, P As Integer
+    I = Control(PlatDD).Value
+    If I < 1 Or I > MM_PLATN Then Exit Sub
+    P = MM_PLATLIST(I)
+    If P = MM_PlatOf(MM_Type) Then Exit Sub
+    Select Case P
+        Case PLAT_X16
+            If MM_X16LASTT < 1 Then MM_X16LASTT = MM_BITMAP
+            MM_SetType MM_X16LASTT
+            If MM_X16LASTT = MM_SPRITE And MM_X16LASTHB Then
+                Control(TypeRB1).Value = 0: Control(TypeRB1).Redraw = True
+                Control(TypeRBHS).Value = -1: Control(TypeRBHS).Redraw = True
+            End If
+        Case PLAT_DOS: MM_SetType MM_VGA
+        Case PLAT_AMIGA: MM_SetType MM_AMIGA
+        Case PLAT_K2: MM_SetType MM_K2
+        Case PLAT_DESK
+            MM_SetType MM_DESKTOP
+            MM_DeskWarn
+    End Select
 End Sub
 
 ' numeric text box, -1 when empty / not a number
@@ -297,10 +399,10 @@ Sub MM_Startup
     $Else
         SetCaption SplitCB, "Split into parts if the movie is too big for FAT32"
     $End If
-    MM_SetChk NoLimitsCB, NO_LIMITS
-    MM_SetChk VgaCB, ENABLE_VGA
-    MM_SetChk AmigaCB, ENABLE_AMIGA
-    MM_SetChk K2CB, ENABLE_K2
+    $If DESK_EDITION = TRUE Then
+    $Else
+        MM_FillPlatforms
+    $End If
     MM_SetChk K2PlayerCB, _TRUE
     MM_SetChk K2PaceCB, _TRUE ' rate control (convert.py --read-ahead), with the 25 MHz SD core timings
     MM_SetChk DeleteCB, _TRUE

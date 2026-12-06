@@ -240,21 +240,12 @@ Sub MM_UpdateUI
     If MM_UI_BUSY Then Exit Sub
     MM_UI_BUSY = _TRUE
 
-    NO_LIMITS = MM_Chk(NoLimitsCB)
-    ENABLE_VGA = MM_Chk(VgaCB)
-    ENABLE_AMIGA = MM_Chk(AmigaCB)
-    ENABLE_K2 = MM_Chk(K2CB)
     T = MM_Type
-
-    ' --- the unlock boxes stay on while a type that needs them is selected
-    MM_En NoLimitsCB, (T <> MM_DESKTOP)
-    MM_En VgaCB, (T <> MM_VGA)
-    MM_En AmigaCB, (T <> MM_AMIGA)
-    MM_En K2CB, (T <> MM_K2)
-    MM_En TypeRB4, NO_LIMITS
-    MM_En TypeRB5, ENABLE_VGA
-    MM_En TypeRB6, ENABLE_AMIGA
-    MM_En TypeRB7, ENABLE_K2
+    MM_SetLimits T
+    $If DESK_EDITION = TRUE Then
+    $Else
+        MM_PlatformUI T
+    $End If
 
     ' --- output type changed: new lists and defaults
     If T <> MM_LASTTYPE Or MM_HB <> MM_LASTHB Then

@@ -49,8 +49,11 @@ run while it works, and when it finishes you can **Play** the result.
 | Commodore Amiga video | Amiga |
 | WildBits K2 video | F256K2 / Jr2: an `F256BMV3` `.vid` (320 x 176 or 320 x 88, 256 colours, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
 
-Desktop, VGA, Amiga and WildBits K2 are behind check boxes in the **Unlocks** frame, so a normal
-X16 conversion stays simple.
+The **Output type** frame starts with a platform drop down: Commander X16 (the default),
+MS-DOS, Commodore Amiga, WildBits K2 and Desktop. Only the formats of the picked platform are
+shown, so a normal X16 conversion stays simple. The Desktop-only extras (larger frames, more than
+15 fps, JPEG / WebP frames) apply only to the Desktop platform; X16 types always stay within the
+X16 limits.
 
 ### From DVD
 
@@ -91,7 +94,7 @@ explanation, and half made files are removed. Multi-angle titles use the first a
   and are played in order by the parts player.
 - **Compression (desktop videos):** MJPG (JPEG) or WebP frames, each with its own quality setting.
 - **Convenience:** test play when finished, snapshot of the preview, delete temporary files
-  when done, command line presets (`-NODEPS`, `-NOLIMITS`, `-VGA`, `-AMIGA`, `-K2`, `-ALL`, or a video file or folder).
+  when done, command line options (`-NODEPS`, or a video file or folder).
 - Controls that do not apply to the current choice are grayed out or hidden, and a status line
   shows what the current settings add up to, or what is wrong.
 

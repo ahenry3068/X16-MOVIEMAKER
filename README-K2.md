@@ -7,7 +7,7 @@ The K2 video player and the `convert.py` encoder this output follows are by **Sp
 
 ## Use
 
-1. Tick **WildBits K2 video** in the Unlocks bar (or start with `-K2`; `-ALL` includes it).
+1. Pick **WildBits K2** in the Output type platform drop down.
 2. Choose the output type **WildBits K2 video**.
 3. In the Resolution box:
    - **Size:** 320 x 176 (full detail), or 320 x 88 (the player doubles the rows; half the data).

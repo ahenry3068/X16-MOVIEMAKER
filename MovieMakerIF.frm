@@ -13,30 +13,6 @@ SUB __UI_LoadForm
     Control(__UI_NewID).Font = SetFont("segoeui.ttf?arial.ttf?Arial.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Regular.ttf?TTF/arial.ttf?InForm/resources/NotoMono-Regular.ttf?cour.ttf?Courier.ttc", 12)
     Control(__UI_NewID).CenteredWindow = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "UnlockFR", 850, 36, 10, 12, 0)
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Unlocks"
-
-    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "NoLimitsCB", 286, 22, 12, 10, __UI_GetID("UnlockFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "NO_LIMITS  (desktop-only extensions)"
-    Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "VgaCB", 176, 22, 304, 10, __UI_GetID("UnlockFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "VGA / MS-DOS video"
-    Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "AmigaCB", 196, 22, 486, 10, __UI_GetID("UnlockFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Commodore Amiga video"
-    Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "K2CB", 156, 22, 688, 10, __UI_GetID("UnlockFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "WildBits K2 video"
-    Control(__UI_NewID).CanHaveFocus = True
-
     __UI_NewID = __UI_NewControl(__UI_Type_Button, "AboutBtn", 85, 28, 870, 15, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "About"
@@ -86,51 +62,65 @@ SUB __UI_LoadForm
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "TypeFR", 350, 214, 10, 210, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "TypeFR", 350, 164, 10, 210, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Output type"
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB1", 330, 22, 10, 14, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "PlatDD", 330, 24, 10, 20, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB1", 330, 22, 10, 52, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 Sprite video (standard)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRBHS", 330, 22, 10, 39, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRBHS", 330, 22, 10, 77, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 High bandwidth sprite (sector aligned)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB2", 330, 22, 10, 63, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB2", 330, 22, 10, 102, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 Bitmap video (standard)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB3", 330, 22, 10, 88, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB3", 330, 22, 10, 127, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "X16 High bandwidth bitmap (sector aligned)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB5", 330, 22, 10, 112, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB5", 330, 22, 10, 52, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "VGA / MS-DOS video  (for MS-Dos platform)"
+    SetCaption __UI_NewID, "MS-DOS video  (VGA, VESA or Tandy 1000)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB6", 330, 22, 10, 137, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB6", 330, 22, 10, 52, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Commodore Amiga video  (for Amiga platform)"
+    SetCaption __UI_NewID, "Commodore Amiga video  (planar, 1 to 4 bit)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 330, 22, 10, 161, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB7", 330, 22, 10, 52, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "WildBits K2 video  (F256K2 / Jr2)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 22, 10, 186, __UI_GetID("TypeFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 22, 10, 52, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Desktop video  (NO_LIMITS)"
+    SetCaption __UI_NewID, "Desktop video  (no X16 limits)"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 242, 10, 432, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "PlatNoteLB", 330, 22, 10, 80, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "PlatNote2LB", 330, 22, 10, 102, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "OutFR", 350, 288, 10, 386, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Output"
 
@@ -913,11 +903,6 @@ END SUB
 
 SUB __UI_AssignIDs
     MovieMakerIF = __UI_GetID("MovieMakerIF")
-    UnlockFR = __UI_GetID("UnlockFR")
-    NoLimitsCB = __UI_GetID("NoLimitsCB")
-    VgaCB = __UI_GetID("VgaCB")
-    AmigaCB = __UI_GetID("AmigaCB")
-    K2CB = __UI_GetID("K2CB")
     AboutBtn = __UI_GetID("AboutBtn")
     LicenseBtn = __UI_GetID("LicenseBtn")
     SrcFR = __UI_GetID("SrcFR")
@@ -929,6 +914,7 @@ SUB __UI_AssignIDs
     ProjLB = __UI_GetID("ProjLB")
     ProjTB = __UI_GetID("ProjTB")
     TypeFR = __UI_GetID("TypeFR")
+    PlatDD = __UI_GetID("PlatDD")
     TypeRB1 = __UI_GetID("TypeRB1")
     TypeRBHS = __UI_GetID("TypeRBHS")
     TypeRB2 = __UI_GetID("TypeRB2")
@@ -937,6 +923,8 @@ SUB __UI_AssignIDs
     TypeRB6 = __UI_GetID("TypeRB6")
     TypeRB7 = __UI_GetID("TypeRB7")
     TypeRB4 = __UI_GetID("TypeRB4")
+    PlatNoteLB = __UI_GetID("PlatNoteLB")
+    PlatNote2LB = __UI_GetID("PlatNote2LB")
     OutFR = __UI_GetID("OutFR")
     OutLB = __UI_GetID("OutLB")
     OutTB = __UI_GetID("OutTB")

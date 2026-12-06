@@ -350,7 +350,7 @@ Sub MM_DeskWarn
     If MM_DESKWARNED Then Exit Sub
     F$ = ProjectHome$ + Slash$ + "DESKTOP_WARNING_SEEN.TXT"
     If _FileExists(F$) Then MM_DESKWARNED = _TRUE: Exit Sub
-    MessageBox "Desktop videos are meant for the Desktop player or the QB64PE SPV-Handles dev library only." + CRLF + CRLF + "- MJPG and WebP videos (type 99) can not be played on the X16." + CRLF + "- Palettized desktop videos use the X16 video types, but go beyond the X16 limits (size, speed), so they may not play on the X16 either." + CRLF + "- The MS-DOS player plays only types 88 and 86, and the Amiga player (planned) only type 199." + CRLF + CRLF + "Only the Desktop player plays every format." + CRLF + "(This message is shown only once.)", "DESKTOP VIDEO", MsgBox_OkOnly + MsgBox_Information
+    MessageBox "Desktop videos are meant for the Desktop player or the QB64PE SPV-Handles dev library only." + CRLF + CRLF + "- MJPG and WebP videos (type 99) can not be played on the X16." + CRLF + "- Palettized desktop videos use the X16 video types, but go beyond the X16 limits (size, speed), so they may not play on the X16 either." + CRLF + "- The MS-DOS players play only types 86, 87 and 88, and the Amiga player only type 199." + CRLF + CRLF + "Only the Desktop player plays every format." + CRLF + "(This message is shown only once.)", "DESKTOP VIDEO", MsgBox_OkOnly + MsgBox_Information
     MM_DESKWARNED = _TRUE
     fn = FreeFile
     Open F$ For Output As fn

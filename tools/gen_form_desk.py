@@ -139,7 +139,7 @@ put('DvdGoBtn', DRX, FH-150, 370, 44); put('DvdBackBtn', DRX, FH-100, 370, 40)
 CAPS = {'ThreadsLB':'Threads', 'ProjLB':'Project:', 'SplitCB':'Split into parts if too big for FAT32', 'YoloCB':'YOLO optimization (slow)'}
 # headings of the section frames: the original draws the top border 2 px lower (HDR_DY)
 HDR_DY = {'ColFR':4,'EngFR':4}
-FRAMES = [o[1] for o in ORIG if o[0]=='Frame' and o[1]!='UnlockFR']
+FRAMES = [o[1] for o in ORIG if o[0]=='Frame']
 
 # ---- assemble the full control list in the original order (parents first)
 FONT='segoeui.ttf?arial.ttf?Arial.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Regular.ttf?TTF/arial.ttf?InForm/resources/NotoMono-Regular.ttf?cour.ttf?Courier.ttc'

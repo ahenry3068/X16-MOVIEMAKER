@@ -17,11 +17,6 @@ Sub MM_ParseCommandLine
             C$ = UCase$(_Trim$(Command$(I)))
             Select Case C$
                 Case "-NODEPS", "NODEPS": SKIP_DEP_CHECKS = _TRUE
-                Case "-NOLIMITS", "NOLIMITS": NO_LIMITS = _TRUE
-                Case "-AMIGA", "AMIGA": ENABLE_AMIGA = _TRUE
-                Case "-VGA", "VGA": ENABLE_VGA = _TRUE
-                Case "-K2", "K2": ENABLE_K2 = _TRUE
-                Case "-ALL", "ALL": NO_LIMITS = _TRUE: ENABLE_AMIGA = _TRUE: ENABLE_VGA = _TRUE: ENABLE_K2 = _TRUE
             End Select
         End If
     Next
@@ -207,6 +202,7 @@ Sub __UI_ValueChanged (id As Long)
             End If
         End If
         If id = ResDD Then MM_LinkSize
+        If id = PlatDD Then MM_PlatformPicked
         If id = VgaDD Then
             ' remember the last 256 color mode, the 8 bit button returns to it
             If MM_Sel(VgaDD) < 4 Or MM_Sel(VgaDD) > 5 Then MM_VGALAST = MM_Sel(VgaDD)
