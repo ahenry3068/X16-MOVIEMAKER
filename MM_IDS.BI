@@ -193,7 +193,7 @@ DIM SHARED DvdGoBtn AS LONG
 DIM SHARED DvdBackBtn AS LONG
 
 ' Control groups used to switch between the setup page and the conversion page
-CONST MM_NSETUP = 166
+CONST MM_NSETUP = 167
 CONST MM_NCONV = 9
 CONST MM_NDVD = 15
 DIM SHARED MM_SetupIDs(1 TO MM_NSETUP) AS LONG
@@ -364,8 +364,9 @@ SUB MM_FillGroups
     MM_SetupIDs(162) = M65D81CB
     MM_SetupIDs(163) = M65EngNoteLB
     MM_SetupIDs(164) = ConvertBtn
-    MM_SetupIDs(165) = AboutBtn
-    MM_SetupIDs(166) = LicenseBtn
+    MM_SetupIDs(165) = QuitBtn
+    MM_SetupIDs(166) = AboutBtn
+    MM_SetupIDs(167) = LicenseBtn
     MM_ConvIDs(1) = PreviewPB
     MM_ConvIDs(2) = ConvTitleLB
     MM_ConvIDs(3) = ConvPB

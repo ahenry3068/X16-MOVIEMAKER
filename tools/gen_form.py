@@ -183,7 +183,7 @@ add('Label','M65EngNoteLB',10,150,340,190,'EngFR','','S',{'WRAP':1})
 # status at the left, CONVERT + Quit as a pair in the centre, About + License at the right
 add('Label','StatusLB',10,628,380,36,'','','B',{'WRAP':1})   # 2 lines: long 'Check:' messages wrap
 add('Button','ConvertBtn',400,628,200,36,'','CONVERT','S')
-add('Button','QuitBtn',610,628,90,36,'','Quit','B')
+add('Button','QuitBtn',610,628,90,36,'','Quit','S')   # setup page only (the conversion page has Back to setup)
 add('Button','AboutBtn',910,632,85,28,'','About','S')
 add('Button','LicenseBtn',1000,632,90,28,'','License','S')
 # ---- conversion page

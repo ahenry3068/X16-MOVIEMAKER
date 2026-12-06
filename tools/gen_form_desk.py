@@ -157,7 +157,7 @@ for (t, n, p, cap, g, ex) in ORIG:
         x, yy, w, h, c2, ex2 = L[n]
         if c2 is not None: cap = c2
         if n in CAPS: cap = CAPS[n]
-        grp = 'C' if n in CONVNAMES else ('D' if n in DVDNAMES else ('B' if n in ('StatusLB','QuitBtn') else 'S'))
+        grp = 'C' if n in CONVNAMES else ('D' if n in DVDNAMES else ('B' if n in ('StatusLB',) else 'S'))
         # frame header shift
         if n in FRAMES:
             d = HDR_DY.get(n, 2); yy += d; h -= d
