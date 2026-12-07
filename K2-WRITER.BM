@@ -79,11 +79,15 @@ Sub K2_MakeMp3 (OutF$, Frames As Long, Fps As Double)
     End If
 End Sub
 
-Sub K2_Begin (FName$, Mp3$, Frames As Long, Fps As Double, Kbps As Integer, Hgt As Long)
+' Frames: this file's frames.  G0: the movie frame it starts at (0 = the first), GTot: the whole movie's frames.
+' A split movie's parts slice one MP3 along the whole movie's timeline, so the parts join up.
+Sub K2_Begin (FName$, Mp3$, Frames As Long, Fps As Double, Kbps As Integer, Hgt As Long, G0 As Long, GTot As Long)
     Dim F As Long
     Dim Z(0 To 511) As _Unsigned _Byte
     K2_ERR$ = ""
     K2_N = 0: K2_FRAMES = Frames: K2_KBPS = Kbps: K2_AUDW = 0
+    K2_G0 = G0: K2_GTOT = GTot
+    If K2_GTOT < K2_G0 + Frames Then K2_GTOT = K2_G0 + Frames
     If Hgt = 132 Then K2_HGT = 132: K2_FPS = 15 Else K2_HGT = 176: K2_FPS = 12
     K2_TPF = 60 \ K2_FPS
     K2_PIX = K2_W * K2_HGT
@@ -101,8 +105,8 @@ Sub K2_Begin (FName$, Mp3$, Frames As Long, Fps As Double, Kbps As Integer, Hgt 
         Close F
     End If
     ' too much MP3 for the blocks ?  (cut it: a slice is 1534 bytes at most)
-    If Frames > 0 Then
-        If K2_ALEN \ Frames + 1 > K2_AUDMAX Then K2_ALEN = Frames * (K2_AUDMAX - 1)
+    If K2_GTOT > 0 Then
+        If K2_ALEN \ K2_GTOT + 1 > K2_AUDMAX Then K2_ALEN = K2_GTOT * (K2_AUDMAX - 1)
     End If
     If _FileExists(FName$) Then Kill FName$
     K2_LFN = MainLFN ' the converter's movie file number (its Cancel closes and removes it)
@@ -122,8 +126,8 @@ Sub K2_PutFrame
     B$ = String$(K2_SECT * 512, 0)
     ' the MP3 slice of this frame (none past the planned frame count)
     If K2_ALEN > 0 And K2_N < K2_FRAMES Then
-        A0 = (CDbl(K2_ALEN) * K2_N) \ K2_FRAMES
-        A1 = (CDbl(K2_ALEN) * (K2_N + 1)) \ K2_FRAMES
+        A0 = (CDbl(K2_ALEN) * (K2_G0 + K2_N)) \ K2_GTOT
+        A1 = (CDbl(K2_ALEN) * (K2_G0 + K2_N + 1)) \ K2_GTOT
         L = A1 - A0
         If L > K2_AUDMAX Then L = K2_AUDMAX
         If L > 0 Then

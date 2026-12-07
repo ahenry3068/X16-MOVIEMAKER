@@ -20,6 +20,7 @@ The K2 player and the `convert.py` encoder this output follows are by **SprySlot
 - ffmpeg fits the source to the K2 picture's shape, 1.818 : 1 (cropped to fill if within 3% of it, else black bars), and scales it to the stored size, 320 x 176 or 320 x 132, with area averaging. (On screen VICKY doubles the 320 x 176 picture, so it covers 640 x 352 monitor pixels.)
 - ImageMagick makes 255 colours per frame with no dither. Index 0 is transparent on the K2, so the colours go in entries 1–255.
 - ffmpeg makes a constant-bit-rate 48 kHz stereo MP3 that lasts exactly as long as the video. `K2-WRITER.BM` slices it by the frame timeline (frame *i* gets bytes `len*i/n` to `len*(i+1)/n`), as `convert.py` does.
+- A movie past FAT32's 4 GB (about 101 minutes hi-res, 106 lo-res) is split the same way as an SPV: the Split check box and part size, with parts named `NAME-PART-01.vid`, `NAME-PART-02.vid` and so on. Each part is a whole `.vid` with its own player `.pgz`, and the MP3 is sliced along the whole movie's timeline, so the parts follow on exactly. SprySloth's player has no part chaining: each part is its own file in its menu.
 - Every frame is a fixed block of sectors: 3 sectors of MP3, 2 of palette, then the pixels. There are no RLE, change or repeat frames any more.
 
 ## Files

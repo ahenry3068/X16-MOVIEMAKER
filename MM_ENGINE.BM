@@ -413,6 +413,11 @@ Sub GET_TOTALSIZE
         SPV_TOTAL_SIZE = SPV_TOTAL_SIZE + 32
     End If
 
+    MM_FAT32_CHECK
+End Sub
+
+' SPV_TOTAL_SIZE over the FAT32 limit ?  split it (ASK_DO_PARTS) or ask.  Shared by SPV and K2.
+Sub MM_FAT32_CHECK
     If SPV_TOTAL_SIZE < MAX_MOVIE_BYTES Then
         TARGET_PART_SIZE = SPV_TOTAL_SIZE
     Else

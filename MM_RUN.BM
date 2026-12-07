@@ -1102,8 +1102,14 @@ Sub MM_Convert
         VideoHeader.F_FPS = _Round(TRUE_FPS * 100)
     End If
 
-    If FOR_K2 Or FOR_TVD Then
-        DO_PART_VIDEO = _FALSE ' a K2 or Tandy movie is far below the FAT32 limit (about 0.4 GB for 10 minutes)
+    If FOR_TVD Then
+        DO_PART_VIDEO = _FALSE ' a Tandy movie is far below the FAT32 limit
+    ElseIf FOR_K2 Then
+        ' a K2 movie past FAT32's 4 GB (about 101 minutes hi-res, 106 lo-res) is split like an SPV
+        DO_PART_VIDEO = _FALSE
+        SPV_TOTAL_SIZE = 512 + CDbl(FrameCount) * (5 + (320 * K2_HGT + 511) \ 512) * 512
+        MM_FAT32_CHECK
+        DO_PARTS_PREVIEW = _FALSE
     Else
         GET_TOTALSIZE
     End If
@@ -1232,6 +1238,7 @@ Sub MM_Convert
         If k2n2 >= 1 Then k2kb = MM_ARATE(k2n2)
         S$ = S$ + "Movie size:" + "\10;" + MM_Fmt$(TMP$, 512# + CDbl(FrameCount) * k2s * 512) + " bytes" + "\10;"
         S$ = S$ + _Trim$(Str$(k2s)) + " sectors a frame" + "\10;"
+        If DO_PART_VIDEO Then S$ = S$ + "in " + _Trim$(Str$(NUMBER_OF_PARTS)) + " parts" + "\10;"
         S$ = S$ + "\10;" + "Data rates (bytes/sec)" + "\10;"
         S$ = S$ + "Video " + MM_Fmt$("###,###", (k2s - 3) * 512& * k2f) + "\10;"
         S$ = S$ + "Audio " + MM_Fmt$("###,###", 1536& * k2f) + "  (MP3" + Str$(k2kb) + " kbps)" + "\10;"
@@ -1280,6 +1287,9 @@ Sub MM_Convert
         VideoHeader.PALTAG = Chr$(24)
     End If
 
+    Dim k2a$
+    k2a$ = SRC_AUDIOFILE$
+    If MAKE_SILENT_VIDEO Then k2a$ = ""
     If DO_PART_VIDEO Then
         ExAUDIO = _FALSE
         BPathName$ = GetFilePath(MovieName$) + GetFileName(MovieName$)
@@ -1305,15 +1315,23 @@ Sub MM_Convert
                 If LAST_FRAME <> FrameCount Then LAST_FRAME = FrameCount
             End If
             NEXT_FRAME = LAST_FRAME + 1
-            CURRENT_OUTSPV$ = BPathName$ + PartName$(CURRENT_PART) + ".SPV"
-            If _FileExists(CURRENT_OUTSPV$) Then Kill CURRENT_OUTSPV$
-            Open CURRENT_OUTSPV$ For Binary As MainLFN
             EXTRA_CONVERT_MSG$ = "      PART#: " + _Trim$(Str$(CURRENT_PART)) + " of " + _Trim$(Str$(NUMBER_OF_PARTS)) + " Parts..... "
             EXTRA_CONVERT_MSG_T$ = "     {GRAY 1} PART{LIGHT GREEN}#{GRN}: {YEL}" + _Trim$(Str$(CURRENT_PART)) + "{GRAY 1} of {YEL}" + _Trim$(Str$(NUMBER_OF_PARTS)) + " {GRAY 1}Parts{LIGHT RED}.....{WHT} "
             MM_ConvTitle "Converting - part " + _Trim$(Str$(CURRENT_PART)) + " of " + _Trim$(Str$(NUMBER_OF_PARTS))
-            Write_VIDEO_HEADER FCount, ExAUDIO
-            PROCESS_THE_FRAMES CURRENT_FRAME, LAST_FRAME
-            Close MainLFN
+            If FOR_K2 Then
+                ' each part is a whole F256BMV1 .vid; its MP3 slices follow the whole movie's timeline
+                CURRENT_OUTSPV$ = BPathName$ + PartName$(CURRENT_PART) + ".vid"
+                K2_Begin CURRENT_OUTSPV$, k2a$, FCount, Val(MovieFPS$), K2_KBPS, K2_HGT, CURRENT_FRAME - 1, FrameCount
+                PROCESS_THE_FRAMES CURRENT_FRAME, LAST_FRAME
+                K2_End
+            Else
+                CURRENT_OUTSPV$ = BPathName$ + PartName$(CURRENT_PART) + ".SPV"
+                If _FileExists(CURRENT_OUTSPV$) Then Kill CURRENT_OUTSPV$
+                Open CURRENT_OUTSPV$ For Binary As MainLFN
+                Write_VIDEO_HEADER FCount, ExAUDIO
+                PROCESS_THE_FRAMES CURRENT_FRAME, LAST_FRAME
+                Close MainLFN
+            End If
             If DO_PARTS_PREVIEW And (CURRENT_PART < NUMBER_OF_PARTS) Then
                 If InStr(CURRENT_OUTSPV$, Chr$(32)) > 0 Then CURRENT_OUTSPV$ = Chr$(34) + CURRENT_OUTSPV$ + Chr$(34)
                 CMD$ = ASK_PLAYER_NAME$ + " " + CURRENT_OUTSPV$
@@ -1327,14 +1345,11 @@ Sub MM_Convert
                 $End If
             End If
         Next
-        POST_PROCESS_PARTVIDEO
+        If Not FOR_K2 Then POST_PROCESS_PARTVIDEO
     Else
         CURRENT_OUTSPV$ = MovieName$
         If FOR_K2 Then
-            Dim k2a$
-            k2a$ = SRC_AUDIOFILE$
-            If MAKE_SILENT_VIDEO Then k2a$ = ""
-            K2_Begin MovieName$, k2a$, FrameCount, Val(MovieFPS$), K2_KBPS, K2_HGT
+            K2_Begin MovieName$, k2a$, FrameCount, Val(MovieFPS$), K2_KBPS, K2_HGT, 0, FrameCount
             PROCESS_THE_FRAMES 1, FrameCount
             K2_End
         ElseIf FOR_TVD Then
@@ -1369,7 +1384,16 @@ Sub MM_Convert
     If FOR_K2 Then
         Dim k2p$
         If K2_PLAYER Then
-            k2p$ = K2_WritePlayer$(TARGET_FOLDER$ + GetFileName(MovieName$) + ".pgz", GetFileName(MovieName$) + GetFileExt(MovieName$))
+            If DO_PART_VIDEO Then
+                ' one player for each part (the player plays one file)
+                Dim k2i As Integer
+                For k2i = 1 To NUMBER_OF_PARTS
+                    k2p$ = K2_WritePlayer$(TARGET_FOLDER$ + GetFileName(MovieName$) + PartName$(k2i) + ".pgz", GetFileName(MovieName$) + PartName$(k2i) + ".vid")
+                    If k2p$ <> "" Then Exit For
+                Next
+            Else
+                k2p$ = K2_WritePlayer$(TARGET_FOLDER$ + GetFileName(MovieName$) + ".pgz", GetFileName(MovieName$) + GetFileExt(MovieName$))
+            End If
             If k2p$ <> "" Then INFO_DIALOG "K2 PLAYER", "The movie is made, but no player .pgz was written:" + CRLF + k2p$, "warning"
         End If
         If K2_ERR$ <> "" Then INFO_DIALOG "K2 MOVIE", K2_ERR$, "error"
@@ -1433,7 +1457,12 @@ Sub MM_Convert
         If K2_HGT = 132 Then S$ = S$ + "\10;" + "\10;" + "K2 lo-res: 320 x 132 at 15 fps" Else S$ = S$ + "\10;" + "\10;" + "K2 hi-res: 320 x 176 at 12 fps"
         S$ = S$ + "\10;" + _Trim$(Str$(K2_SECT)) + " sectors a frame, MP3 " + _Trim$(Str$(K2_KBPS)) + " kbps"
         S$ = S$ + "\10;" + "Copy the .vid to the root of the SD card (25 MHz SD core)."
-        If K2_PLAYER Then S$ = S$ + "\10;" + "Player: " + GetFileName(MovieName$) + ".pgz  (copy both to the SD card root)"
+        If DO_PART_VIDEO Then
+            S$ = S$ + "\10;" + "In " + _Trim$(Str$(NUMBER_OF_PARTS)) + " parts: " + GetFileName(MovieName$) + PartName$(1) + ".vid ... " + PartName$(NUMBER_OF_PARTS) + ".vid"
+            If K2_PLAYER Then S$ = S$ + "\10;" + "A player .pgz for each part (copy them with the parts to the SD card root)"
+        ElseIf K2_PLAYER Then
+            S$ = S$ + "\10;" + "Player: " + GetFileName(MovieName$) + ".pgz  (copy both to the SD card root)"
+        End If
     End If
     If FOR_TVD Then
         S$ = S$ + "\10;" + "\10;" + "Tandy TVD1: 160 x " + _Trim$(Str$(TVD_HGT)) + " band at line " + _Trim$(Str$(TVD_TOP)) + ", " + _Trim$(Str$(TVD_RATE)) + " Hz sound"

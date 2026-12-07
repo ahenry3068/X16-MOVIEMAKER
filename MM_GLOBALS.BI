@@ -749,7 +749,9 @@ Const K2_NAMEMAX = 52 ' the player keeps 52 characters of a long name
 Dim Shared FOR_K2 As Integer
 Dim Shared K2_LFN As Long
 Dim Shared K2_N As Long ' frames written
-Dim Shared K2_FRAMES As Long ' frames planned (the MP3 is sliced along them)
+Dim Shared K2_FRAMES As Long ' frames planned in this file
+Dim Shared K2_G0 As Long ' the movie frame this file starts at (a split movie's parts)
+Dim Shared K2_GTOT As Long ' the whole movie's frames (the MP3 is sliced along them)
 Dim Shared K2_FPS As Integer ' 12 (hi-res) or 15 (lo-res)
 Dim Shared K2_TPF As Integer ' 60 Hz ticks a frame (5 / 4)
 Dim Shared K2_HGT As Long ' 176 (hi-res) or 132 (lo-res)
