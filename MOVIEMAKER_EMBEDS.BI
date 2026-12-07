@@ -20,9 +20,10 @@ $Embed:'./3270con.ttf','vicfont'
 ' $Embed:'./SPI-TEMPLATE.PRG','spiplayer'
 $Embed:'./VIDPLAY-TEMPLATE.PRG','x16player'
 $Embed:'./PLAYPARTS.PRG','partplayer'
-' The WildBits K2 video player templates (SprySloth, MIT, see LICENSE-K2PLAYER.txt); K2_WritePlayer writes the movie name into the K2NAME64 slot
+' The WildBits K2 video player template: SprySloth's MMU-window player (github.com/cmassat/wildbits-mmu-video-player,
+' 25 MHz SD core), built from TRYK2/K2PLAYER-MMU ("sh build-k2.sh template"); K2_WritePlayer writes the movie name
+' into its K2NAME64 slot
 $Embed:'./K2PLAY-TEMPLATE.PGZ','k2player'
-$Embed:'./K2PLAY-TEMPLATE-12.PGZ','k2player12'
 
 Dim Shared ERROR_BEEP As Long
 Dim Shared BEEP1 As Long

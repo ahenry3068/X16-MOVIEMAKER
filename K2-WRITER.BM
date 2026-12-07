@@ -1,42 +1,23 @@
-' K2-WRITER.BM -- writes F256BMV3 .vid movies for the WildBits K2 / Jr2 video player,
-' and a copy of that player (.pgz) that opens the new movie.
-'
-' The format was worked out from the player's 65816 code (bbbfast15.pgz) and its sample movies:
-'   512 byte header: "F256BMV3", fps, width/2 ($A0), height ($B0 = 176), $20, frame count (4),
-'                    sectors in a raw frame ($73), MP3 kbps (2), sample rate (2), 0 (2),
-'                    MP3 bytes in total (4), 60 Hz ticks a frame, data sectors in total (4)
-'   every frame is a record of whole 512 byte sectors:
-'     sector 0, bytes 0-5: MP3 bytes in this record (word), type, sectors in the record, picture bytes (word)
-'     MP3 bytes start at byte 6 and run through sectors 0-2 (1530 at most)
-'     sectors 3-4: the 256 colour palette, 4 bytes an entry: Blue, Green, Red, 0
-'     sector 5 on: the picture
-'   types: 0 = raw 320 x 176 (56,320 bytes)   1 = RLE key frame   2 = RLE change from the previous frame
-'          3 = repeat the previous frame (no picture)
-'   The player has two bitmaps: it draws into the hidden one and then flips, so a type 2 frame
-'   changes the picture from TWO decoded frames ago (seen on a real K2, Dec 2026).
-'   RLE: $80 + n = the next byte n + 1 times,  0 - $7F = c + 1 bytes copied as they are,
-'        in a type 2 frame 0, lo, hi = skip that many pixels (they keep what the back buffer holds)
-'   The palette may only change on a key frame (type 0 / 1).  Type 2 needs two pictures decoded first.
-'
-' The palette of each frame comes from ImageMagick (one palette per frame).  While the picture stays the
-' same scene the frame is moved onto the palette already on screen, so the change-only frames work;
-' a scene change (or K2_MAXSCENE frames) starts a new key frame with the new palette.
-' Rules checked against SprySloth's convert.py and his f256-vid-converter notes (Dec 2026):
-'   index 0 transparent (255 colours, 1-255), fps 6/7.5/10/12/15/20 (whole ticks), CBR MP3 exactly as
-'   long as the video, header +11 = 32 (top row), runs under 10 written as literals, 320 x 88 = rows doubled.
+' K2-WRITER.BM -- writes F256BMV1 .vid movies for SprySloth's MMU-window WildBits K2 / Jr2 video player
+' (https://github.com/cmassat/wildbits-mmu-video-player, the 25 MHz SD core), and a copy of that player
+' (.pgz) that opens the new movie.  The format is his (tools/convert.py); two presets:
+'   Hi-res  320 x 176 at 12 fps (5 ticks a frame), 115 sectors a frame
+'   Lo-res  320 x 132 at 15 fps (4 ticks a frame),  88 sectors a frame (the player shows 3 rows as 4)
+' Sector 0 is the header (little endian):
+'   +0 "F256BMV1"  +8 fps  +9 width / 2 (160)  +10 rows (176 / 132)  +11 bitmap top row (32)
+'   +12 frames (4)  +16 sectors a frame  +17 MP3 kbps (2)  +19 sample rate (4, 48000)
+'   +23 audio bytes in the file (4)  +27 ticks a frame (60 / fps)
+' then one block a frame:
+'   sectors 0-2  a word (the slice length), then that many MP3 bytes (1534 at most)
+'   sectors 3-4  the palette: 256 x Blue, Green, Red, 0 (entry 0 unused: index 0 is transparent)
+'   sector 5 on  the pixels, 320 a row, rows back to back, zero padded to a whole sector
+' The MP3 is constant bit rate and cut along the same timeline as the pictures (slice i is bytes
+' total * i \ frames to total * (i + 1) \ frames), so sound and picture never drift.
 
-' does a bit rate's slice (plus its length) fit the 1530 byte audio space of a record ?  (convert.py fitting_kbps)
+' does a bit rate's slice (plus its length) fit the 1534 byte audio space of a block ?  (convert.py fitting_kbps)
 Function K2_KbpsFits% (kbps As Integer, fps As Double)
     If fps <= 0 Then fps = 12
     K2_KbpsFits = (kbps * 1000 / 8 / fps + 1 <= K2_AUDMAX)
-End Function
-
-' frame rates the player can do: a whole number of 60 Hz ticks, 3 to 10
-Function K2_FpsOK% (fps As Double)
-    Select Case fps
-        Case 6, 7.5, 10, 12, 15, 20: K2_FpsOK = _TRUE
-        Case Else: K2_FpsOK = _FALSE
-    End Select
 End Function
 
 ' a movie name the player opens: ends in .vid, plain ASCII, no spaces, not starting with a dot.
@@ -99,19 +80,14 @@ Sub K2_MakeMp3 (OutF$, Frames As Long, Fps As Double)
 End Sub
 
 Sub K2_Begin (FName$, Mp3$, Frames As Long, Fps As Double, Kbps As Integer, Hgt As Long)
-    Dim I As Long, F As Long
+    Dim F As Long
     Dim Z(0 To 511) As _Unsigned _Byte
     K2_ERR$ = ""
-    K2_N = 0: K2_FRAMES = Frames: K2_FPS = Fps: K2_KBPS = Kbps
-    K2_TPF = _Round(60 / Fps)
-    If Hgt = 88 Then K2_HGT = 88 Else K2_HGT = 176
-    K2_PIX = 320 * K2_HGT
-    K2_RAWS = 5 + K2_PIX \ 512 ' 115 or 60
-    K2_DECODED = 0: K2_SINCEKEY = 0: K2_HAVEKEY = _FALSE: K2_TOTSECT = 0
-    K2_GEN = 0: K2_REFGEN = -1: K2_BACKGEN = -1
-    K2_CURSOR = -K2_TPF: K2_FLIP = -K2_TPF ' the player's clock (convert.py: cursor = flip = -budget)
-    K2_PACEHOLDS = 0: K2_LATEPRED = 0: K2_ESTSUM = 0: K2_ESTMAX = 0
-    For I = 0 To 3: K2_STAT(I) = 0: Next
+    K2_N = 0: K2_FRAMES = Frames: K2_KBPS = Kbps: K2_AUDW = 0
+    If Hgt = 132 Then K2_HGT = 132: K2_FPS = 15 Else K2_HGT = 176: K2_FPS = 12
+    K2_TPF = 60 \ K2_FPS
+    K2_PIX = K2_W * K2_HGT
+    K2_SECT = 5 + (K2_PIX + 511) \ 512 ' 115 or 88
     K2_ALEN = 0
     ReDim K2_MP3(0 To 0) As _Unsigned _Byte
     If Mp3$ <> "" _AndAlso _FileExists(Mp3$) Then
@@ -124,7 +100,7 @@ Sub K2_Begin (FName$, Mp3$, Frames As Long, Fps As Double, Kbps As Integer, Hgt 
         End If
         Close F
     End If
-    ' too much MP3 for the records ?  (a longer audio track than the frames: cut it)
+    ' too much MP3 for the blocks ?  (cut it: a slice is 1534 bytes at most)
     If Frames > 0 Then
         If K2_ALEN \ Frames + 1 > K2_AUDMAX Then K2_ALEN = Frames * (K2_AUDMAX - 1)
     End If
@@ -135,398 +111,43 @@ Sub K2_Begin (FName$, Mp3$, Frames As Long, Fps As Double, Kbps As Integer, Hgt 
     Put K2_LFN, 1, Z() ' the header is written last
 End Sub
 
-' one packbits span of K2_IMG(A) .. K2_IMG(B - 1) onto Enc().  Dlt: a single literal byte is written as
-' a run of 1, because in a change frame the code 0 means "skip".
-Sub K2_Span (Enc() As _Unsigned _Byte, EL As Long, A As Long, B As Long, Dlt As Integer)
-    Dim I As Long, J As Long, R As Long, V As Long
-    Dim LS As Long, LN As Long, K As Long, P As Long
-    LS = A: LN = 0
-    I = A
-    Do While I < B
-        V = K2_IMG(I)
-        J = I + 1
-        Do While J < B
-            If K2_IMG(J) <> V Or J - I >= 128 Then Exit Do
-            J = J + 1
-        Loop
-        R = J - I
-        If R >= K2_MINRUN Or (R = B - A) Then ' (a span that is one run: always a run)
-            GoSub FlushLit
-            Enc(EL) = 128 + R - 1: Enc(EL + 1) = V: EL = EL + 2
-            I = J
-            LS = I
-        Else
-            If LN = 0 Then LS = I
-            LN = LN + R
-            I = J
-            If LN >= 128 Then GoSub FlushLit: LS = I
-        End If
-    Loop
-    GoSub FlushLit
-    Exit Sub
-
-    FlushLit:
-    Do While LN > 0
-        K = LN: If K > 128 Then K = 128
-        If K = 1 And Dlt Then
-            Enc(EL) = 128: Enc(EL + 1) = K2_IMG(LS): EL = EL + 2
-        Else
-            Enc(EL) = K - 1: EL = EL + 1
-            For P = 0 To K - 1
-                Enc(EL) = K2_IMG(LS + P): EL = EL + 1
-            Next
-        End If
-        LS = LS + K: LN = LN - K
-    Loop
-    LN = 0
-    Return
-End Sub
-
-' encode K2_IMG.  Dlt: write the pixels marked in K2_SAME as skips.  Stops early (returns K2_PIX)
-' as soon as the result can not be smaller than a raw frame.
-Function K2_Encode& (Enc() As _Unsigned _Byte, Dlt As Integer)
-    Dim EL As Long, I As Long, J As Long, K As Long, S As Long
-    EL = 0
-    If Not Dlt Then
-        K2_Span Enc(), EL, 0, K2_PIX, _FALSE
-        K2_Encode = EL
-        Exit Function
-    End If
-    I = 0
-    Do While I < K2_PIX
-        If K2_SAME(I) Then
-            J = I
-            Do While J < K2_PIX
-                If Not K2_SAME(J) Then Exit Do
-                J = J + 1
-            Loop
-            If J - I >= K2_MINSKIP Or J = K2_PIX Then
-                K = J - I
-                Do While K > 0
-                    S = K: If S > 65535 Then S = 65535
-                    Enc(EL) = 0: Enc(EL + 1) = S And 255: Enc(EL + 2) = _ShR(S, 8): EL = EL + 3
-                    K = K - S
-                Loop
-                I = J
-                _Continue
-            End If
-        End If
-        ' a picture span: up to the next run of K2_MINSKIP unchanged pixels
-        J = I
-        Do While J < K2_PIX
-            If K2_SAME(J) Then
-                K = J
-                Do While K < K2_PIX
-                    If Not K2_SAME(K) Or K - J >= K2_MINSKIP Then Exit Do
-                    K = K + 1
-                Loop
-                If K - J >= K2_MINSKIP Or K = K2_PIX Then Exit Do
-                J = K
-            Else
-                J = J + 1
-            End If
-        Loop
-        K2_Span Enc(), EL, I, J, _TRUE
-        I = J
-        If EL >= K2_PIX Then K2_Encode = K2_PIX: Exit Function
-    Loop
-    K2_Encode = EL
-End Function
-
-' the current frame (ImageData + ImagePalette from the converter) into the movie
+' one frame: ImageData (indices 0-254) and ImagePalette from the pipeline, as a block
 Sub K2_PutFrame
-    Dim I As Long, J As Long, D As Long, BestD As Long, Best As Long
-    Dim NR(0 To 255) As Long, NG(0 To 255) As Long, NB(0 To 255) As Long
-    Dim Map(0 To 255) As Long, MapD(0 To 255) As Long, Hist(0 To 255) As Long
-    Dim Er As Double
-    Dim IsKey As Integer, Typ As Integer, AllSame As Integer
-    Dim KL As Long, DL As Long, DataLen As Long, Sect As Long
-    Dim A0 As _Unsigned _Integer64, A1 As _Unsigned _Integer64, AB As Long
-    Dim C As _Unsigned Long
-    Dim A As Long, B As Long
-
+    Dim B$, I As Long, J As Long, A0 As _Integer64, A1 As _Integer64, L As Long, C As _Unsigned Long
     If K2_LFN = 0 Then Exit Sub
     If UBound(ImageData) + 1 <> K2_PIX Then
         If K2_ERR$ = "" Then K2_ERR$ = "Frame " + _Trim$(Str$(K2_N + 1)) + " is not 320 x " + _Trim$(Str$(K2_HGT)) + "."
         Exit Sub
     End If
-    ' bitmap index 0 is TRANSPARENT on the K2: ImageMagick makes 255 colours (0-254), they move up to 1-255
-    ' and entry 0 stays black and unused (as SprySloth's convert.py does)
+    B$ = String$(K2_SECT * 512, 0)
+    ' the MP3 slice of this frame (none past the planned frame count)
+    If K2_ALEN > 0 And K2_N < K2_FRAMES Then
+        A0 = (CDbl(K2_ALEN) * K2_N) \ K2_FRAMES
+        A1 = (CDbl(K2_ALEN) * (K2_N + 1)) \ K2_FRAMES
+        L = A1 - A0
+        If L > K2_AUDMAX Then L = K2_AUDMAX
+        If L > 0 Then
+            Mid$(B$, 1, 2) = MKI$(L)
+            For I = 0 To L - 1
+                Mid$(B$, 3 + I, 1) = Chr$(K2_MP3(A0 + I))
+            Next
+            K2_AUDW = K2_AUDW + L
+        End If
+    End If
+    ' the palette: ImageMagick's 255 colours (0-254) move up to 1-255; entry 0 stays unused (transparent)
     For I = 0 To 254
         C = ImagePalette(I)
-        NR(I + 1) = _Red32(C): NG(I + 1) = _Green32(C): NB(I + 1) = _Blue32(C)
+        Mid$(B$, 1536 + (I + 1) * 4 + 1, 3) = Chr$(_Blue32(C)) + Chr$(_Green32(C)) + Chr$(_Red32(C))
     Next
+    ' the pixels, 1-255
     For I = 0 To K2_PIX - 1
         J = ImageData(I)
         If J > 254 Then J = 254
-        K2_IMG(I) = J + 1
+        Mid$(B$, 2560 + I + 1, 1) = Chr$(J + 1)
     Next
-
-    IsKey = (Not K2_HAVEKEY) Or (K2_SINCEKEY >= K2_MAXSCENE - 1)
-    If K2_MODE = 2 Or K2_MODE = 3 Then IsKey = _TRUE ' forced: every frame a key frame with its own palette
-    If Not IsKey Then
-        ' nearest colour on screen for each colour of the new palette, and how far off the picture would be
-        For I = 1 To 255
-            BestD = &H7FFFFFFF: Best = 1
-            For J = 1 To 255
-                D = (NR(I) - K2_CR(J)) * (NR(I) - K2_CR(J)) + (NG(I) - K2_CG(J)) * (NG(I) - K2_CG(J)) + (NB(I) - K2_CB(J)) * (NB(I) - K2_CB(J))
-                If D < BestD Then BestD = D: Best = J: If D = 0 Then Exit For
-            Next
-            Map(I) = Best: MapD(I) = BestD
-        Next
-        For I = 0 To K2_PIX - 1
-            Hist(K2_IMG(I)) = Hist(K2_IMG(I)) + 1
-        Next
-        Er = 0
-        For I = 0 To 255
-            Er = Er + CDbl(MapD(I)) * Hist(I)
-        Next
-        Er = Sqr(Er / K2_PIX)
-        If Er > K2_SCENE_T Then
-            IsKey = _TRUE
-        Else
-            For I = 0 To K2_PIX - 1
-                K2_IMG(I) = Map(K2_IMG(I))
-            Next
-        End If
-    End If
-
-    ' palette state before this frame (a frame turned into a pacing repeat must not change it)
-    Dim OCR(0 To 255) As Long, OCG(0 To 255) As Long, OCB(0 To 255) As Long
-    Dim OGen As Long, OHave As Integer, OSince As Long, CanDelta As Integer
-    Dim RawT As Double, RleT As Double, DT As Double, SRaw As Double, SRle As Double, SD As Double
-    Dim SFull As Double, Due As Double, Ready As Double, ShowAt As Double, FullTyp As Integer, FullT As Double
-    For I = 0 To 255: OCR(I) = K2_CR(I): OCG(I) = K2_CG(I): OCB(I) = K2_CB(I): Next
-    OGen = K2_GEN: OHave = K2_HAVEKEY: OSince = K2_SINCEKEY
-    Due = CDbl(K2_N) * K2_TPF
-
-    If IsKey Then
-        For I = 0 To 255
-            K2_CR(I) = NR(I): K2_CG(I) = NG(I): K2_CB(I) = NB(I)
-        Next
-        K2_HAVEKEY = _TRUE: K2_SINCEKEY = 0
-        K2_GEN = K2_GEN + 1 ' a new palette
-    Else
-        K2_SINCEKEY = K2_SINCEKEY + 1
-        AllSame = _TRUE
-        For I = 0 To K2_PIX - 1
-            A = K2_IMG(I): B = K2_REF(I)
-            If A <> B Then
-                ' nothing moved by more than the tolerance: repeat the picture on screen
-                D = (K2_CR(A) - K2_CR(B)) * (K2_CR(A) - K2_CR(B)) + (K2_CG(A) - K2_CG(B)) * (K2_CG(A) - K2_CG(B)) + (K2_CB(A) - K2_CB(B)) * (K2_CB(A) - K2_CB(B))
-                If D > K2_TOLV * K2_TOLV Then AllSame = _FALSE: Exit For
-            End If
-        Next
-        If K2_MODE = 4 Then AllSame = _FALSE ' forced: no repeat frames
-    End If
-
-    If AllSame Then
-        Typ = 3: DataLen = 0
-    Else
-        ' ---- the full picture: RLE or raw, whichever the player is READY with sooner (rle128.py's
-        '      cost model), RLE also when a raw read alone would miss the due tick (convert.py bm3_scene)
-        KL = K2_Encode(K2_KEYENC(), _FALSE)
-        RawT = K2_RawTicks: RleT = K2_PackedTicks(K2_KEYENC(), KL, _FALSE)
-        SRaw = K2_Ready(0, K2_PIX, RawT): SRle = K2_Ready(1, KL, RleT)
-        If (SRle < SRaw Or SRaw > Due) And KL < K2_PIX Then FullTyp = 1 Else FullTyp = 0
-        If K2_MODE = 2 Then FullTyp = 0 ' forced raw
-        If K2_MODE = 3 Then
-            If KL < K2_PIX Then FullTyp = 1 Else FullTyp = 0 ' forced RLE (raw when RLE is no smaller)
-        End If
-        If FullTyp = 1 Then SFull = SRle: FullT = RleT Else SFull = SRaw: FullT = RawT
-        Typ = FullTyp: DT = FullT
-
-        ' ---- a change frame: drawn into the player's back buffer, which still holds the picture from two
-        '      decoded frames ago, and only if that picture has this palette (each buffer's first frame of
-        '      a scene is full)
-        CanDelta = (Not IsKey) And K2_DECODED >= 2 And K2_BACKGEN = K2_GEN And (K2_MODE = 1 Or K2_MODE = 4)
-        If CanDelta Then
-            ' closed loop, as convert.py: a pixel within the tolerance of what the back buffer shows is
-            ' skipped and takes the back buffer's value, so the picture we track is what the player shows
-            For I = 0 To K2_PIX - 1
-                A = K2_IMG(I): B = K2_BACK(I)
-                K2_FULL(I) = A
-                If A = B Then
-                    K2_SAME(I) = -1
-                Else
-                    D = (K2_CR(A) - K2_CR(B)) * (K2_CR(A) - K2_CR(B)) + (K2_CG(A) - K2_CG(B)) * (K2_CG(A) - K2_CG(B)) + (K2_CB(A) - K2_CB(B)) * (K2_CB(A) - K2_CB(B))
-                    If D <= K2_TOLV * K2_TOLV Then K2_SAME(I) = -1: K2_IMG(I) = B Else K2_SAME(I) = 0
-                End If
-            Next
-            DL = K2_Encode(K2_ENC(), _TRUE)
-            If DL < K2_PIX Then
-                DT = K2_PackedTicks(K2_ENC(), DL, _TRUE): SD = K2_Ready(2, DL, DT)
-                ' convert.py: full when it is no slower and fits; else the change frame if it fits;
-                ' else (nothing fits) whichever is ready first
-                If SFull <= SD And SFull <= Due Then
-                    Typ = FullTyp
-                ElseIf SD <= Due Then
-                    Typ = 2
-                ElseIf SD < SFull Then
-                    Typ = 2
-                Else
-                    Typ = FullTyp
-                End If
-            End If
-            If Typ <> 2 Then
-                For I = 0 To K2_PIX - 1: K2_IMG(I) = K2_FULL(I): Next
-                DT = FullT
-            End If
-        End If
-        If Typ = 1 Then
-            DataLen = KL
-            For I = 0 To KL - 1: K2_ENC(I) = K2_KEYENC(I): Next
-        ElseIf Typ = 2 Then
-            DataLen = DL
-        Else
-            DataLen = K2_PIX
-            For I = 0 To K2_PIX - 1: K2_ENC(I) = K2_IMG(I): Next
-        End If
-
-        ' ---- pacing (convert.py --read-ahead): when this picture would be shown more than K2_HOLD_LATE
-        '      ticks after its due tick, send a repeat frame instead -- its audio only -- and keep the
-        '      picture on screen, so the picture never falls behind the sound
-        Ready = K2_Ready(Typ, DataLen, DT)
-        ShowAt = Int(Ready) + 1: If ShowAt < Due Then ShowAt = Due
-        If K2_PACE And K2_DECODED >= 1 And ShowAt - Due > K2_HOLD_LATE And K2_MODE <> 2 And K2_MODE <> 3 Then
-            Typ = 3: DataLen = 0
-            K2_PACEHOLDS = K2_PACEHOLDS + 1
-            ' undo this frame's palette change: the screen keeps the old picture and palette
-            For I = 0 To 255: K2_CR(I) = OCR(I): K2_CG(I) = OCG(I): K2_CB(I) = OCB(I): Next
-            K2_GEN = OGen: K2_HAVEKEY = OHave: K2_SINCEKEY = OSince
-            K2_CURSOR = K2_Ready(3, 0, 0)
-        Else
-            If ShowAt > Due Then K2_LATEPRED = K2_LATEPRED + 1
-            K2_CURSOR = Ready: K2_FLIP = ShowAt
-            K2_ESTSUM = K2_ESTSUM + DT + K2_OtherTicks
-            If DT + K2_OtherTicks > K2_ESTMAX Then K2_ESTMAX = DT + K2_OtherTicks
-        End If
-    End If
-    If Typ = 3 And AllSame Then K2_CURSOR = K2_Ready(3, 0, 0)
-    If Typ <> 3 Then
-        ' the front buffer becomes the back buffer, the new picture is shown (a repeat frame does not flip)
-        For I = 0 To K2_PIX - 1: K2_BACK(I) = K2_REF(I): K2_REF(I) = K2_IMG(I): Next
-        K2_BACKGEN = K2_REFGEN: K2_REFGEN = K2_GEN
-        K2_DECODED = K2_DECODED + 1
-    End If
-
-    ' this record's share of the MP3
-    If K2_FRAMES > 0 Then
-        A0 = Int(CDbl(K2_N) * K2_ALEN / K2_FRAMES)
-        A1 = Int(CDbl(K2_N + 1) * K2_ALEN / K2_FRAMES)
-    Else
-        A0 = 0: A1 = 0
-    End If
-    If A1 > K2_ALEN Then A1 = K2_ALEN
-    AB = A1 - A0
-    If AB > K2_AUDMAX Then AB = K2_AUDMAX
-
-    If Typ = 0 Then Sect = K2_RAWS Else Sect = 5 + (DataLen + 511) \ 512
-    ReDim Rec(0 To Sect * 512 - 1) As _Unsigned _Byte
-    Rec(0) = AB And 255: Rec(1) = _ShR(AB, 8)
-    Rec(2) = Typ: Rec(3) = Sect
-    Rec(4) = DataLen And 255: Rec(5) = _ShR(DataLen, 8)
-    For I = 0 To AB - 1
-        Rec(6 + I) = K2_MP3(A0 + I)
-    Next
-    For I = 0 To 255
-        Rec(1536 + I * 4) = K2_CB(I)
-        Rec(1537 + I * 4) = K2_CG(I)
-        Rec(1538 + I * 4) = K2_CR(I)
-    Next
-    For I = 0 To DataLen - 1
-        Rec(2560 + I) = K2_ENC(I)
-    Next
-    Put K2_LFN, , Rec()
-    K2_TOTSECT = K2_TOTSECT + Sect
-    K2_STAT(Typ) = K2_STAT(Typ) + 1
+    Put K2_LFN, 512 + CDbl(K2_N) * K2_SECT * 512 + 1, B$
     K2_N = K2_N + 1
 End Sub
-
-' ---- the player's costs, from SprySloth's rle128.py (fitted on hardware 2026-11-21) and convert.py.
-'      Ticks of the 60 Hz clock (209,874 CPU cycles).  SD reading depends on the SD core: 25 MHz (5-cycle
-'      SPI bytes, the loops are CPU-bound) or 12.5 MHz (17-cycle bytes).
-Function K2_SectorTicks# ()
-    If K2_HGT = 88 Then
-        If K2_SD25 Then K2_SectorTicks = .064 Else K2_SectorTicks = .078 ' 25 MHz: measured 2026-11-30 (tig88_12.vid)
-    Else
-        If K2_SD25 Then K2_SectorTicks = .045 Else K2_SectorTicks = .075 ' 25 MHz: measured (tig176_75.vid)
-    End If
-    ' (sd-25mhz-core branch rle128.py: 25 MHz core with SD_WAIT = 0, 18.4 cycles a byte at 320 x 176)
-End Function
-
-' audio + palette sectors and the interrupt, per frame (convert.py BM2_OTHER_TICKS / its --sd-core 25 value)
-Function K2_CoreName$ ()
-    If K2_SD25 Then K2_CoreName = "25 MHz SD core" Else K2_CoreName = "12.5 MHz SD core"
-End Function
-
-Function K2_OtherTicks# ()
-    If K2_SD25 Then K2_OtherTicks = .46 Else K2_OtherTicks = .61
-End Function
-
-Function K2_RawTicks# ()
-    K2_RawTicks = (K2_PIX \ 512) * K2_SectorTicks
-End Function
-
-' read + decode one packed picture: rle128.packed_ticks (decode_to), or decode_ticks_row2 at 320 x 88
-Function K2_PackedTicks# (Enc() As _Unsigned _Byte, L As Long, Skips As Integer)
-    Dim I As Long, N As Long, C As Long, Cyc As Double, Col As Long, K As Integer, Ch As Long
-    I = 0: Cyc = 0: Col = 0
-    Do While I < L
-        C = Enc(I)
-        If Skips And C = 0 Then
-            N = Enc(I + 1) + 256& * Enc(I + 2): K = 0: I = I + 3
-        ElseIf C And 128 Then
-            N = (C And 127) + 1: K = 2: I = I + 2
-        Else
-            N = C + 1: K = 1: I = I + 1 + N
-        End If
-        If K2_HGT = 88 Then
-            Cyc = Cyc + 45
-            Select Case K
-                Case 0: Cyc = Cyc + 40
-                Case 1: Cyc = Cyc + 40
-                Case 2: Cyc = Cyc + 66
-            End Select
-            Do While N > 0
-                If Col = 320 Then Col = 0: Cyc = Cyc + 65
-                Ch = 320 - Col: If Ch > N Then Ch = N
-                Cyc = Cyc + 100
-                Select Case K
-                    Case 1: Cyc = Cyc + 165 + Ch * 15.4
-                    Case 2: If Ch >= 16 Then Cyc = Cyc + 110 + Ch * 10.6 Else Cyc = Cyc + 25 + Ch * 24
-                    Case 0: Cyc = Cyc + 15
-                End Select
-                Col = Col + Ch: N = N - Ch
-            Loop
-        Else
-            Select Case K
-                Case 0: Cyc = Cyc + 160
-                Case 1: Cyc = Cyc + 110 + N * 7.8
-                Case 2: If N >= 16 Then Cyc = Cyc + 212 + N * 5.8 Else Cyc = Cyc + 212 + N * 11.5
-            End Select
-        End If
-    Loop
-    K2_PackedTicks = ((L + 511) \ 512) * K2_SectorTicks + Cyc / 209874
-End Function
-
-' convert.py bm3_ready (read-ahead): when the player is done with a frame.  Audio, palette and packed
-' pixels are read as soon as the previous decode returns; raw pixels and decoding wait for the flip.
-Function K2_Ready# (Typ As Integer, Size As Long, Est As Double)
-    Dim Rd As Double, T As Double
-    Select Case Typ
-        Case 0
-            T = K2_CURSOR + K2_OtherTicks: If K2_FLIP > T Then T = K2_FLIP
-            K2_Ready = T + Est
-        Case 3
-            T = K2_CURSOR + K2_OtherTicks: If K2_FLIP > T Then T = K2_FLIP
-            K2_Ready = T
-        Case Else
-            Rd = ((Size + 511) \ 512) * K2_SectorTicks
-            T = K2_CURSOR + K2_OtherTicks + Rd: If K2_FLIP > T Then T = K2_FLIP
-            K2_Ready = T + (Est - Rd)
-    End Select
-End Function
 
 Sub K2_PutLong (H() As _Unsigned _Byte, P As Long, V As _Unsigned Long)
     H(P) = V And 255: H(P + 1) = _ShR(V, 8) And 255: H(P + 2) = _ShR(V, 16) And 255: H(P + 3) = _ShR(V, 24) And 255
@@ -536,30 +157,26 @@ Sub K2_End
     Dim H(0 To 511) As _Unsigned _Byte
     Dim I As Integer, S$
     If K2_LFN = 0 Then Exit Sub
-    S$ = "F256BMV3"
+    S$ = "F256BMV1"
     For I = 1 To 8: H(I - 1) = Asc(S$, I): Next
-    H(8) = Int(K2_FPS + .5): H(9) = K2_W \ 2: H(10) = K2_HGT: H(11) = 32 ' fps rounded (7.5 -> 8), top row
+    H(8) = K2_FPS: H(9) = K2_W \ 2: H(10) = K2_HGT: H(11) = 32
     K2_PutLong H(), 12, K2_N
-    H(16) = K2_RAWS ' the biggest record (raw)
+    H(16) = K2_SECT
     H(17) = K2_KBPS And 255: H(18) = _ShR(K2_KBPS, 8)
-    H(19) = 48000 And 255: H(20) = _ShR(48000, 8)
-    ' only the audio actually written counts (the player works out its audio rate from this)
-    If K2_FRAMES > 0 And K2_N < K2_FRAMES Then K2_ALEN = Int(CDbl(K2_N) * K2_ALEN / K2_FRAMES)
-    K2_PutLong H(), 23, K2_ALEN
+    K2_PutLong H(), 19, 48000
+    K2_PutLong H(), 23, K2_AUDW ' the MP3 bytes actually written
     H(27) = K2_TPF
-    K2_PutLong H(), 28, K2_TOTSECT
     Put K2_LFN, 1, H()
     Close K2_LFN
     K2_LFN = 0
 End Sub
 
-' the player, with the movie's name put in place of "bbbfast15.vid".  "" when it worked, else why not.
+' the player, with the movie's name in its name slot.  "" when it worked, else why not.
 Function K2_WritePlayer$ (OutPGZ$, MovieFile$)
-    ' The template is the WildBits K2 player (K2PLAYER folder, "sh build-k2.sh template") built to play
-    ' "movie.vid".  Its name slot follows the tag "K2NAME64": a length word, then 64 name bytes and a zero.
-    ' One template a SD core: a 25 MHz build stops at init stage 9 on the 12.5 MHz core.
+    ' The template is SprySloth's MMU-window player (TRYK2/K2PLAYER-MMU, "sh build-k2.sh template") built
+    ' to play "movie.vid".  Its name slot follows the tag "K2NAME64": a length word, then 64 name bytes and a zero.
     Dim P$, N$, I As Long, L As Long
-    If K2_SD25 Then P$ = _Embedded$("k2player") Else P$ = _Embedded$("k2player12")
+    P$ = _Embedded$("k2player")
     N$ = MovieFile$
     If Not K2_NameOK(N$, _TRUE) Then K2_WritePlayer = "The movie name must be 5 to " + _Trim$(Str$(K2_NAMEMAX)) + " characters.": Exit Function
     I = InStr(P$, "K2NAME64")

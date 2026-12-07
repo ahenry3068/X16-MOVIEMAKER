@@ -150,7 +150,7 @@ Sub Showit
 
         Locate 35, 2
         If FOR_K2 Then
-            Tprint " {WHT}Format{GRN}: {LIGHT GREEN}F256BMV3   {YEL}"
+            Tprint " {WHT}Format{GRN}: {LIGHT GREEN}F256BMV1   {YEL}"
             Tprint "{YEL} 8{GRAY 1} Bits Per Pixel{RED}.{WHT}"
         ElseIf FOR_TVD Then
             Tprint " {WHT}Format{GRN}: {LIGHT GREEN}TVD1   {YEL}"

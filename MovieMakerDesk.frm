@@ -385,7 +385,7 @@ SUB __UI_LoadForm
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2SizeLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Size"
+    SetCaption __UI_NewID, "Preset"
     Control(__UI_NewID).VAlign = __UI_Middle
     Control(__UI_NewID).Hidden = True
 
@@ -394,51 +394,6 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2FpsLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Frame rate"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "K2FpsDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).HasBorder = True
-    Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2TolLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Tolerance"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "K2TolDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).HasBorder = True
-    Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2SdLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "SD core"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "K2SdDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).HasBorder = True
-    Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "K2PaceCB", 10, 10, 0, 0, __UI_GetID("ResFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Keep pace with the player (repeat frames)"
-    Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "K2PlayerCB", 10, 10, 0, 0, __UI_GetID("ResFR"))
@@ -545,75 +500,6 @@ SUB __UI_LoadForm
     Control(__UI_NewID).Align = __UI_Center
     Control(__UI_NewID).VAlign = __UI_Middle
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2TuneLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "K2 encoder tuning  (experiments)"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2SceneLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "New scene at colour error over"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2SceneTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).HasBorder = True
-    Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2MaxSceneLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "New palette at least every (frames)"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2MaxSceneTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).HasBorder = True
-    Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2MinRunLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Shortest repeat run (pixels)"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2MinRunTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).HasBorder = True
-    Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2MinSkipLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Shortest skip in change frames"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "K2MinSkipTB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).HasBorder = True
-    Control(__UI_NewID).BorderSize = 1
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Button, "K2TuneBtn", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Defaults"
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2TuneNoteLB", 10, 10, 0, 0, __UI_GetID("ColFR"))
-    __UI_RegisterResult = 0
-    Control(__UI_NewID).WordWrap = True
-    Control(__UI_NewID).Hidden = True
-
     __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "ExtPalCB", 10, 10, 0, 0, __UI_GetID("ColFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "One static palette for the whole video"
@@ -678,36 +564,6 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Frame rate"
     Control(__UI_NewID).CanHaveFocus = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2EncLB", 10, 10, 0, 0, __UI_GetID("AudFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "K2 frame types"
-    Control(__UI_NewID).VAlign = __UI_Middle
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB1", 10, 10, 0, 0, __UI_GetID("AudFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Automatic: raw, RLE, change and repeat frames"
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB2", 10, 10, 0, 0, __UI_GetID("AudFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Raw frames only"
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB3", 10, 10, 0, 0, __UI_GetID("AudFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "RLE key frames only  (new palette each frame)"
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).Hidden = True
-
-    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "K2EncRB4", 10, 10, 0, 0, __UI_GetID("AudFR"))
-    __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Key and change frames, no repeats"
-    Control(__UI_NewID).CanHaveFocus = True
-    Control(__UI_NewID).Hidden = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "FpsTB", 70, 28, 162, 23, __UI_GetID("AudFR"))
     __UI_RegisterResult = 0
@@ -1183,13 +1039,6 @@ SUB __UI_AssignIDs
     SprInfoLB = __UI_GetID("SprInfoLB")
     K2SizeLB = __UI_GetID("K2SizeLB")
     K2SizeDD = __UI_GetID("K2SizeDD")
-    K2FpsLB = __UI_GetID("K2FpsLB")
-    K2FpsDD = __UI_GetID("K2FpsDD")
-    K2TolLB = __UI_GetID("K2TolLB")
-    K2TolDD = __UI_GetID("K2TolDD")
-    K2SdLB = __UI_GetID("K2SdLB")
-    K2SdDD = __UI_GetID("K2SdDD")
-    K2PaceCB = __UI_GetID("K2PaceCB")
     K2PlayerCB = __UI_GetID("K2PlayerCB")
     K2InfoLB = __UI_GetID("K2InfoLB")
     TallCB = __UI_GetID("TallCB")
@@ -1209,17 +1058,6 @@ SUB __UI_AssignIDs
     C1FgBtn = __UI_GetID("C1FgBtn")
     C1BgBtn = __UI_GetID("C1BgBtn")
     C1PB = __UI_GetID("C1PB")
-    K2TuneLB = __UI_GetID("K2TuneLB")
-    K2SceneLB = __UI_GetID("K2SceneLB")
-    K2SceneTB = __UI_GetID("K2SceneTB")
-    K2MaxSceneLB = __UI_GetID("K2MaxSceneLB")
-    K2MaxSceneTB = __UI_GetID("K2MaxSceneTB")
-    K2MinRunLB = __UI_GetID("K2MinRunLB")
-    K2MinRunTB = __UI_GetID("K2MinRunTB")
-    K2MinSkipLB = __UI_GetID("K2MinSkipLB")
-    K2MinSkipTB = __UI_GetID("K2MinSkipTB")
-    K2TuneBtn = __UI_GetID("K2TuneBtn")
-    K2TuneNoteLB = __UI_GetID("K2TuneNoteLB")
     ExtPalCB = __UI_GetID("ExtPalCB")
     ExtMethodDD = __UI_GetID("ExtMethodDD")
     SaveMapCB = __UI_GetID("SaveMapCB")
@@ -1231,11 +1069,6 @@ SUB __UI_AssignIDs
     M65CodecNoteLB = __UI_GetID("M65CodecNoteLB")
     AudFR = __UI_GetID("AudFR")
     CustomFpsCB = __UI_GetID("CustomFpsCB")
-    K2EncLB = __UI_GetID("K2EncLB")
-    K2EncRB1 = __UI_GetID("K2EncRB1")
-    K2EncRB2 = __UI_GetID("K2EncRB2")
-    K2EncRB3 = __UI_GetID("K2EncRB3")
-    K2EncRB4 = __UI_GetID("K2EncRB4")
     FpsTB = __UI_GetID("FpsTB")
     FpsInfoLB = __UI_GetID("FpsInfoLB")
     InterleaveCB = __UI_GetID("InterleaveCB")

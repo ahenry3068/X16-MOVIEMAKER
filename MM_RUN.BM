@@ -438,7 +438,7 @@ Sub MM_ApplyVGA
 End Sub
 
 ' WildBits K2: the VGA engine path (8 bit frames, palette per frame)
-' with K2-WRITER.BM writing the F256BMV3 records
+' with K2-WRITER.BM writing the F256BMV1 frame blocks
 Sub MM_ApplyK2
     WIDE_DISPLAY = _FALSE
     K_TYPE = _FALSE
@@ -457,7 +457,7 @@ Sub MM_ApplyK2
     X_PALMODE = COLOR_MODE
     UsedCols$ = "256"
     ImageWidth = 320
-    ImageHeight = M_H ' 176, or 88 (the player doubles the rows)
+    ImageHeight = M_H ' 176 (hi-res) or 132 (lo-res: the player shows three rows as four)
     GO_BITMAP = _TRUE
     SetBitMapMode
     DoPadFrame = _FALSE
@@ -468,16 +468,8 @@ Sub MM_ApplyK2
     If Not USER_CHOSEN_DITHER Then DITH_STR = " -dither None "
     Interleave_Audio = _FALSE ' the MP3 goes into the K2 records, not PCM audio frames
     DO_USE_FASTENCODING = _FALSE ' always ImageMagick (255 colours)
-    K2_HGT = M_H
-    K2_TOLV = K2_TolChoice
+    K2_HGT = M_H ' 176 (hi-res) or 132 (lo-res)
     K2_PLAYER = (MM_Chk(K2PlayerCB) <> 0)
-    K2_MODE = MM_K2Mode
-    K2_SD25 = (MM_Sel(K2SdDD) <> 2)
-    K2_PACE = (MM_Chk(K2PaceCB) <> 0)
-    K2_SCENE_T = MM_Num(K2SceneTB)
-    K2_MAXSCENE = MM_Num(K2MaxSceneTB)
-    K2_MINRUN = MM_Num(K2MinRunTB)
-    K2_MINSKIP = MM_Num(K2MinSkipTB)
 End Sub
 
 ' Tandy 1000 TVD1 (the VGA / MS-DOS drop down's 5th choice): the VGA engine path with 4 bit frames
@@ -1221,7 +1213,7 @@ Sub MM_Convert
     Dim S$
     S$ = _Trim$(Str$(FrameCount)) + " frames" + "\10;"
     If FOR_K2 Then
-        S$ = S$ + "F256BMV3 (K2)   8 bit" + "\10;"
+        S$ = S$ + "F256BMV1 (K2)   8 bit" + "\10;"
     ElseIf FOR_TVD Then
         S$ = S$ + "TVD1 (Tandy 1000)   4 bit" + "\10;"
     Else
@@ -1418,15 +1410,10 @@ Sub MM_Convert
     S$ = S$ + MM_TimeStr$(ConversionTime) + "\10;" + "\10;"
     S$ = S$ + "Conversion rate" + "\10;" + MM_Fmt$(TMP$, FrameCount / ConversionTime) + " fps"
     If FOR_K2 Then
-        S$ = S$ + "\10;" + "\10;" + "K2 frames: " + _Trim$(Str$(K2_STAT(1))) + " key  " + _Trim$(Str$(K2_STAT(2))) + " change  " + _Trim$(Str$(K2_STAT(3))) + " repeat  " + _Trim$(Str$(K2_STAT(0))) + " raw"
-        ' the converter's estimate of the player (SprySloth's cost model, chosen SD core)
-        Dim k2shown As Long
-        k2shown = K2_N - K2_STAT(3)
-        If k2shown > 0 Then
-            S$ = S$ + "\10;" + "Player estimate (" + K2_CoreName$ + "): load " + MM_Fmt$("##.##", K2_ESTSUM / k2shown) + " avg, " + MM_Fmt$("##.##", K2_ESTMAX) + " max ticks of " + _Trim$(Str$(K2_TPF))
-            S$ = S$ + "\10;" + "Repeats added for pace: " + _Trim$(Str$(K2_PACEHOLDS)) + "   frames shown late (est.): " + _Trim$(Str$(K2_LATEPRED))
-        End If
-        S$ = S$ + "\10;" + "Player: " + GetFileName(MovieName$) + ".pgz  (copy both to the SD card root)"
+        If K2_HGT = 132 Then S$ = S$ + "\10;" + "\10;" + "K2 lo-res: 320 x 132 at 15 fps" Else S$ = S$ + "\10;" + "\10;" + "K2 hi-res: 320 x 176 at 12 fps"
+        S$ = S$ + "\10;" + _Trim$(Str$(K2_SECT)) + " sectors a frame, MP3 " + _Trim$(Str$(K2_KBPS)) + " kbps"
+        S$ = S$ + "\10;" + "Copy the .vid to the root of the SD card (25 MHz SD core)."
+        If K2_PLAYER Then S$ = S$ + "\10;" + "Player: " + GetFileName(MovieName$) + ".pgz  (copy both to the SD card root)"
     End If
     If FOR_TVD Then
         S$ = S$ + "\10;" + "\10;" + "Tandy TVD1: 160 x " + _Trim$(Str$(TVD_HGT)) + " band at line " + _Trim$(Str$(TVD_TOP)) + ", " + _Trim$(Str$(TVD_RATE)) + " Hz sound"

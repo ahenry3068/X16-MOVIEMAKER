@@ -114,7 +114,7 @@ Sub MM_RateInfo
             vid = Int(((M_W * M_H * M_BITS) / 8 + 511) / 512) * 512
             pal = 512
         Case MM_K2
-            vid = M_W * M_H: pal = 1024 ' K2: a raw frame (the most), most frames are much smaller (RLE)
+            vid = Int((M_W * M_H + 511) / 512) * 512: pal = 1024 ' K2: every block the same (the audio space is counted below)
         Case MM_VGA
             If M_SEL = 5 Then
                 ' Tandy TVD1: two halves padded to sectors, the audio block (below), no palette
@@ -137,6 +137,7 @@ Sub MM_RateInfo
             If N < 1 Or N > MM_ANUM Then N = MM_ADEF
             If N >= 1 And N <= MM_ANUM Then aud = MM_AFRAME(N)
             If kind = 4 Then aud = Int((aud + 511) / 512) * 512 ' Tandy: the audio block is padded to sectors
+            If kind = 3 Then aud = 1536 ' K2: three sectors for the MP3 slice in every block
         Else
             ar = MM_Num(AudioRateTB)
             If ar > 0 Then
@@ -379,18 +380,22 @@ Sub MM_UpdateUI
     MM_Show2 AmiStdDD, (T = MM_AMIGA), _TRUE
     ' ---- WildBits K2 options
     MM_Show2 K2SizeLB, (T = MM_K2), _TRUE: MM_Show2 K2SizeDD, (T = MM_K2), _TRUE
-    MM_Show2 K2FpsLB, (T = MM_K2), _TRUE: MM_Show2 K2FpsDD, (T = MM_K2), _TRUE
-    MM_Show2 K2TolLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2TolDD, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
-    MM_Show2 K2SdLB, (T = MM_K2), _TRUE: MM_Show2 K2SdDD, (T = MM_K2), _TRUE
-    MM_Show2 K2PaceCB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
     MM_Show2 K2PlayerCB, (T = MM_K2), _TRUE
     MM_Vis K2InfoLB, (T = MM_K2)
     If T = MM_K2 Then
-        If MM_Chk(K2PlayerCB) Then
-            MM_SetCap K2InfoLB, "255 colours, MP3 (Dither Automatic = none). Name: up to 52 characters (the player's long name limit)."
+        Dim k2i$
+        If MM_Sel(K2SizeDD) = 2 Then
+            k2i$ = "Lo-res: 320 x 132 at 15 fps, three rows shown as four."
         Else
-            MM_SetCap K2InfoLB, "255 colours, MP3 (Dither Automatic = none). Play it with SprySloth's video.pgz (lists every .vid)."
+            k2i$ = "Hi-res: 320 x 176 at 12 fps, every row its own."
         End If
+        k2i$ = k2i$ + " 255 colours a frame, MP3 sound. Needs the 25 MHz SD core; copy the .vid to the card's root."
+        If MM_Chk(K2PlayerCB) Then
+            k2i$ = k2i$ + " Name: up to 52 characters."
+        Else
+            k2i$ = k2i$ + " Play it with SprySloth's video.pgz (lists every .vid)."
+        End If
+        MM_SetCap K2InfoLB, k2i$
     End If
     AMIGA_PAL = (T = MM_AMIGA And MM_Sel(AmiStdDD) = 2)
     MM_Vis AmiHLB, (T = MM_AMIGA)
@@ -506,17 +511,6 @@ Sub MM_UpdateUI
     one = (palvis And B = 1)
     MM_Show2 C1FgBtn, (T <> MM_K2), one
     MM_Show2 C1BgBtn, (T <> MM_K2), one
-    ' ---- K2 is always 8 bit: the Color box holds the K2 encoder tuning instead
-    MM_Vis K2TuneLB, (T = MM_K2)
-    MM_Show2 K2SceneLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2SceneTB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
-    MM_Show2 K2MaxSceneLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2MaxSceneTB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
-    MM_Show2 K2MinRunLB, (T = MM_K2), (MM_K2Mode <> 2): MM_Show2 K2MinRunTB, (T = MM_K2), (MM_K2Mode <> 2)
-    MM_Show2 K2MinSkipLB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4): MM_Show2 K2MinSkipTB, (T = MM_K2), (MM_K2Mode = 1 Or MM_K2Mode = 4)
-    MM_Show2 K2TuneBtn, (T = MM_K2), _TRUE
-    MM_Vis K2TuneNoteLB, (T = MM_K2)
-    If T = MM_K2 Then
-        MM_SetCap K2TuneNoteLB, "Colour error: RMS RGB distance (0-441) when a frame is moved onto the palette on screen; higher = fewer key frames. Defaults: " + _Trim$(Str$(K2_DEF_SCENE)) + ", " + _Trim$(Str$(K2_DEF_MAXSCENE)) + ", " + _Trim$(Str$(K2_DEF_MINRUN)) + " (SprySloth), " + _Trim$(Str$(K2_DEF_MINSKIP)) + "."
-    End If
     MM_Vis C1PB, (one And pv <> COLOR_MODE)
     If one And pv <> COLOR_MODE Then
         Dim sFg As _Unsigned Long, sBg As _Unsigned Long
@@ -563,12 +557,8 @@ Sub MM_UpdateUI
         MM_SetCap FpsInfoLB, "set by the size"
     End If
     If T = MM_AMIGA Then MM_SetChk InterleaveCB, _TRUE
-    If T = MM_K2 Then MM_SetChk InterleaveCB, _TRUE ' K2: the MP3 is always inside the records
+    If T = MM_K2 Then MM_SetChk InterleaveCB, _TRUE ' K2: the MP3 is always inside the blocks
     If tvd Then MM_SetChk InterleaveCB, _TRUE ' Tandy: the sound is always inside the records
-    ' K2 frame types (the only radio buttons in the Timing & audio box)
-    MM_Vis K2EncLB, (T = MM_K2)
-    MM_Show2 K2EncRB1, (T = MM_K2), _TRUE: MM_Show2 K2EncRB2, (T = MM_K2), _TRUE
-    MM_Show2 K2EncRB3, (T = MM_K2), _TRUE: MM_Show2 K2EncRB4, (T = MM_K2), _TRUE
     MM_Show2 InterleaveCB, (T <> MM_K2), (T <> MM_AMIGA And Not tvd)
     MM_Show2 Audio16CB, (T <> MM_K2), (T <> MM_VGA And T <> MM_AMIGA)
     MM_Show2 AudioStereoCB, (T <> MM_K2), (T <> MM_VGA And T <> MM_AMIGA)
@@ -720,7 +710,8 @@ Function MM_Summary$
         Case MM_VGA
             If M_SEL = 5 Then S$ = "Tandy 1000 TVD video  " Else S$ = "VGA video  "
             If M_SEL = 6 Or M_SEL = 7 Then S$ = "VESA video (PLAYVSPV)  "
-        Case MM_K2: S$ = "WildBits K2 video  "
+        Case MM_K2
+            If M_H = 132 Then S$ = "WildBits K2 lo-res video  " Else S$ = "WildBits K2 hi-res video  "
         Case MM_AMIGA: S$ = "Amiga video  "
     End Select
     S$ = S$ + _Trim$(Str$(M_W)) + " x " + _Trim$(Str$(M_H)) + "   " + _Trim$(Str$(M_BITS)) + " bit   " + M_FPS$ + " fps"

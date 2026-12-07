@@ -741,57 +741,27 @@ Dim Shared TVD_PR(0 To 15) As Long, TVD_PG(0 To 15) As Long, TVD_PB(0 To 15) As 
 ReDim Shared TVD_SND(0 To 0) As _Unsigned _Byte ' all the sound bytes the file needs
 ReDim Shared TVD_REC(0 To 0) As _Unsigned _Byte ' one record
 
-' ---- WildBits K2 output, see K2-WRITER.BM
+' ---- WildBits K2 output (SprySloth's MMU-window player, F256BMV1), see K2-WRITER.BM
 Const K2_W = 320
-Const K2_SIZE = 56320 ' the biggest picture (320 x 176); K2_PIX is this movie's
-Const K2_AUDMAX = 1530
-' encoder tuning: defaults, and the values used (set from the form by MM_ApplyK2)
-Const K2_DEF_SCENE = 6 ' RMS colour error (0-441) allowed when a frame is moved onto the palette on screen
-Const K2_DEF_MAXSCENE = 200 ' frames: a fresh palette at least this often (convert.py BM3_MAX_SCENE)
-Const K2_DEF_MINRUN = 10 ' shorter repeats are written as literals: cheaper for the 65816 (rle128.py PLAYER_MIN_RUN)
-Const K2_DEF_MINSKIP = 8 ' shortest run of unchanged pixels written as a skip (convert.py BM3_MIN_SKIP)
-Dim Shared K2_SCENE_T As Double, K2_MAXSCENE As Long, K2_MINRUN As Long, K2_MINSKIP As Long
-' pacing: the player's clock, as convert.py --read-ahead models it (ticks)
-Const K2_HOLD_LATE = 3
+Const K2_AUDMAX = 1534 ' MP3 bytes a block can hold (sectors 0-2, after the length word; convert.py AUDIO_MAX)
 Const K2_NAMESLOT = 64 ' the player template's name slot (bytes, plus a zero)
-Const K2_NAMEMAX = 52 ' the player keeps 52 characters of a long name (fat.DIR_NAME_MAX) ' ticks the player may be behind before a frame becomes a repeat (BM3_HOLD_LATE)
-Dim Shared K2_SD25 As Integer ' the 25 MHz SD core (else 12.5 MHz)
-Dim Shared K2_PACE As Integer ' insert repeat frames to keep the picture with the sound
-Dim Shared K2_CURSOR As Double, K2_FLIP As Double
-Dim Shared K2_PACEHOLDS As Long, K2_LATEPRED As Long, K2_ESTSUM As Double, K2_ESTMAX As Double
-Dim Shared K2_MODE As Integer ' frame types: 1 automatic, 2 raw only, 3 RLE key frames only, 4 key + change (no repeats)
-
+Const K2_NAMEMAX = 52 ' the player keeps 52 characters of a long name
 Dim Shared FOR_K2 As Integer
 Dim Shared K2_LFN As Long
 Dim Shared K2_N As Long ' frames written
-Dim Shared K2_FRAMES As Long
-Dim Shared K2_FPS As Double
-Dim Shared K2_TPF As Integer ' 60 Hz ticks a frame
-Dim Shared K2_HGT As Long ' 176 or 88
+Dim Shared K2_FRAMES As Long ' frames planned (the MP3 is sliced along them)
+Dim Shared K2_FPS As Integer ' 12 (hi-res) or 15 (lo-res)
+Dim Shared K2_TPF As Integer ' 60 Hz ticks a frame (5 / 4)
+Dim Shared K2_HGT As Long ' 176 (hi-res) or 132 (lo-res)
 Dim Shared K2_PIX As Long ' pixels in a picture
-Dim Shared K2_RAWS As Long ' sectors in a raw record (115 / 60)
-Dim Shared K2_TOLV As Long ' change frame tolerance (RGB distance) from the form
-Dim Shared K2_PLAYER As Integer ' write the patched player .pgz
+Dim Shared K2_SECT As Long ' sectors a frame (115 / 88)
+Dim Shared K2_PLAYER As Integer ' write the player .pgz
 Dim Shared K2_KBPS As Integer
-Dim Shared K2_DECODED As Long
-Dim Shared K2_SINCEKEY As Long
-Dim Shared K2_HAVEKEY As Integer
-Dim Shared K2_GEN As Long, K2_REFGEN As Long, K2_BACKGEN As Long ' palette number now / of the front / of the back buffer
-Dim Shared K2_TOTSECT As _Unsigned Long
-Dim Shared K2_ALEN As _Unsigned Long
+Dim Shared K2_ALEN As _Unsigned Long ' MP3 bytes to share out
+Dim Shared K2_AUDW As _Unsigned Long ' MP3 bytes written
 Dim Shared K2_ERR$
-Dim Shared K2_STAT(0 To 3) As Long
 Dim Shared K2_MP3FILE$
 ReDim Shared K2_MP3(0 To 0) As _Unsigned _Byte
-ReDim Shared K2_REF(0 To K2_SIZE - 1) As _Unsigned _Byte ' the picture on screen (front buffer)
-ReDim Shared K2_BACK(0 To K2_SIZE - 1) As _Unsigned _Byte ' the player's hidden buffer: two pictures ago
-ReDim Shared K2_IMG(0 To K2_SIZE - 1) As _Unsigned _Byte
-ReDim Shared K2_FULL(0 To K2_SIZE - 1) As _Unsigned _Byte ' the frame before the tolerance is applied
-ReDim Shared K2_SAME(0 To K2_SIZE - 1) As _Byte
-ReDim Shared K2_ENC(0 To 70000) As _Unsigned _Byte
-ReDim Shared K2_KEYENC(0 To 70000) As _Unsigned _Byte
-Dim Shared K2_ENCLEN As Long
-Dim Shared K2_CR(0 To 255) As Long, K2_CG(0 To 255) As Long, K2_CB(0 To 255) As Long ' palette on screen
 
 ' ---- From DVD (DVD-RIP.BM)
 Const DVD_MAXDISC = 16

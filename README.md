@@ -6,7 +6,7 @@ Version 2.5 · MIT-0 licensed · by Anthony W. Henry
 The X16 Movie Maker (`MakeX16Movie`) converts MP4, AVI, MOV, MKV, WebM and other common
 video files (or chapters straight from a DVD) into **SPV** videos that play on the Commander X16,
 plus MS-DOS (VGA, Mode X, 16 color and VESA), Amiga and desktop-only variants. It also makes
-**WildBits K2** `.vid` videos (F256BMV3, for SprySloth's K2 video player) and **Tandy 1000** `.TVD` videos. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
+**WildBits K2** `.vid` videos (F256BMV1, for SprySloth's K2 video player) and **Tandy 1000** `.TVD` videos. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
 with a graphical window built with InForm-PE.
 
 Its companion, the desktop **X16 Movie Player** (`PLAYMOVIES-VID`), which plays SPV videos
@@ -47,7 +47,7 @@ run while it works, and when it finishes you can **Play** the result.
 | Desktop video | Desktop-only extras (NO_LIMITS): larger frames, 24 bit palette, JPEG (MJPG) or WebP frames. Does not play on the X16 |
 | VGA / MS-DOS video | MS-DOS, VGA Mode 13h and Mode X (and 16 color). Played with the [PLAYSPV](https://github.com/ahenry3068/MSDOS-SPV-PLAYER) DOS player. Also **VESA 640 x 480 / 800 x 600** (256 colours, played with `PLAYVSPV.EXE`, written next to the video; needs a VBE 2.0 BIOS and XMS) and **Tandy 1000 TVD** (160 x 150 to 160 x 200, 16 colours, for TPLAY; see `README-TANDY.md`) |
 | Commodore Amiga video | Amiga |
-| WildBits K2 video | F256K2 / Jr2: an `F256BMV3` `.vid` (320 x 176 or 320 x 88, 256 colours, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
+| WildBits K2 video | F256K2 / Jr2: an `F256BMV1` `.vid` (320 x 176 at 12 fps or 320 x 132 at 15 fps, 255 colours a frame, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
 | MEGA65 video | MEGA65: a **Juggle65** `.JGL` (320 x 200, 256 colours, Lossless or Cinema codec, PCM / ADPCM sound) with its `.PRG` player and optionally a `.D81`. Encoded by Tiwaz's `juggle65` tool, which Movie Maker runs. See `README-MEGA65.md` |
 
 The **Output type** frame starts with a platform drop down: Commander X16 (the default),
@@ -111,7 +111,7 @@ parts player `PLAYPARTS.PRG`) next to videos that need them.
   with the author's permission) beside the program, and the `MMFASTFRAME`
   helper (built from `MMFASTFRAME.bas`) for fast frame loading.
 - The MS-DOS players `PLAYSPV.EXE` and `PLAYVSPV.EXE` (VESA), the X16 player templates and the
-  WildBits K2 player templates (`K2PLAY-TEMPLATE.PGZ`, `K2PLAY-TEMPLATE-12.PGZ`) are included for embedding.
+  WildBits K2 player template (`K2PLAY-TEMPLATE.PGZ`) are included for embedding.
 
 ### Build
 
@@ -133,7 +133,7 @@ Or from the command line: `qb64pe -x MakeX16Movie.bas`.
 ## Credits
 
 - **MEGA65 video (Juggle65):** by **Tiwaz**, MIT licensed. The `.JGL` format, the `juggle65` encoder that Movie Maker runs for MEGA65 output, and the MEGA65 players are his [Juggle65](https://github.com/TiwazM/Juggle65). See `README-MEGA65.md` and `LICENSE-JUGGLE65.txt`.
-- **WildBits K2 video player:** by **SprySloth**, MIT licensed. The `.pgz` player that Movie Maker writes next to K2 videos is built from his [wildbits-video-player (sd-25mhz-core branch)](https://github.com/cmassat/wildbits-video-player/tree/sd-25mhz-core) source, and the K2 output follows his `convert.py` encoder. See `README-K2.md` and `LICENSE-K2PLAYER.txt`.
+- **WildBits K2 video player:** by **SprySloth**. The `.pgz` player that Movie Maker writes next to K2 videos is built from his [wildbits-mmu-video-player](https://github.com/cmassat/wildbits-mmu-video-player) source, and the K2 output follows his `convert.py` encoder. See `README-K2.md` and `LICENSE-K2PLAYER.txt`.
 
 ## Status
 

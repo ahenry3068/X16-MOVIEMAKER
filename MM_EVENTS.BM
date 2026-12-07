@@ -147,8 +147,6 @@ Sub __UI_Click (id As Long)
         Case C1BgBtn
             MM_PickCustom1 _FALSE
             MM_UpdateUI
-        Case K2TuneBtn
-            MM_K2TuneDefaults
             MM_UpdateUI
         Case CancelBtn
             MM_CANCEL = _TRUE

@@ -110,7 +110,7 @@ Sub MM_BuildAudioChoices (kind As Integer, fps As Double, as16 As Integer, stere
         Exit Sub
     End If
     If kind = 3 Then
-        ' K2: MP3 bit rates whose bytes per frame fit the 1530 byte audio space of a record
+        ' K2: MP3 bit rates whose bytes per frame fit the 1534 byte audio space of a block
         ' convert.py's standard rates (MP3_KBPS, 32 and 40 left out); the highest that fits is the default
         kb(1) = 48: kb(2) = 56: kb(3) = 64: kb(4) = 80: kb(5) = 96: kb(6) = 112: kb(7) = 128
         For I = 1 To 7
@@ -531,10 +531,10 @@ Sub MM_Calc
             If M_SEL = 6 Then M_W = 640: M_H = 480 ' VESA (VTYPE 87, PLAYVSPV)
             If M_SEL = 7 Then M_W = 800: M_H = 600
         Case MM_K2
-            ' WildBits K2: 320 x 176, or 320 x 88 (the player doubles the rows)
+            ' WildBits K2 (SprySloth's MMU-window player): hi-res 320 x 176 at 12 fps, lo-res 320 x 132 at 15 fps
             M_BITS = 8: M_NCOLS = 255: M_W = 320
             M_SEL = MM_Sel(K2SizeDD)
-            If M_SEL = 2 Then M_H = 88 Else M_H = 176
+            If M_SEL = 2 Then M_H = 132 Else M_H = 176
         Case MM_AMIGA
             W = MM_Num(WTB)
             If W < 16 Or W > 320 Then M_ERR$ = "Amiga width must be 16 to 320.": Exit Sub
@@ -618,7 +618,7 @@ Sub MM_Calc
             If M_SEL = 6 Or M_SEL = 7 Then M_DEFFPS$ = "10" ' VESA: 3 to 5 MB/s from the disk at 10 fps
             If Val(M_DEFFPS$) > 15 And Not NO_LIMITS Then M_DEFFPS$ = "15"
         Case MM_K2
-            M_DEFFPS$ = "12"
+            If MM_Sel(K2SizeDD) = 2 Then M_DEFFPS$ = "15" Else M_DEFFPS$ = "12"
         Case MM_AMIGA
             M_DEFFPS$ = "10"
             M_FLIMIT = 31
@@ -643,18 +643,8 @@ Sub MM_Calc
         If MM_ANUM = 0 Then M_ERR$ = "No Tandy sound rate (5000 6000 7200 8000 9600 11025 Hz) divides by " + M_FPS$ + " fps.": Exit Sub
     End If
     If T = MM_K2 Then
-        ' the player counts 60 Hz ticks: 6, 7.5, 10, 12, 15 or 20 fps (10, 8, 6, 5, 4, 3 ticks)
-        M_FPS$ = K2_FpsChoice$
-        If Not K2_FpsOK(Val(M_FPS$)) Then M_ERR$ = "The K2 frame rate must be 6, 7.5, 10, 12, 15 or 20.": Exit Sub
-        ' encoder tuning
-        nc = MM_Num(K2SceneTB)
-        If nc < 0 Or nc > 441 Then M_ERR$ = "K2 scene colour error must be 0 to 441.": Exit Sub
-        nc = MM_Num(K2MaxSceneTB)
-        If nc < 1 Or nc > 100000 Or nc <> Int(nc) Then M_ERR$ = "K2 palette interval must be 1 to 100000 frames.": Exit Sub
-        nc = MM_Num(K2MinRunTB)
-        If nc < 2 Or nc > 128 Or nc <> Int(nc) Then M_ERR$ = "K2 shortest repeat run must be 2 to 128.": Exit Sub
-        nc = MM_Num(K2MinSkipTB)
-        If nc < 4 Or nc > 65535 Or nc <> Int(nc) Then M_ERR$ = "K2 shortest skip must be 4 to 65535.": Exit Sub
+        ' the preset's frame rate (the player's two measured formats)
+        If MM_Sel(K2SizeDD) = 2 Then M_FPS$ = "15" Else M_FPS$ = "12"
     End If
 
     ' ---- crop / audio checks
@@ -672,24 +662,3 @@ Sub MM_Calc
     End If
 End Sub
 
-' WildBits K2: the frame rate and tolerance lists
-Function K2_FpsChoice$
-    Select Case MM_Sel(K2FpsDD)
-        Case 1: K2_FpsChoice = "6"
-        Case 2: K2_FpsChoice = "7.5"
-        Case 3: K2_FpsChoice = "10"
-        Case 5: K2_FpsChoice = "15"
-        Case 6: K2_FpsChoice = "20"
-        Case Else: K2_FpsChoice = "12"
-    End Select
-End Function
-
-Function K2_TolChoice%
-    Select Case MM_Sel(K2TolDD)
-        Case 1: K2_TolChoice = 0
-        Case 3: K2_TolChoice = 16
-        Case 4: K2_TolChoice = 24
-        Case 5: K2_TolChoice = 32
-        Case Else: K2_TolChoice = 8
-    End Select
-End Function

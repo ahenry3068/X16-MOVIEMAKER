@@ -181,7 +181,7 @@ Sub MM_PlatformUI (T As Integer)
     Select Case P
         Case PLAT_DOS: N$ = "Mode under Resolution: VGA, Mode X, VGA 16,": L$ = "VESA (PLAYVSPV) or Tandy 1000 TVD (TPLAY)"
         Case PLAT_AMIGA: N$ = "SPV type 199, played by the Amiga player": L$ = "(Kickstart 2.0+, written next to the video)"
-        Case PLAT_K2: N$ = "F256BMV3 .vid with MP3 sound, and the": L$ = "SprySloth K2 player (.pgz) for the SD card"
+        Case PLAT_K2: N$ = "F256BMV1 .vid with MP3 sound, and": L$ = "SprySloth's K2 player (.pgz), 25 MHz SD core"
         Case PLAT_M65: N$ = "256 colours, a palette per scene, PCM sound;": L$ = "encoded and played by Tiwaz's Juggle65"
         Case PLAT_DESK: N$ = "Full colour or beyond the X16 limits:": L$ = "plays in PLAYMOVIES-VID and the library only"
         Case Else: N$ = "": L$ = ""
@@ -381,13 +381,8 @@ Sub MM_Startup
     Control(TvdSizeDD).Value = 1
     MM_FillDropdown AmiStdDD, "NTSC|PAL"
     ' WildBits K2
-    MM_FillDropdown K2SizeDD, "320 x 176  (full detail)|320 x 88  (rows doubled, lighter)"
-    MM_FillDropdown K2FpsDD, "6|7.5|10|12|15|20"
-    MM_FillDropdown K2TolDD, "0  exact|8|16|24|32"
-    MM_FillDropdown K2SdDD, "25 MHz  (SprySloth's test core)|12.5 MHz  (current release core)"
-    Control(K2SizeDD).Value = 1: Control(K2FpsDD).Value = 4: Control(K2TolDD).Value = 2: Control(K2SdDD).Value = 1
-    MM_K2TuneDefaults
-    Control(K2EncRB1).Value = -1
+    MM_FillDropdown K2SizeDD, "Hi-res  320 x 176 at 12 fps|Lo-res  320 x 132 at 15 fps"
+    Control(K2SizeDD).Value = 1
     MM_M65Setup
     MM_FillDropdown PartSizeDD, "0.5 GB|1 GB|1.5 GB|2 GB|2.5 GB|3 GB"
     Control(PartSizeDD).Value = 4
@@ -411,7 +406,6 @@ Sub MM_Startup
         MM_FillPlatforms
     $End If
     MM_SetChk K2PlayerCB, _TRUE
-    MM_SetChk K2PaceCB, _TRUE ' rate control (convert.py --read-ahead), with the 25 MHz SD core timings
     MM_SetChk DeleteCB, _TRUE
     MM_SetChk PreviewCB, _TRUE
     MM_SetChk TestPlayCB, _TRUE
@@ -863,22 +857,6 @@ Function MM_Dos83$ (fn$)
     Next
     If o$ = "" Then o$ = "SPV"
     MM_Dos83 = b$ + "." + Left$(o$, 3)
-End Function
-
-' WildBits K2: the encoder tuning boxes back to the defaults
-Sub MM_K2TuneDefaults
-    MM_SetText K2SceneTB, _Trim$(Str$(K2_DEF_SCENE))
-    MM_SetText K2MaxSceneTB, _Trim$(Str$(K2_DEF_MAXSCENE))
-    MM_SetText K2MinRunTB, _Trim$(Str$(K2_DEF_MINRUN))
-    MM_SetText K2MinSkipTB, _Trim$(Str$(K2_DEF_MINSKIP))
-End Sub
-
-' the frame types radio button chosen (1 automatic .. 4)
-Function MM_K2Mode%
-    MM_K2Mode = 1
-    If Control(K2EncRB2).Value <> 0 Then MM_K2Mode = 2
-    If Control(K2EncRB3).Value <> 0 Then MM_K2Mode = 3
-    If Control(K2EncRB4).Value <> 0 Then MM_K2Mode = 4
 End Function
 
 ' ---- Tandy 1000 TVD: the 5th choice of the VGA / MS-DOS drop down
