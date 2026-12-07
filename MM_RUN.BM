@@ -1220,6 +1220,25 @@ Sub MM_Convert
         S$ = S$ + "VType " + _Trim$(Str$(VideoHeader.VTYPE)) + "   " + _Trim$(Str$(VideoHeader.BPP)) + " bit" + "\10;"
     End If
     S$ = S$ + _Trim$(Str$(ImageWidth)) + " x " + _Trim$(Str$(ImageHeight)) + "  " + _Trim$(Str$(TRUE_FPS)) + " fps" + "\10;" + "\10;"
+    If FOR_K2 Then
+        ' K2: every frame is a fixed block (3 sectors MP3, 2 palette, the pixels) after a 1 sector header
+        Dim k2s As Long, k2f As Long, k2kb As Long, k2n2 As Integer
+        k2s = 5 + (320 * K2_HGT + 511) \ 512
+        If K2_HGT = 132 Then k2f = 15 Else k2f = 12
+        MM_BuildAudioChoices 3, k2f, _FALSE, _FALSE
+        k2n2 = MM_AUDIOCHOICE
+        If k2n2 < 1 Then k2n2 = MM_ADEF
+        If k2n2 > MM_ANUM Then k2n2 = MM_ANUM
+        If k2n2 >= 1 Then k2kb = MM_ARATE(k2n2)
+        S$ = S$ + "Movie size:" + "\10;" + MM_Fmt$(TMP$, 512# + CDbl(FrameCount) * k2s * 512) + " bytes" + "\10;"
+        S$ = S$ + _Trim$(Str$(k2s)) + " sectors a frame" + "\10;"
+        S$ = S$ + "\10;" + "Data rates (bytes/sec)" + "\10;"
+        S$ = S$ + "Video " + MM_Fmt$("###,###", (k2s - 3) * 512& * k2f) + "\10;"
+        S$ = S$ + "Audio " + MM_Fmt$("###,###", 1536& * k2f) + "  (MP3" + Str$(k2kb) + " kbps)" + "\10;"
+        S$ = S$ + "Total " + MM_Fmt$("###,###", k2s * 512& * k2f) + "\10;"
+        MM_ConvText S$
+        GoTo MM_K2PanelDone
+    End If
     S$ = S$ + "Movie size:" + "\10;" + MM_Fmt$(TMP$, SPV_TOTAL_SIZE) + " bytes" + "\10;"
     If DO_PART_VIDEO Then S$ = S$ + "in " + _Trim$(Str$(NUMBER_OF_PARTS)) + " parts" + "\10;"
     S$ = S$ + "\10;" + "Data rates (bytes/sec)" + "\10;"
@@ -1228,6 +1247,7 @@ Sub MM_Convert
     S$ = S$ + "Total " + MM_Fmt$("###,###", TOTAL_DATA_RATE) + "\10;"
     If MM_DESKONLY Then S$ = S$ + "\10;" + "Desktop player only:" + "\10;" + "beyond what the X16 can play" + "\10;"
     MM_ConvText S$
+    MM_K2PanelDone:
     MM_SnapEnable WantsPreview
 
     ' ---- the conversion  (the text screen must be tall enough for the status lines of the engine)
