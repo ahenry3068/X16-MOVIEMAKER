@@ -27,11 +27,11 @@ The K2 player and the `convert.py` encoder this output follows are by **SprySlot
 - `K2-WRITER.BM`: the writer.
 - `K2PLAY-TEMPLATE.PGZ`: SprySloth's player built to play `movie.vid` (embedded; Movie Maker writes the real name into it).
 - `K2-FORMAT.md`: the file layout.
-- `LICENSE-K2PLAYER.txt`: the MIT licence text from SprySloth's earlier player repo.
+- `LICENSE-K2PLAYER.txt`: the player's MIT licence (Copyright (c) 2026 Bill Massat), from SprySloth's repo.
 
 ## Building the template
 
-The player source with the name slot is in `TRYK2/K2PLAYER-MMU` (SprySloth's `src` plus `K2NAME64.patch`). In `src/apps/video`, `sh build-k2.sh template` writes `out/K2PLAY-TEMPLATE.PGZ`; copy it next to `MovieMakerIF.bas` (and `PLAYMOVIES-VID.bas`) and rebuild.
+The player source with the name slot is in `TRYK2/K2PLAYER-MMU` (SprySloth's repo plus `K2NAME64.patch`). In its `build` folder, `sh build-k2.sh template` writes `out/K2PLAY-TEMPLATE.PGZ`; copy it next to `MovieMakerIF.bas` (and `PLAYMOVIES-VID.bas`) and rebuild.
 
 The one local change: the play-one-file name is a 64 byte, zero terminated slot after the tag `K2NAME64` and a length word, so Movie Maker writes the name there instead of patching fixed offsets. The player's directory records keep 52 characters of a long name, which is why Movie Maker stops at 52.
 
@@ -40,4 +40,4 @@ The one local change: the play-one-file name is a 64 byte, zero terminated slot 
 - Hi-res and lo-res conversions pass SprySloth's `check_vid.py` (every block OK, audio reassembles).
 - The written `.pgz` has the right name in its slot.
 - Not yet tested on a real K2.
-- SprySloth's new repository has no LICENSE file yet. Until it does, the credit and the MIT text from his earlier player stay.
+- The template must be built from SprySloth's source of 2026-12-07 or later: his `sd.win_setup` fix makes a player launched from the SD card read the video.
