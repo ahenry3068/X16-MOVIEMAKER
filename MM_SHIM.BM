@@ -183,6 +183,7 @@ Sub SetMyScreen (W%, H%)
     If pt < 8 Then pt = 8: f = fonts(8): cw = MM_CellW(f): ch = _FontHeight(f)
     Myfont& = f
     MM_SCALE = ch / baseH
+    MM_SCR_S = MM_LAY_S ' the window scale this screen was made for
     Old = MM_SCR
     MM_SCR = _NewImage(cols * cw, rows * ch, 32)
     MY_DISPLAY = MM_SCR
@@ -247,7 +248,7 @@ Sub MM_BlitImage (Img As Long)
         Control(PreviewPB).HelperCanvas = _NewImage(W, H, 32)
     End If
     Const BEV = 8
-    Dim GAP As Long
+    Dim GAP As Long, mx As Single
     GAP = 12
     ' the text screens are drawn 1:1 (no shrinking, so the small font stays crisp)
     If Img = MM_SCR Then GAP = 0
@@ -258,7 +259,19 @@ Sub MM_BlitImage (Img As Long)
     ih = _Height(Img)
     S = (W - (BEV + GAP) * 2) / iw
     If (H - (BEV + GAP) * 2) / ih < S Then S = (H - (BEV + GAP) * 2) / ih
-    If S > 1 Then S = 1
+    ' never enlarged, except by as much as the window has grown since the picture was made: a text
+    ' screen keeps its font until the next screen picks one for the new box, and the conversion
+    ' pictures are made for the form's own size
+    mx = 1
+    If MM_LAY_S > 0 Then
+        If Img = MM_SCR Then
+            If MM_SCR_S > 0 Then mx = MM_LAY_S / MM_SCR_S
+        Else
+            mx = MM_LAY_S
+        End If
+        If mx < 1 Then mx = 1
+    End If
+    If S > mx Then S = mx
     dw = _Round(iw * S)
     dh = _Round(ih * S)
     dx = (W - dw) \ 2

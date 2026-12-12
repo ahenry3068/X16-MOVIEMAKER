@@ -70,6 +70,7 @@ End Sub
 Sub __UI_OnLoad
     If AppIcon& < -1 Then _Icon AppIcon& ' again, now that the form window exists
     MM_WindowLimits
+    MM_LayoutRecord
     MM_Startup
     MM_ApplyCommandSource
     MM_ShowPage 0
@@ -78,6 +79,7 @@ End Sub
 
 Sub __UI_BeforeUpdateDisplay
     If MM_NAMECHECK_AT <> 0 Then MM_NameCheckDue
+    MM_ResizeCheck
 End Sub
 
 ' the Name box check, 0.3 s after the box was left and with no mouse button held (a click on an
@@ -105,16 +107,134 @@ Sub __UI_BeforeUnload
     End If
 End Sub
 
-' The window may be resized (the program is built with $Resize:Stretch): QB64-PE scales the form
-' to the window and keeps its shape.  The window is kept from 440 pixels high up to the height of
-' the desktop; the widths follow from the form's shape.
+' The window may be resized (the program is built with $Resize:Stretch).  While the window is
+' being dragged QB64-PE stretches the form to it and keeps its shape; once the size has stayed the
+' same for a moment, MM_Relayout lays the form out again at the window's real size, with every
+' control and font scaled, so nothing stays stretched or blurred.  The window is kept from 440
+' pixels high up to the height of the desktop; the widths follow from the form's shape.
 Sub MM_WindowLimits
     Dim fw As Long, fh As Long, mh As Long
-    fw = _Width(0): fh = _Height(0)
+    fw = Control(__UI_FormID).Width: fh = Control(__UI_FormID).Height
+    If MM_LAY_N > 0 Then fw = MM_LAY_W(__UI_FormID): fh = MM_LAY_H(__UI_FormID)
     If fw <= 0 Or fh <= 0 Then Exit Sub
     mh = _DesktopHeight
     If mh < 440 Then mh = 440
     _WindowSizeLimit (440 * fw \ fh, 440)-(mh * fw \ fh, mh)
+End Sub
+
+' record the form's own layout: every control's position, size and font
+Sub MM_LayoutRecord
+    Dim i As Long, n As Long
+    n = UBound(Control)
+    ReDim MM_LAY_L(0 To n) As Integer, MM_LAY_T(0 To n) As Integer, MM_LAY_W(0 To n) As Integer, MM_LAY_H(0 To n) As Integer
+    ReDim MM_LAY_F(0 To n) As Long
+    For i = 1 To n
+        MM_LAY_L(i) = Control(i).Left: MM_LAY_T(i) = Control(i).Top
+        MM_LAY_W(i) = Control(i).Width: MM_LAY_H(i) = Control(i).Height
+        MM_LAY_F(i) = Control(i).Font
+    Next
+    MM_LAY_N = n
+    MM_LAY_S = 1
+End Sub
+
+' the form's own value scaled to the current layout
+Function MM_Sc% (v As Long)
+    If MM_LAY_N = 0 Then MM_Sc = v Else MM_Sc = _Round(v * MM_LAY_S)
+End Function
+
+' Code that places a control itself gives the position in the form's own size (as the form
+' designer has it); these keep that value and set the control at the current scale.
+Sub MM_SetTop (id As Long, v As Long)
+    If id < 1 Then Exit Sub
+    If id <= MM_LAY_N Then MM_LAY_T(id) = v
+    Control(id).Top = MM_Sc(v)
+End Sub
+
+Sub MM_SetWidth (id As Long, v As Long)
+    If id < 1 Then Exit Sub
+    If id <= MM_LAY_N Then MM_LAY_W(id) = v
+    Control(id).Width = MM_Sc(MM_LAY_L(id) + v) - MM_Sc(MM_LAY_L(id))
+End Sub
+
+' a control's top in the form's own size
+Function MM_BaseTop% (id As Long)
+    If id >= 1 And id <= MM_LAY_N Then MM_BaseTop = MM_LAY_T(id) Else MM_BaseTop = Control(id).Top
+End Function
+
+' Watch the window size; lay the form out again once the window has kept one size for 0.3 s
+Sub MM_ResizeCheck
+    Dim rw As Long, rh As Long, D As Double, s As Single, nw As Long, nh As Long
+    If MM_LAY_N = 0 Then Exit Sub
+    rw = _ResizeWidth: rh = _ResizeHeight
+    If rw <= 0 Or rh <= 0 Then Exit Sub
+    If rw <> MM_RZ_W Or rh <> MM_RZ_H Then
+        MM_RZ_W = rw: MM_RZ_H = rh: MM_RZ_AT = Timer(.001)
+        Exit Sub
+    End If
+    If MM_RZ_AT = 0 Then Exit Sub
+    D = Timer(.001) - MM_RZ_AT
+    If D < 0 Then D = D + 86400
+    If D < .3 Or __UI_MouseButton1 Then Exit Sub
+    MM_RZ_AT = 0
+    ' the scale that fits the window (the window keeps the form's shape, so both agree closely)
+    s = rh / MM_LAY_H(__UI_FormID)
+    If rw / MM_LAY_W(__UI_FormID) < s Then s = rw / MM_LAY_W(__UI_FormID)
+    nw = _Round(MM_LAY_W(__UI_FormID) * s): nh = _Round(MM_LAY_H(__UI_FormID) * s)
+    If Abs(nw - Control(__UI_FormID).Width) <= 2 And Abs(nh - Control(__UI_FormID).Height) <= 2 Then Exit Sub
+    MM_Relayout s
+End Sub
+
+' One of the form's fonts at the scale: the same font file at the scaled size (never below 8 px).
+' InForm's SetFont keeps every size it has loaded, so each size is only loaded once.
+Function MM_ScaledFont& (f As Long, s As Single)
+    Dim id As Long, sz As Long
+    MM_ScaledFont = f
+    If f <= 0 Or f = 8 Or f = 16 Then Exit Function ' InForm's built-in fonts do not scale
+    id = __UI_GetFontID(f)
+    If id <= 0 Then Exit Function
+    If Len(ToolTip(id)) = 0 Then Exit Function
+    sz = Int(Control(id).Max * s + .01) ' rounded down: text never grows more than its box
+    If sz < 8 Then sz = 8
+    If sz = Control(id).Max Then Exit Function
+    MM_ScaledFont = SetFont(ToolTip(id), sz)
+End Function
+
+' Lay every control out again at scale s of the form's own size.  Each edge is scaled (not each
+' width), so controls that touch in the form still touch.  Setting the form's size makes InForm
+' make a new screen of that size, and the window then matches it.
+Sub MM_Relayout (s As Single)
+    Dim i As Long, l As Long, t As Long, nf As Long
+    Dim fb(1 To 16) As Long, fs(1 To 16) As Long, k As Long, nk As Long
+    If MM_LAY_N = 0 Or s <= 0 Then Exit Sub
+    MM_LAY_S = s
+    For i = 1 To MM_LAY_N
+        If Control(i).ID = 0 Then _Continue
+        Select Case Control(i).Type
+            Case __UI_Type_Font, __UI_Type_MenuBar, __UI_Type_MenuItem, __UI_Type_MenuPanel, __UI_Type_ContextMenu
+                _Continue
+            Case __UI_Type_Form
+                Control(i).Width = MM_Sc(MM_LAY_W(i)): Control(i).Height = MM_Sc(MM_LAY_H(i))
+            Case Else
+                l = MM_LAY_L(i): t = MM_LAY_T(i)
+                Control(i).Left = MM_Sc(l): Control(i).Top = MM_Sc(t)
+                Control(i).Width = MM_Sc(l + MM_LAY_W(i)) - Control(i).Left
+                Control(i).Height = MM_Sc(t + MM_LAY_H(i)) - Control(i).Top
+        End Select
+        ' the font: the few form fonts are looked up once each
+        nf = MM_LAY_F(i)
+        If nf > 0 Then
+            For k = 1 To nk
+                If fb(k) = nf Then Exit For
+            Next
+            If k > nk And nk < 16 Then nk = nk + 1: fb(nk) = nf: fs(nk) = MM_ScaledFont(nf, s): k = nk
+            If k <= nk Then Control(i).Font = fs(k)
+        End If
+        Control(i).Redraw = _TRUE
+    Next
+    __UI_ForceRedraw = _TRUE
+    ' the pictures drawn by the program follow their boxes
+    MM_Blit
+    If Not MM_BUSY Then MM_UpdateUI
 End Sub
 
 Sub __UI_FormResized

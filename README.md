@@ -37,8 +37,9 @@ One main window with every option on it. Pick a source video (or a folder of
 existing frames), choose an output type and press **CONVERT**. A preview and progress bar
 run while it works, and when it finishes you can **Play** the result.
 
-The window can be resized: the whole form scales with it and keeps its shape. It can be
-made as small as 440 pixels high, or as tall as the desktop.
+The window can be resized, from 440 pixels high up to the height of the desktop, and keeps its
+shape. While it is being dragged the form is stretched to fit; once the size settles, every
+control and font is laid out again at the new size, so the text stays sharp.
 
 ### Output types
 

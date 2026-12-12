@@ -782,3 +782,10 @@ ReDim Shared DVD_CH_SEL(0 To 256) As Integer, DVD_CH_NO(0 To 256) As Integer
 ReDim Shared DVD_RG_A(0 To 1024) As _Integer64, DVD_RG_B(0 To 1024) As _Integer64
 Dim Shared MM_DVD_SRCFILE$ ' the MP4 extracted from a DVD, while it is the source video
 Dim Shared MM_DVD_RUN As Integer, MM_DVD_ABORT As Integer ' an extraction is running / was cancelled
+' Window layout (MM_EVENTS.BM): the form's own positions, sizes and fonts, kept so the form can be
+' laid out again at the window's size (MM_Relayout).  MM_LAY_N = 0 until they are recorded.
+ReDim Shared MM_LAY_L(0) As Integer, MM_LAY_T(0) As Integer, MM_LAY_W(0) As Integer, MM_LAY_H(0) As Integer
+ReDim Shared MM_LAY_F(0) As Long
+Dim Shared MM_LAY_N As Long, MM_LAY_S As Single ' controls recorded / current scale (1 = the form's own size)
+Dim Shared MM_SCR_S As Single ' the window scale the current text screen was made for
+Dim Shared MM_RZ_W As Long, MM_RZ_H As Long, MM_RZ_AT As Double ' last window size seen and when it changed

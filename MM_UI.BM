@@ -452,7 +452,7 @@ Sub MM_UpdateUI
     End If
     ' keep original aspect box: on the row of the TALL box, for the types that carry an aspect
     MM_Show2 AspectCB, (T = MM_BITMAP Or T = MM_SECTOR Or T = MM_DESKTOP), _TRUE
-    Control(AspectCB).Top = Control(TallCB).Top
+    MM_SetTop AspectCB, MM_BaseTop(TallCB)
 
     ' =========================== COLOR ===========================
     MM_Show2 ColorDD, (T = MM_SPRITE), _TRUE
@@ -728,10 +728,15 @@ Sub MM_Draw1BitPreview (fg As _Unsigned Long, bg As _Unsigned Long)
     Static gray() As _Unsigned _Byte
     Dim w As Long, h As Long, SD As Long, x As Long, y As Long, ox As Long, oy As Long, g As Long
     Dim r As Long, gg As Long, b As Long, p As _Unsigned Long
-    If have And lastFg = fg And lastBg = bg Then Exit Sub
     w = Control(C1PB).Width: h = Control(C1PB).Height
+    If have And lastFg = fg And lastBg = bg And sh = h - 6 Then Exit Sub
+    ' the picture is made again when the box has a new size (the window was resized)
+    If sw <> 0 And sh <> h - 6 Then
+        If small < -1 Then _FreeImage small
+        sw = 0
+    End If
     If sw = 0 Then
-        src = _LoadImage(_Embedded$("testIMG1BPP"), 32, "MEMORY")
+        If src >= -1 Then src = _LoadImage(_Embedded$("testIMG1BPP"), 32, "MEMORY")
         If src >= -1 Then Exit Sub
         sh = h - 6
         sw = _Round(sh * 4 / 3)
@@ -791,41 +796,41 @@ Sub MM_PlaceCmp (desk As Integer, jpgShown As Integer)
     Dim b As Long
     $If DESK_EDITION = TRUE Then
         ' desktop edition: width / height on the top row for both types (no size list above them)
-        Control(WTB).Top = DK_WH_TOP: Control(WLB).Top = DK_WH_LBL
-        Control(HTB).Top = DK_WH_TOP: Control(HLB).Top = DK_WH_LBL
+        MM_SetTop WTB, DK_WH_TOP: MM_SetTop WLB, DK_WH_LBL
+        MM_SetTop HTB, DK_WH_TOP: MM_SetTop HLB, DK_WH_LBL
         If desk Then
-            Control(Pal24CB).Top = DK_PAL24_DESK
+            MM_SetTop Pal24CB, DK_PAL24_DESK
             b = DK_B_DESK
         Else
-            Control(PromoteCB).Top = DK_PROMOTE_TOP
-            Control(Pal24CB).Top = DK_PAL24_PAL
+            MM_SetTop PromoteCB, DK_PROMOTE_TOP
+            MM_SetTop Pal24CB, DK_PAL24_PAL
             b = DK_B_PAL
         End If
-        Control(CmpLB).Top = b
-        Control(MjpgCB).Top = b + 28: Control(JpgQTB).Top = b + 27: Control(JpgQLB).Top = b + 29
-        Control(WebpCB).Top = b + 58: Control(WebpQTB).Top = b + 57: Control(WebpQLB).Top = b + 59
-        Control(CmpNoteLB).Top = b + 88
-        Control(TallCB).Top = b + DK_TALL_GAP
+        MM_SetTop CmpLB, b
+        MM_SetTop MjpgCB, b + 28: MM_SetTop JpgQTB, b + 27: MM_SetTop JpgQLB, b + 29
+        MM_SetTop WebpCB, b + 58: MM_SetTop WebpQTB, b + 57: MM_SetTop WebpQLB, b + 59
+        MM_SetTop CmpNoteLB, b + 88
+        MM_SetTop TallCB, b + DK_TALL_GAP
         Exit Sub
     $End If
     If desk Then
         ' width / height level with the Choose Video buttons
-        Control(WTB).Top = 25: Control(WLB).Top = 27
-        Control(HTB).Top = 25: Control(HLB).Top = 27
-        Control(Pal24CB).Top = 60
+        MM_SetTop WTB, 25: MM_SetTop WLB, 27
+        MM_SetTop HTB, 25: MM_SetTop HLB, 27
+        MM_SetTop Pal24CB, 60
         b = 94
     Else
-        Control(WTB).Top = 57: Control(WLB).Top = 59
-        Control(HTB).Top = 57: Control(HLB).Top = 59
-        Control(PromoteCB).Top = 86
-        Control(Pal24CB).Top = 110
+        MM_SetTop WTB, 57: MM_SetTop WLB, 59
+        MM_SetTop HTB, 57: MM_SetTop HLB, 59
+        MM_SetTop PromoteCB, 86
+        MM_SetTop Pal24CB, 110
         b = 136
     End If
-    Control(CmpLB).Top = b
-    Control(MjpgCB).Top = b + 24: Control(JpgQTB).Top = b + 23: Control(JpgQLB).Top = b + 24
-    Control(WebpCB).Top = b + 50: Control(WebpQTB).Top = b + 49: Control(WebpQLB).Top = b + 50
-    Control(CmpNoteLB).Top = b + 76
-    If desk Then Control(TallCB).Top = b + 108 Else If jpgShown Then Control(TallCB).Top = b + 94 Else Control(TallCB).Top = 228
+    MM_SetTop CmpLB, b
+    MM_SetTop MjpgCB, b + 24: MM_SetTop JpgQTB, b + 23: MM_SetTop JpgQLB, b + 24
+    MM_SetTop WebpCB, b + 50: MM_SetTop WebpQTB, b + 49: MM_SetTop WebpQLB, b + 50
+    MM_SetTop CmpNoteLB, b + 76
+    If desk Then MM_SetTop TallCB, b + 108 Else If jpgShown Then MM_SetTop TallCB, b + 94 Else MM_SetTop TallCB, 228
 End Sub
 
 ' Desktop video default size: 640 wide (512 for a portrait source), height from the source shape (even number).
@@ -899,5 +904,7 @@ Sub MM_SizeEncUL
     If Control(EncDimLB).Font > 0 Then _Font Control(EncDimLB).Font, tmp
     w = _PrintWidth("Encoded Video Dimensions", tmp)
     _FreeImage tmp
-    If w > 20 And w < 330 Then Control(EncDimUL).Width = w
+    ' (the width is kept in the form's own size; the font may be a scaled one)
+    If MM_LAY_S > 0 Then w = _Round(w / MM_LAY_S)
+    If w > 20 And w < 330 Then MM_SetWidth EncDimUL, w
 End Sub
