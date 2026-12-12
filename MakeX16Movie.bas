@@ -11,6 +11,10 @@ $Let DESK_EDITION = FALSE
 ' in QB64PE version 4.5
 $Let USEFASTMODE = TRUE
 
+' The window can be resized: the form is scaled to fit and keeps its shape (MM_WindowLimits
+' sets the smallest and largest size).  Built with QB64-PE 4.8 (the size limits need 4.7 or newer).
+$Resize:Stretch
+
 '---------------------------------------------------------------------------------
 ' X16 Movie Maker  -  InForm edition
 ' One main window with every option on it.  Build with QB64-PE (InForm-PE needs 3.x or newer).

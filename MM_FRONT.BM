@@ -130,7 +130,7 @@ End Function
 Function MM_PlatName$ (P As Integer)
     Select Case P
         Case PLAT_X16: MM_PlatName = "Commander X16"
-        Case PLAT_DOS: MM_PlatName = "MS-DOS / Tandy 1000"
+        Case PLAT_DOS: MM_PlatName = "MS-Dos / VGA / Tandy 1000"
         Case PLAT_AMIGA: MM_PlatName = "Commodore Amiga"
         Case PLAT_K2: MM_PlatName = "WildBits K2 (F256K2 / Jr2)"
         Case PLAT_M65: MM_PlatName = "MEGA65  (Juggle65 by Tiwaz)"

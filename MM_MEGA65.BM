@@ -243,10 +243,11 @@ Sub MM_M65MakeDirs (D$)
     If Not _DirExists(D$) Then MkDir D$
 End Sub
 
-' the conversion screen: the preview frame at the MEGA65's 4:3 shape over a text panel
+' the conversion screen: the preview frame over a text panel.  Juggle65 frames have square pixels
+' (the source is fitted into 320 x 200), so the preview is 16:10, as PLAYMOVIES-VID shows it
 Sub MM_M65Screen (rgb$, L1$, L2$, L3$, L4$)
     Const SCRW = 700, SCRH = 584
-    Const PX = 70, PY = 18, PW = 560, PH = 420
+    Const PX = 70, PY = 53, PW = 560, PH = 350
     Static fr As Long
     Dim D As Long, m As _MEM, I As Long, p As Long, ci As Long, OC As _Unsigned Long
     D = _Dest

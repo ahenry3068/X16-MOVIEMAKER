@@ -37,6 +37,9 @@ One main window with every option on it. Pick a source video (or a folder of
 existing frames), choose an output type and press **CONVERT**. A preview and progress bar
 run while it works, and when it finishes you can **Play** the result.
 
+The window can be resized: the whole form scales with it and keeps its shape. It can be
+made as small as 440 pixels high, or as tall as the desktop.
+
 ### Output types
 
 | Output type | For |
@@ -104,7 +107,7 @@ parts player `PLAYPARTS.PRG`) next to videos that need them.
 
 ### Requirements
 
-- [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe) 4.5 or newer, to build.
+- [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe) 4.8 (the latest release) to build. 4.7 is the oldest that will work.
 - [FFmpeg](https://ffmpeg.org/) and `ffprobe` on the PATH.
 - [ImageMagick](https://imagemagick.org/) (`magick`) on the PATH.
 - Optional: `cximg2bin` (the Badmai encoder; the Windows build `cximg2bin.exe` is included,

@@ -69,6 +69,7 @@ End Sub
 
 Sub __UI_OnLoad
     If AppIcon& < -1 Then _Icon AppIcon& ' again, now that the form window exists
+    MM_WindowLimits
     MM_Startup
     MM_ApplyCommandSource
     MM_ShowPage 0
@@ -102,6 +103,18 @@ Sub __UI_BeforeUnload
             __UI_UnloadSignal = False
         End If
     End If
+End Sub
+
+' The window may be resized (the program is built with $Resize:Stretch): QB64-PE scales the form
+' to the window and keeps its shape.  The window is kept from 440 pixels high up to the height of
+' the desktop; the widths follow from the form's shape.
+Sub MM_WindowLimits
+    Dim fw As Long, fh As Long, mh As Long
+    fw = _Width(0): fh = _Height(0)
+    If fw <= 0 Or fh <= 0 Then Exit Sub
+    mh = _DesktopHeight
+    If mh < 440 Then mh = 440
+    _WindowSizeLimit (440 * fw \ fh, 440)-(mh * fw \ fh, mh)
 End Sub
 
 Sub __UI_FormResized
