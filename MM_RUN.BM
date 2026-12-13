@@ -706,6 +706,9 @@ Sub MM_Finish (ok As Integer, S$)
     MM_OK = ok
     MM_ConvText S$
     If ok Then
+        ' the finish sound, for every kind of movie: played here, when the DONE panel shows,
+        ' after the temporary files are cleaned up
+        _SndPlay VID_FINISHED_SND
         MM_ConvTitle "Conversion complete"
         Control(ConvPB).Value = 100
     Else
@@ -1411,8 +1414,6 @@ Sub MM_Convert
         MAP_BMPFILE_NAME$ = MAP_BMPFILE_NAME$ + "-PalColorMap.bmp"
         CREATE_PALETTE_BMP TARGET_FOLDER$ + MAP_BMPFILE_NAME$, _FALSE
     End If
-
-    _SndPlay VID_FINISHED_SND
 
     If NEW_VIDEO_PROJECT Then
         ChDir ".." + Slash$

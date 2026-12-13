@@ -503,8 +503,7 @@ Sub MM_M65Convert
         Exit Sub
     End If
 
-    ' ---- done
-    _SndPlay VID_FINISHED_SND
+    ' ---- done (MM_Finish plays the finish sound)
     S$ = "DONE !" + "\10;" + "\10;" + N$ + "\10;"
     If MM_Chk(M65PrgCB) Or MM_Chk(M65D81CB) Then S$ = S$ + Stem$ + ".PRG  (the player)" + "\10;"
     If MM_Chk(M65D81CB) Then
