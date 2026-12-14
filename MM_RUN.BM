@@ -90,6 +90,7 @@ Sub MM_ShowPage (mode As Integer)
     For I = 1 To MM_NDVD
         MM_Vis MM_DvdIDs(I), (mode = 2)
     Next
+    MM_QuitSpot (mode = 1)
     If mode = 0 Then MM_UpdateUI
 End Sub
 
@@ -720,6 +721,9 @@ Sub MM_Finish (ok As Integer, S$)
     MM_En OpenBtn, _TRUE
     MM_En BackBtn, _TRUE
     MM_Vis BackBtn, _TRUE
+    MM_QuitSpot _TRUE
+    MM_En QuitBtn, _TRUE
+    MM_Vis QuitBtn, _TRUE
     Control(ConvPB).Redraw = True
 End Sub
 

@@ -161,6 +161,39 @@ Function MM_BaseTop% (id As Long)
     If id >= 1 And id <= MM_LAY_N Then MM_BaseTop = MM_LAY_T(id) Else MM_BaseTop = Control(id).Top
 End Function
 
+Sub MM_SetLeft (id As Long, v As Long)
+    If id < 1 Then Exit Sub
+    If id <= MM_LAY_N Then MM_LAY_L(id) = v
+    Control(id).Left = MM_Sc(v)
+    If id <= MM_LAY_N Then Control(id).Width = MM_Sc(v + MM_LAY_W(id)) - Control(id).Left
+End Sub
+
+' a control's left, width and height in the form's own size
+Function MM_BaseLeft% (id As Long)
+    If id >= 1 And id <= MM_LAY_N Then MM_BaseLeft = MM_LAY_L(id) Else MM_BaseLeft = Control(id).Left
+End Function
+
+Function MM_BaseWidth% (id As Long)
+    If id >= 1 And id <= MM_LAY_N Then MM_BaseWidth = MM_LAY_W(id) Else MM_BaseWidth = Control(id).Width
+End Function
+
+' The Quit button is on the setup page (where the form designer put it) and, once a conversion
+' is over, on the conversion page: centred under Back to setup, one button row lower.
+Sub MM_QuitSpot (onConv As Integer)
+    Static sl As Long, st As Long, have As Integer
+    If QuitBtn < 1 Or BackBtn < 1 Or CancelBtn < 1 Then Exit Sub
+    If Not have Then sl = MM_BaseLeft(QuitBtn): st = MM_BaseTop(QuitBtn): have = _TRUE
+    If onConv Then
+        MM_SetLeft QuitBtn, MM_BaseLeft(BackBtn) + (MM_BaseWidth(BackBtn) - MM_BaseWidth(QuitBtn)) \ 2
+        ' the button rows are evenly spaced: Cancel, Test play, Back to setup, then Quit
+        MM_SetTop QuitBtn, MM_BaseTop(BackBtn) + (MM_BaseTop(BackBtn) - MM_BaseTop(CancelBtn)) \ 2
+    Else
+        MM_SetLeft QuitBtn, sl
+        MM_SetTop QuitBtn, st
+    End If
+    Control(QuitBtn).Redraw = _TRUE
+End Sub
+
 ' Watch the window size; lay the form out again once the window has kept one size for 0.3 s
 Sub MM_ResizeCheck
     Dim rw As Long, rh As Long, D As Double, s As Single, nw As Long, nh As Long
