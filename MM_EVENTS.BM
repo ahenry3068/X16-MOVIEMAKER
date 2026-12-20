@@ -75,16 +75,14 @@ Sub __UI_OnLoad
     MM_ApplyCommandSource
     MM_ShowPage 0
     MM_UpdateUI
-    MM_DEFSIZE_AT = Timer(.001) ' MM_DefaultSize, once the startup window events are through
 End Sub
 
-' The window size at startup: large enough that the conversion screen (SetMyScreen 900, 700 =
-' 75 x 35 cells) gets the terminal font at its own 20 pt and is drawn 1:1 in the preview box (the
-' smaller sizes it fell back to drew some letters unevenly).  Capped to the desktop; on a screen
-' too small for it the window grows as far as fits.  Returns true when the window was made bigger.
-' Called once, half a second after the form is loaded (sooner, the new form size is overwritten
-' by the first window's own resize event); a window already resized by then is left alone.
-Function MM_DefaultSize%
+' Called when the conversion page opens (MM_ShowPage 1): a window still at the form's own size (never resized)
+' is made large enough that the conversion screen (SetMyScreen 900, 700 = 75 x 35 cells) gets the
+' terminal font at its own 20 pt and is drawn 1:1 in the preview box (the smaller sizes it fell
+' back to drew some letters unevenly).  Capped to the desktop; on a screen too small for it the
+' window grows as far as fits.  Returns true when the window was made bigger.
+Function MM_ConvWindowSize%
     Dim bs As Long, s As Single, sh As Single, mw As Long, mh As Long
     If MM_LAY_N = 0 Or PreviewPB = 0 Then Exit Function
     If MM_LAY_S <> 1 Then Exit Function ' resized already
@@ -97,20 +95,15 @@ Function MM_DefaultSize%
     If MM_LAY_W(__UI_FormID) * s > mw Then s = mw / MM_LAY_W(__UI_FormID)
     If s <= 1 Then Exit Function
     MM_Relayout s
-    MM_DefaultSize = _TRUE
+    MM_ConvWindowSize = _TRUE
 End Function
 
 Sub __UI_BeforeUpdateDisplay
     If MM_NAMECHECK_AT <> 0 Then MM_NameCheckDue
     MM_ResizeCheck
-    If MM_DEFSIZE_AT > 0 Then
-        If Abs(Timer(.001) - MM_DEFSIZE_AT) > .5 Then
-            MM_DEFSIZE_AT = 0
-            If MM_DefaultSize Then MM_DEFSIZE_AT = -Timer(.001) ' the window grew: center it again shortly
-        End If
-    ElseIf MM_DEFSIZE_AT < 0 Then
-        ' the bigger window has been made by now (it grew from its old top left corner)
-        If Abs(Timer(.001) + MM_DEFSIZE_AT) > .3 Then MM_DEFSIZE_AT = 0: _ScreenMove _Middle
+    If MM_DEFSIZE_AT <> 0 Then
+        ' the window grown by MM_ConvWindowSize has been made by now (it grew from its old top left corner)
+        If Abs(Timer(.001) - MM_DEFSIZE_AT) > .3 Then MM_DEFSIZE_AT = 0: _ScreenMove _Middle
     End If
 End Sub
 

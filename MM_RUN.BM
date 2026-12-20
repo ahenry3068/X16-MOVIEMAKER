@@ -91,6 +91,10 @@ Sub MM_ShowPage (mode As Integer)
         MM_Vis MM_DvdIDs(I), (mode = 2)
     Next
     MM_QuitSpot (mode = 1)
+    ' the conversion page: a window never resized grows so its text screens get the 20 pt font
+    If mode = 1 Then
+        If MM_ConvWindowSize Then MM_DEFSIZE_AT = Timer(.001)
+    End If
     If mode = 0 Then MM_UpdateUI
 End Sub
 
