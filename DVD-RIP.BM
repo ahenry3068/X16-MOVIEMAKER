@@ -879,12 +879,12 @@ End Sub
 
 ' The finished MP4 becomes the source video (as "Choose Video..." would make it)
 Sub MM_DvdUse (F$)
+    If Not GetSource_Parameters(F$) Then MM_ShowPage 2: Exit Sub ' told the user; back to the DVD page
     TName$ = F$
     SUCCESS = _TRUE
     VIDEO_IS_PICKED = _TRUE
     NEW_VIDEO_PROJECT = _TRUE
     USE_EXISTING_FRAMEFOLDER = _FALSE
-    GetSource_Parameters TName$
     DName$ = TName$
     MM_SRCFILE$ = TName$
     MM_DVD_SRCFILE$ = TName$

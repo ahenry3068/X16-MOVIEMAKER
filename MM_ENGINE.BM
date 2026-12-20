@@ -3225,15 +3225,19 @@ Sub PIPE_CLEANUP
     PIPE_NEXT = PIPE_FIRST
 End Sub
 
-Sub GetSource_Parameters (VidFile$)
-    Dim TmpFile$, cmmd$, HW$, W$, H$
-    Dim L As Integer
+' Picture size of a video, read with ffprobe.  Returns false (and leaves Src_Width, Src_Height and
+' Src_Aspect as they were) when ffprobe is missing or cannot read the file, after telling the user.
+Function GetSource_Parameters% (VidFile$)
+    Dim TmpFile$, cmmd$, HW$, W$, H$, Why$
+    Dim L As Integer, FF As Integer
     Dim xPos As Integer
 
+    GetSource_Parameters = _FALSE
     TmpFile$ = _Trim$(VidFile$)
     If (Left$(TmpFile$, 1) <> Chr$(34)) And (InStr(1, TmpFile$, Chr$(32)) > 0) Then
         TmpFile$ = Chr$(34) + TmpFile$ + Chr$(34)
     End If
+    SAFE_KILL "vid.par"
     cmmd$ = "ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0  " + TmpFile$ + " > vid.par"
     _Dest _Console
     Color _RGB(255, 255, 255)
@@ -3242,19 +3246,42 @@ Sub GetSource_Parameters (VidFile$)
     Print
     Shell cmmd$
     MM_DestScr
-    Open "vid.par" For Input As #11
-    Line Input #11, HW$
-    Close #11
-    Kill "vid.par"
+    ' ffprobe missing or failing leaves vid.par empty (or not there at all)
+    HW$ = ""
+    If _FileExists("vid.par") Then
+        FF = FreeFile
+        Open "vid.par" For Input As FF
+        If Not EOF(FF) Then Line Input #FF, HW$
+        Close FF
+        SAFE_KILL "vid.par"
+    End If
     HW$ = _Trim$(HW$)
     L = Len(HW$)
     xPos = InStr(1, HW$, "x")
-    W$ = Left$(HW$, xPos - 1)
-    H$ = Right$(HW$, L - xPos)
+    If xPos > 1 Then
+        W$ = Left$(HW$, xPos - 1)
+        H$ = Right$(HW$, L - xPos)
+    End If
+    If Val(W$) < 1 Or Val(H$) < 1 Then
+        If Not IsInstalled("ffprobe") Then
+            Why$ = "ffprobe was not found." + CRLF + CRLF
+            Why$ = Why$ + "It comes with FFmpeg; install FFmpeg and start Movie Maker again."
+            $If MAC Then
+                Why$ = Why$ + CRLF + CRLF + "If it is installed (Homebrew puts it in /opt/homebrew/bin or /usr/local/bin), "
+                Why$ = Why$ + "that folder is not on the PATH Movie Maker was started with: start Movie Maker from a Terminal."
+            $End If
+        Else
+            Why$ = "ffprobe could not read the picture size of" + CRLF + _Trim$(VidFile$) + CRLF + CRLF
+            Why$ = Why$ + "The file may not be a video, may be damaged, or has no video stream."
+        End If
+        INFO_DIALOG "CANNOT READ VIDEO", Why$, "error"
+        Exit Function
+    End If
     Src_Height = Val(H$)
     Src_Width = Val(W$)
     Src_Aspect = Src_Width / Src_Height
-End Sub
+    GetSource_Parameters = _TRUE
+End Function
 
 Sub COUNT_IMAGE_COLORS
     Dim I As Long
@@ -4534,6 +4561,21 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
                 FFMPEG_ERROR = _TRUE
                 GoTo FFMPEG_DVD_OUT
             End If
+        Else
+            ' ffmpeg writes its progress file as soon as it starts: none after 30 seconds means
+            ' ffmpeg is missing (or could not be started)
+            WCOUNT = WCOUNT + 1
+            If WCOUNT > 600 Then
+                KILL_EXTRACTION
+                FFMPEG_ERROR = _TRUE
+                If HALT_ON_ERROR Then
+                    INFO_DIALOG "FFMPEG ERROR", "FFMPEG DID NOT START:" + CRLF + CRLF + FCmd$ + CRLF + CRLF + "Is ffmpeg installed and on your PATH ?", "ERROR"
+                    EXIT_MOVIEMAKER
+                ElseIf Not GotYES("FFMPEG ERROR", "FFMPEG DID NOT START:" + CRLF + CRLF + FCmd$ + CRLF + CRLF + "Is ffmpeg installed and on your PATH ?" + CRLF + CRLF + "Continue ?", _TRUE) Then
+                    EXIT_MOVIEMAKER
+                End If
+                GoTo FFMPEG_DVD_OUT
+            End If
         End If
         _Limit 20
     Loop Until _FileExists("ffmpeg-out.dat")
@@ -4572,9 +4614,9 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
         End If
         If LOF(9) > 0 Then
             Seek 9, LASTPOS + 1
-            Do
+            Do Until EOF(9) ' nothing new since the last pass: no line to read
                 GoSub GETNEXTLINE
-            Loop Until EOF(9)
+            Loop
             LASTPOS = Loc(9)
         End If
         Close 9
@@ -4595,7 +4637,7 @@ Sub RUN_FFMPEG (FCmd$, SubTitle$, HALT_ON_ERROR As Integer)
     MM_IN_FFMPEG = _FALSE
     Exit Sub
 
-    FFMPEG_DVD_OUT:
+    FFMPEG_DVD_OUT: ' (also: ffmpeg did not start)
     SAFE_KILL "ffmpeg-out.dat"
     _PutImage , SAVE_SCREEN, MY_DISPLAY
     _FreeImage SAVE_SCREEN
@@ -4682,13 +4724,16 @@ End Sub
 Sub CHOOSE_A_VIDEOFILE
     Dim VExtensions$
     VExtensions$ = "*.mpg|*.MPG|*.mpeg|*.MPEG|*.MP4|*.mp4|*.mkv|*.MKV|*.avi|*.AVI|*.mov|*.MOV|*.M4V|*.m4v|*.webm|*.WEBM"
-    TName$ = _OpenFileDialog$("X16 Movie Maker - Select Video File to Convert", "", VExtensions$, "Movie Files", 0)
-    If TName$ = "" Then Exit Sub
+    Dim F$
+    F$ = _OpenFileDialog$("X16 Movie Maker - Select Video File to Convert", "", VExtensions$, "Movie Files", 0)
+    If F$ = "" Then Exit Sub
+    ' a video ffprobe cannot read is not taken (the one chosen before, if any, stays)
+    If Not GetSource_Parameters(F$) Then SUCCESS = _FALSE: Exit Sub
+    TName$ = F$
     SUCCESS = _TRUE
     VIDEO_IS_PICKED = _TRUE
     NEW_VIDEO_PROJECT = _TRUE
     USE_EXISTING_FRAMEFOLDER = _FALSE
-    GetSource_Parameters (TName$)
     DName$ = TName$
 End Sub
 
@@ -4700,6 +4745,7 @@ Function GET_FRAME_INFO%
     If _FileExists("frames.data") Then
         Open "frames.data" For Input As 17
         For i = 1 To 3
+            If EOF(17) Then Exit For ' a short (or empty) frames.data: the missing values count as not found
             Line Input #17, tmp$
             PARSE_INFO tmp$
             Select Case LEFT_PARSE$

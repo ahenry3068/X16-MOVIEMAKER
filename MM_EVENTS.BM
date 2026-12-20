@@ -25,8 +25,7 @@ End Sub
 ' a video file or a frame folder given on the command line (after the form exists)
 Sub MM_ApplyCommandSource
     If GOT_A_COMMAND_FILE Then
-        GetSource_Parameters Command$(CFILE_NUMBER)
-        If Src_Width > 0 Then
+        If GetSource_Parameters(Command$(CFILE_NUMBER)) Then
             VIDEO_IS_PICKED = _TRUE
             NEW_VIDEO_PROJECT = _TRUE
             USE_EXISTING_FRAMEFOLDER = _FALSE
