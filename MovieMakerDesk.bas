@@ -56,6 +56,7 @@ End Declare
 '$Include:'MM_ASPECT.BM'
 '$Include:'MM_ENGINE.BM'
 '$Include:'K2-WRITER.BM'
+'$Include:'R88-WRITER.BM'
 '$Include:'TVD-WRITER.BM'
 '$Include:'MM_SHOWIT.BM'
 '$Include:'MM_FRONT.BM'

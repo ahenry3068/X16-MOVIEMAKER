@@ -107,6 +107,11 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "MEGA65 video  (Juggle65 .JGL, 320 x 200)"
     Control(__UI_NewID).CanHaveFocus = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB9", 330, 22, 10, 52, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "MiSTer video  (MiSTeRocket R88MOVIE .DAT)"
+    Control(__UI_NewID).CanHaveFocus = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "PlatNoteLB", 330, 22, 10, 80, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
@@ -371,6 +376,26 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "K2InfoLB", 330, 90, 10, 148, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "R88FpsLB", 80, 22, 10, 88, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Frame rate"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "R88FpsDD", 248, 24, 92, 86, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "R88PlayerCB", 330, 22, 10, 120, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Copy the player (R88PLAY.R88) with the movie"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "R88InfoLB", 330, 90, 10, 148, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
 
@@ -928,6 +953,7 @@ SUB __UI_AssignIDs
     TypeRB7 = __UI_GetID("TypeRB7")
     TypeRB4 = __UI_GetID("TypeRB4")
     TypeRB8 = __UI_GetID("TypeRB8")
+    TypeRB9 = __UI_GetID("TypeRB9")
     PlatNoteLB = __UI_GetID("PlatNoteLB")
     PlatNote2LB = __UI_GetID("PlatNote2LB")
     OutFR = __UI_GetID("OutFR")
@@ -980,6 +1006,10 @@ SUB __UI_AssignIDs
     K2SizeDD = __UI_GetID("K2SizeDD")
     K2PlayerCB = __UI_GetID("K2PlayerCB")
     K2InfoLB = __UI_GetID("K2InfoLB")
+    R88FpsLB = __UI_GetID("R88FpsLB")
+    R88FpsDD = __UI_GetID("R88FpsDD")
+    R88PlayerCB = __UI_GetID("R88PlayerCB")
+    R88InfoLB = __UI_GetID("R88InfoLB")
     TallCB = __UI_GetID("TallCB")
     AspectCB = __UI_GetID("AspectCB")
     ColFR = __UI_GetID("ColFR")

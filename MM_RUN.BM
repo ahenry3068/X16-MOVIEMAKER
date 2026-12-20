@@ -166,7 +166,7 @@ End Sub
 ' ---------------------------------------------------------------------------------
 Sub MM_ApplyCommon
     Dim dd As Integer, X$, tmp$
-    GO_SPRITE = _FALSE: GO_BITMAP = _FALSE: FOR_AMIGA = _FALSE: FOR_VGA = _FALSE: FOR_K2 = _FALSE: FOR_TVD = _FALSE: TVD_INTERNAL = _FALSE: VGA_VESA = _FALSE
+    GO_SPRITE = _FALSE: GO_BITMAP = _FALSE: FOR_AMIGA = _FALSE: FOR_VGA = _FALSE: FOR_K2 = _FALSE: FOR_R88 = _FALSE: FOR_TVD = _FALSE: TVD_INTERNAL = _FALSE: VGA_VESA = _FALSE
     VGA_16C = _FALSE: VGA16_BARS = _FALSE
     GO_DESKTOP_VIDEO = _FALSE: EXPERT_MODE = _FALSE: Bit_Map_Mode = _FALSE
     MAKE_SECTOR_VIDEO = _FALSE: ENABLE_SPI_SPRITES = _FALSE: DO_JPG = _FALSE: DO_WEBP = _FALSE
@@ -263,6 +263,7 @@ Sub MM_Apply
         Case MM_VGA: MM_ApplyVGA
         Case MM_AMIGA: MM_ApplyAmiga
         Case MM_K2: MM_ApplyK2
+        Case MM_R88: MM_ApplyR88
     End Select
     ' fast loading only for 8 bit videos (the old rule of MAIN_MENU)
     If (GO_BITMAP And X_BITS = 8) Or (GO_SPRITE And (Not Make4BPP_VIDEO)) Then
@@ -471,6 +472,40 @@ Sub MM_ApplyK2
     DO_USE_FASTENCODING = _FALSE ' always ImageMagick (255 colours)
     K2_HGT = M_H ' 176 (hi-res) or 132 (lo-res)
     K2_PLAYER = (MM_Chk(K2PlayerCB) <> 0)
+End Sub
+
+' MiSTer (SlithyMatt's MiSTeRocket core): its own output, R88-WRITER.BM writing the R88MOVIE records.
+' The frames come through the engine's shared 8 bit pipeline (as the VGA, K2 and Tandy outputs do):
+' 255 colours a frame from ImageMagick, a 24 bit palette, the picture fitted at its own shape
+Sub MM_ApplyR88
+    WIDE_DISPLAY = _FALSE
+    K_TYPE = _FALSE
+    WANT_A_TALLVIDEO = _FALSE
+    FOR_VGA = _TRUE ' the shared 8 bit frame pipeline; FOR_R88 turns its output into R88MOVIE records
+    FOR_R88 = _TRUE
+    VGA_13H = _FALSE: VGA_MODEX = _FALSE: VGA_16C = _FALSE: VGA16_BARS = _FALSE: VGA_VESA = _FALSE
+    EXPERT_MODE = _FALSE
+    Use_EMBEDDED_FramePalette = _TRUE
+    EXT_PALETTE_ON = _FALSE
+    MAKE_SECTOR_VIDEO = _TRUE
+    IN_SPI_BITMAP = _TRUE
+    GrayScaleVideo = _FALSE
+    X_BITS = 8
+    SECTOR_CHOICE = 4
+    X_PALMODE = COLOR_MODE
+    ImageWidth = 320
+    ImageHeight = M_H ' 240, or fewer lines for a wide picture (letterboxed by the player)
+    GO_BITMAP = _TRUE
+    SetBitMapMode
+    DoPadFrame = _FALSE
+    PALETTE_SHIFTING_ENABLED = _FALSE
+    UsedCols$ = "255" ' palette entry 0 is kept black (the bars): 255 colours, moved up to 1-255 by R88_PutFrame
+    ' Automatic dither = none (dither noise flickers from frame to frame); a dither chosen in the list is used
+    If Not USER_CHOSEN_DITHER Then DITH_STR = " -dither None "
+    Interleave_Audio = _FALSE ' the sound goes into the R88 records, not PCM audio frames
+    DO_USE_FASTENCODING = _FALSE ' always ImageMagick (255 colours)
+    R88_HGT = M_H
+    R88_PLAYER = (MM_Chk(R88PlayerCB) <> 0)
 End Sub
 
 ' Tandy 1000 TVD1 (the VGA / MS-DOS drop down's 5th choice): the VGA engine path with 4 bit frames
@@ -809,6 +844,10 @@ Sub MM_Convert
     If TVDRUN Then
         If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".TVD"
     End If
+    If MM_Type = MM_R88 Then
+        ' MiSTer: the OSD's Mount Data lists .DAT files
+        If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".DAT"
+    End If
     If MM_Type = MM_MEGA65 Then
         If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".JGL"
     End If
@@ -851,7 +890,7 @@ Sub MM_Convert
         MM_SetText OutTB, amis$
     End If
     ' Commander X16: the player keeps the name in a 96 byte buffer
-    If MM_Type <> MM_DESKTOP And MM_Type <> MM_VGA And MM_Type <> MM_AMIGA And Not K2RUN And Len(MM_CONV_NAME$) > X16_NAMEMAX Then
+    If MM_Type <> MM_DESKTOP And MM_Type <> MM_VGA And MM_Type <> MM_AMIGA And MM_Type <> MM_R88 And Not K2RUN And Len(MM_CONV_NAME$) > X16_NAMEMAX Then
         Dim x16s$
         x16s$ = MM_X16Short$(MM_CONV_NAME$)
         If Not GotYES("X16 FILE NAME", "The X16 player has room for names of up to " + _Trim$(Str$(X16_NAMEMAX)) + " characters (with the extension);" + CRLF + "this one has " + _Trim$(Str$(Len(MM_CONV_NAME$))) + "." + CRLF + CRLF + "Use  " + x16s$ + "  ?", _TRUE) Then Exit Sub
@@ -892,6 +931,8 @@ Sub MM_Convert
             SubPath$ = "AMIGA"
         ElseIf FOR_K2 Then
             SubPath$ = "K2"
+        ElseIf FOR_R88 Then
+            SubPath$ = "MISTER"
         ElseIf FOR_TVD Then
             SubPath$ = "TANDY"
         ElseIf FOR_VGA Then
@@ -920,8 +961,9 @@ Sub MM_Convert
         If MAKE_SECTOR_VIDEO And Not FOR_VGA Then SubPath$ = "SECTORALIGNED" + Slash$ + SubPath$
         PDirName$ = GetFileName$(TName$)
         If FOR_K2 And Not _DirExists("K2") Then MkDir "K2"
+        If FOR_R88 And Not _DirExists("MISTER") Then MkDir "MISTER"
         If FOR_TVD And Not _DirExists("TANDY") Then MkDir "TANDY"
-        If FOR_VGA And Not FOR_K2 And Not FOR_TVD And Not _DirExists("VGA") Then MkDir "VGA"
+        If FOR_VGA And Not FOR_K2 And Not FOR_TVD And Not FOR_R88 And Not _DirExists("VGA") Then MkDir "VGA"
         If FOR_AMIGA And Not _DirExists("AMIGA") Then MkDir "AMIGA"
         If (Not FOR_AMIGA) And (Not FOR_VGA) And OUT_OF_X16SPEC Then
             If Not _DirExists("DESK-VIDS") Then MkDir "DESK-VIDS"
@@ -976,6 +1018,7 @@ Sub MM_Convert
         ChDir FRAME_FOLDER$
         TMP$ = ".." + Slash$ + "audio.out"
         If FOR_K2 Then TMP$ = ".." + Slash$ + "audio.mp3"
+        If FOR_R88 Then TMP$ = ".." + Slash$ + "audio.s8"
         If FOR_TVD Then TMP$ = ".." + Slash$ + "audio.u8"
         If _FileExists(TMP$) Then
             SRC_AUDIOFILE$ = TMP$
@@ -1040,6 +1083,7 @@ Sub MM_Convert
     If NEW_VIDEO_PROJECT Then
         SRC_AUDIOFILE$ = ".." + Slash$ + "audio.out"
         If FOR_K2 Then SRC_AUDIOFILE$ = ".." + Slash$ + "audio.mp3"
+        If FOR_R88 Then SRC_AUDIOFILE$ = ".." + Slash$ + "audio.s8"
         If FOR_TVD Then SRC_AUDIOFILE$ = ".." + Slash$ + "audio.u8"
     End If
     If FOR_TVD Then
@@ -1056,6 +1100,13 @@ Sub MM_Convert
         If Not _FileExists(SRC_AUDIOFILE$) Then MAKE_SILENT_VIDEO = _TRUE
     End If
 
+    If FOR_R88 Then
+        Interleave_Audio = _FALSE
+        ' the sound is made now that the frames are counted: its length must be EXACTLY the video's
+        If NEW_VIDEO_PROJECT Then R88_MakeAudio SRC_AUDIOFILE$, FrameCount, Val(MovieFPS$)
+        If Not _FileExists(SRC_AUDIOFILE$) Then MAKE_SILENT_VIDEO = _TRUE
+    End If
+
     MoveDName$ = MovieName$
     AudioTrackName$ = GetFileName(MovieName$) + ".SVA"
 
@@ -1066,7 +1117,7 @@ Sub MM_Convert
 
     MovieName$ = TARGET_FOLDER$ + MovieName$
 
-    If Not Interleave_Audio And Not FOR_K2 And Not FOR_TVD Then
+    If Not Interleave_Audio And Not FOR_K2 And Not FOR_TVD And Not FOR_R88 Then
         AudioTrackName$ = TARGET_FOLDER$ + AudioTrackName$
         TargetName$ = AudioTrackName$
         If InStr(TargetName$, Chr$(32)) > 0 Then TargetName$ = Chr$(34) + TargetName$ + Chr$(34)
@@ -1111,6 +1162,9 @@ Sub MM_Convert
 
     If FOR_TVD Then
         DO_PART_VIDEO = _FALSE ' a Tandy movie is far below the FAT32 limit
+    ElseIf FOR_R88 Then
+        DO_PART_VIDEO = _FALSE ' one data disk: MiSTer's SD card is exFAT (no 4 GB limit)
+        DO_PARTS_PREVIEW = _FALSE
     ElseIf FOR_K2 Then
         ' a K2 movie past FAT32's 4 GB (about 101 minutes hi-res, 106 lo-res) is split like an SPV
         DO_PART_VIDEO = _FALSE
@@ -1227,6 +1281,8 @@ Sub MM_Convert
     S$ = _Trim$(Str$(FrameCount)) + " frames" + "\10;"
     If FOR_K2 Then
         S$ = S$ + "F256BMV1 (K2)   8 bit" + "\10;"
+    ElseIf FOR_R88 Then
+        S$ = S$ + "R88MOVIE (MiSTer)   8 bit" + "\10;"
     ElseIf FOR_TVD Then
         S$ = S$ + "TVD1 (Tandy 1000)   4 bit" + "\10;"
     Else
@@ -1250,6 +1306,21 @@ Sub MM_Convert
         S$ = S$ + "Video " + MM_Fmt$("###,###", (k2s - 3) * 512& * k2f) + "\10;"
         S$ = S$ + "Audio " + MM_Fmt$("###,###", 1536& * k2f) + "  (MP3" + Str$(k2kb) + " kbps)" + "\10;"
         S$ = S$ + "Total " + MM_Fmt$("###,###", k2s * 512& * k2f) + "\10;"
+        MM_ConvText S$
+        GoTo MM_K2PanelDone
+    End If
+    If FOR_R88 Then
+        ' MiSTer: every frame record the same size (palette, sound, picture) after the header and pre-roll
+        Dim r8b As Long, r8a As Long, r8f As Double
+        r8f = Val(MovieFPS$)
+        If MAKE_SILENT_VIDEO Then r8a = 0 Else r8a = R88_SoundBlocks(r8f)
+        r8b = 2 + r8a + (320 * ImageHeight + 511) \ 512
+        S$ = S$ + "Movie size:" + "\10;" + MM_Fmt$(TMP$, 512# * (1 + (R88_S(R88_LEAD) + 511) \ 512) + CDbl(FrameCount) * r8b * 512) + " bytes" + "\10;"
+        S$ = S$ + _Trim$(Str$(r8b)) + " blocks a frame" + "\10;"
+        S$ = S$ + "\10;" + "Data rates (bytes/sec)" + "\10;"
+        S$ = S$ + "Video " + MM_Fmt$("#,###,###", (2 + (320 * ImageHeight + 511) \ 512) * 512# * r8f) + "\10;"
+        If r8a > 0 Then S$ = S$ + "Audio " + MM_Fmt$("#,###,###", r8a * 512# * r8f) + "  (PCM 24414 Hz)" + "\10;"
+        S$ = S$ + "Total " + MM_Fmt$("#,###,###", r8b * 512# * r8f) + "\10;"
         MM_ConvText S$
         GoTo MM_K2PanelDone
     End If
@@ -1359,6 +1430,10 @@ Sub MM_Convert
             K2_Begin MovieName$, k2a$, FrameCount, Val(MovieFPS$), K2_KBPS, K2_HGT, 0, FrameCount
             PROCESS_THE_FRAMES 1, FrameCount
             K2_End
+        ElseIf FOR_R88 Then
+            R88_Begin MovieName$, k2a$, FrameCount, Val(MovieFPS$), R88_HGT
+            PROCESS_THE_FRAMES 1, FrameCount
+            R88_End GetFileName(MovieName$)
         ElseIf FOR_TVD Then
             Dim tva$
             tva$ = SRC_AUDIOFILE$
@@ -1388,7 +1463,15 @@ Sub MM_Convert
     If StartTime > EndT Then StartTime = StartTime - 86400
     ConversionTime = EndT - StartTime
 
-    If FOR_K2 Then
+    If FOR_R88 Then
+        Dim r8p$
+        If R88_PLAYER Then
+            r8p$ = R88_WritePlayer$(TARGET_FOLDER$ + "R88PLAY.R88")
+            If r8p$ <> "" Then INFO_DIALOG "MiSTer PLAYER", "The movie is made, but the player was not copied:" + CRLF + r8p$, "warning"
+        End If
+        If R88_ERR$ <> "" Then INFO_DIALOG "MiSTer MOVIE", R88_ERR$, "error"
+        If Wipe_TMP_Files And NEW_VIDEO_PROJECT Then SAFE_KILL SRC_AUDIOFILE$
+    ElseIf FOR_K2 Then
         Dim k2p$
         If K2_PLAYER Then
             If DO_PART_VIDEO Then
@@ -1468,6 +1551,12 @@ Sub MM_Convert
         ElseIf K2_PLAYER Then
             S$ = S$ + "\10;" + "Player: " + GetFileName(MovieName$) + ".pgz  (copy both to the SD card root)"
         End If
+    End If
+    If FOR_R88 Then
+        S$ = S$ + "\10;" + "\10;" + "MiSTer: 320 x " + _Trim$(Str$(R88_HGT)) + " at line " + _Trim$(Str$(R88_TOP)) + ", " + MovieFPS$ + " fps"
+        S$ = S$ + "\10;" + _Trim$(Str$(R88_RB)) + " blocks a frame, " + MM_Fmt$("#,###,###", R88_RB * 512# * Val(MovieFPS$)) + " bytes a second"
+        S$ = S$ + "\10;" + "Copy the .DAT to games/MiSTeRocket on the MiSTer's SD card."
+        If R88_PLAYER Then S$ = S$ + "\10;" + "Player: R88PLAY.R88 (copy it there too; Load Program, then Mount Data)"
     End If
     If FOR_TVD Then
         S$ = S$ + "\10;" + "\10;" + "Tandy TVD1: 160 x " + _Trim$(Str$(TVD_HGT)) + " band at line " + _Trim$(Str$(TVD_TOP)) + ", " + _Trim$(Str$(TVD_RATE)) + " Hz sound"

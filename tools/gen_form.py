@@ -26,6 +26,7 @@ add('RadioButton','TypeRB6',10,54,330,22,'TypeFR','Commodore Amiga video  (plana
 add('RadioButton','TypeRB7',10,54,330,22,'TypeFR','WildBits K2 video  (F256K2 / Jr2)','S')
 add('RadioButton','TypeRB4',10,54,330,22,'TypeFR','Desktop video  (no X16 limits)','S')
 add('RadioButton','TypeRB8',10,54,330,22,'TypeFR','MEGA65 video  (Juggle65 .JGL, 320 x 200)','S')
+add('RadioButton','TypeRB9',10,54,330,22,'TypeFR','MiSTer video  (MiSTeRocket R88MOVIE .DAT)','S')
 add('Label','PlatNoteLB',10,82,330,22,'TypeFR','','S',{'VA':1})
 add('Label','PlatNote2LB',10,104,330,22,'TypeFR','','S',{'VA':1})
 # ---- Output
@@ -81,6 +82,11 @@ add('Label','K2SizeLB',10,90,60,22,'ResFR','Preset','S',{'VA':1})
 add('DropdownList','K2SizeDD',72,88,268,24,'ResFR','','S')
 add('CheckBox','K2PlayerCB',10,122,330,22,'ResFR','Write the player (.pgz) with the movie','S')
 add('Label','K2InfoLB',10,150,330,90,'ResFR','','S',{'WRAP':1})
+# MiSTer (MiSTeRocket core): its own choices
+add('Label','R88FpsLB',10,90,80,22,'ResFR','Frame rate','S',{'VA':1})
+add('DropdownList','R88FpsDD',92,88,248,24,'ResFR','','S')
+add('CheckBox','R88PlayerCB',10,122,330,22,'ResFR','Copy the player (R88PLAY.R88) with the movie','S')
+add('Label','R88InfoLB',10,150,330,90,'ResFR','','S',{'WRAP':1})
 add('CheckBox','TallCB',10,230,146,22,'ResFR','Mark as TALL video','S')
 add('CheckBox','AspectCB',158,230,174,22,'ResFR','Keep original aspect','S')
 # ---- Color

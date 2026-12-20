@@ -1,0 +1,217 @@
+' R88-WRITER.BM -- writes R88MOVIE data disks (.DAT) for the ROCKET88 movie player on SlithyMatt's
+' MiSTeRocket MiSTer core (the core: github.com/SlithyMatt/misterocket; the player and the format:
+' github.com/ahenry3068/ROCKET88-MOVIEPLAYER, FORMAT.md).  The same files as the player's r88movie.py.
+'
+' 512 byte blocks, little endian:
+'   block 0      the header ("R88MOVIE", the picture's lines and top line, frames, the record layout,
+'                the PCM pitch, the frame clock, the pre-roll, the title)
+'   blocks 1..K  the pre-roll: the sound for the first R88_LEAD frames
+'   then one record a frame, R88_RB blocks each:
+'     blocks 0-1   the palette: 256 x R, G, B, 0 (entry 0 black: the letterbox bars use it)
+'     next A       a word (the sound bytes), then that many signed 8-bit samples (the sound for frame n + lead)
+'     next P       the picture: H lines of 320 bytes
+' The picture is 320 wide and fitted into 320 x 240 at its own shape (square pixels, as Mode X): a wide
+' picture is letterboxed (fewer lines, centred), a narrow one pillarboxed.  The sound is mono at
+' 24414.0625 Hz (PCM pitch $0800), shared out along the frames so it never drifts.
+
+' the picture's lines for a source shape (even, at most 240)
+Function R88_Height& (Aspect As Double)
+    Dim H As Long
+    If Aspect <= 0 Then R88_Height = 240: Exit Function
+    If Aspect >= 4 / 3 Then
+        H = _Round(320 / Aspect / 2) * 2
+        If H < 2 Then H = 2
+        If H > 240 Then H = 240
+    Else
+        H = 240
+    End If
+    R88_Height = H
+End Function
+
+' ffmpeg filter for the picture: scaled to its own shape inside 320 x 240, centred across 320
+Function R88_FitFilter$ (Aspect As Double, H As Long)
+    Dim PW As Long, PH As Long
+    If Aspect >= 4 / 3 Or Aspect <= 0 Then
+        PW = 320: PH = H
+    Else
+        PW = _Round(240 * Aspect / 2) * 2: PH = 240
+        If PW < 2 Then PW = 2
+        If PW > 320 Then PW = 320
+    End If
+    R88_FitFilter = ", scale=" + _Trim$(Str$(PW)) + ":" + _Trim$(Str$(PH)) + ":flags=lanczos,setsar=1,pad=320:" + _Trim$(Str$(H)) + ":(320-iw)/2:0:black"
+End Function
+
+Function R88_Rate# ()
+    R88_Rate = 100000000# / 2048 * R88_PITCH / 4096
+End Function
+
+' sound samples before frame n
+Function R88_S& (N As Long)
+    R88_S = _Round(CDbl(N) * R88_Rate / R88_FPS)
+End Function
+
+' the most sound bytes one frame carries (the counts alternate between the two nearest whole numbers)
+Function R88_MaxCount& (Fps As Double)
+    If Fps <= 0 Then Fps = 15
+    R88_MaxCount = -Int(-(R88_Rate / Fps))
+End Function
+
+' sound blocks a record needs at this frame rate (the count word and the samples)
+Function R88_SoundBlocks& (Fps As Double)
+    R88_SoundBlocks = (2 + R88_MaxCount(Fps) + 511) \ 512
+End Function
+
+' blocks in a frame record: palette, sound, picture
+Function R88_RecordBlocks& (Fps As Double, Hgt As Long, Silent As Integer)
+    Dim A As Long
+    If Silent Then A = 0 Else A = R88_SoundBlocks(Fps)
+    R88_RecordBlocks = 2 + A + (R88_W * Hgt + 511) \ 512
+End Function
+
+' ffmpeg: the sound as signed 8-bit mono at 24414 Hz, moved to t = 0 and padded or cut to exactly Secs
+Function R88_AudioCmd$ (Src$, Secs As Double, OutF$)
+    Dim T$
+    T$ = _Trim$(Str$(Int(Secs * 1000 + .5) / 1000))
+    R88_AudioCmd = "ffmpeg -y -i " + Src$ + " -map 0:a:0 -vn -af " + Chr$(34) + "aresample=async=1:first_pts=0,apad" + Chr$(34) + " -t " + T$ + " -ac 1 -ar " + _Trim$(Str$(_Round(R88_Rate))) + " -f s8 " + OutF$
+End Function
+
+' make the movie's sound once the frames are counted (the lead frames after the end are silence).
+' No audio track (or ffmpeg fails): no file, a silent movie
+Sub R88_MakeAudio (OutF$, Frames As Long, Fps As Double)
+    Dim Secs As Double
+    If _FileExists(OutF$) Then Kill OutF$
+    If Frames < 1 Or Fps <= 0 Then Exit Sub
+    Secs = (Frames + R88_LEAD + 1) / Fps
+    MM_ConvText "MiSTer sound: " + _Trim$(Str$(_Round(R88_Rate))) + " Hz 8 bit mono, " + _Trim$(Str$(Int(Frames / Fps * 10) / 10)) + " s (the video's length)"
+    RUN_FFMPEG R88_AudioCmd$(TName$, Secs, OutF$), "EXTRACTING AUDIO (MiSTer)", _FALSE
+End Sub
+
+Sub R88_Begin (FName$, Snd$, Frames As Long, Fps As Double, Hgt As Long)
+    Dim F As Long, I As Long, Z$, P$
+    R88_ERR$ = ""
+    R88_N = 0: R88_FRAMES = Frames: R88_FPS = Fps
+    R88_HGT = Hgt
+    If R88_HGT < 2 Or R88_HGT > 240 Then R88_HGT = 240
+    R88_TOP = (240 - R88_HGT) \ 2
+    ' the sound
+    R88_SNDLEN = 0
+    ReDim R88_SND(0 To 0) As _Unsigned _Byte
+    If Snd$ <> "" _AndAlso _FileExists(Snd$) Then
+        F = FreeFile
+        Open Snd$ For Binary As F
+        R88_SNDLEN = LOF(F)
+        If R88_SNDLEN > 0 Then
+            ReDim R88_SND(0 To R88_SNDLEN - 1) As _Unsigned _Byte
+            Get F, 1, R88_SND()
+        End If
+        Close F
+    End If
+    If R88_SNDLEN > 0 Then R88_A = R88_SoundBlocks(Fps) Else R88_A = 0
+    R88_P = (R88_W * R88_HGT + 511) \ 512
+    R88_RB = 2 + R88_A + R88_P
+    If R88_A > 0 Then R88_PRE = R88_S(R88_LEAD) Else R88_PRE = 0
+    R88_K = (R88_PRE + 511) \ 512
+    If _FileExists(FName$) Then Kill FName$
+    R88_LFN = MainLFN ' the converter's movie file number (its Cancel closes and removes it)
+    If R88_LFN = 0 Then R88_LFN = 20
+    Open FName$ For Binary As R88_LFN
+    Z$ = String$(512, 0)
+    Put R88_LFN, 1, Z$ ' the header is written last
+    If R88_K > 0 Then
+        P$ = String$(R88_K * 512, 0)
+        For I = 0 To R88_PRE - 1
+            If I < R88_SNDLEN Then Mid$(P$, I + 1, 1) = Chr$(R88_SND(I))
+        Next
+        Put R88_LFN, 513, P$
+    End If
+End Sub
+
+' one frame: ImageData (indices 0-254) and ImagePalette from the pipeline, as a record
+Sub R88_PutFrame
+    Dim B$, I As Long, J As Long, S0 As Long, S1 As Long, C As _Unsigned Long, P0 As Long
+    Dim Pix As Long
+    If R88_LFN = 0 Then Exit Sub
+    Pix = R88_W * R88_HGT
+    If UBound(ImageData) + 1 <> Pix Then
+        If R88_ERR$ = "" Then R88_ERR$ = "Frame " + _Trim$(Str$(R88_N + 1)) + " is not 320 x " + _Trim$(Str$(R88_HGT)) + "."
+        Exit Sub
+    End If
+    B$ = String$(R88_RB * 512, 0)
+    ' the palette: ImageMagick's 255 colours (0-254) move up to 1-255; entry 0 is black
+    For I = 0 To 254
+        C = ImagePalette(I)
+        Mid$(B$, (I + 1) * 4 + 1, 3) = Chr$(_Red32(C)) + Chr$(_Green32(C)) + Chr$(_Blue32(C))
+    Next
+    ' the sound for frame n + lead (silence past the end of the track)
+    If R88_A > 0 Then
+        S0 = R88_S(R88_N + R88_LEAD): S1 = R88_S(R88_N + R88_LEAD + 1)
+        Mid$(B$, 1025, 2) = MKI$(S1 - S0)
+        For I = S0 To S1 - 1
+            If I < R88_SNDLEN Then Mid$(B$, 1027 + I - S0, 1) = Chr$(R88_SND(I))
+        Next
+    End If
+    ' the picture, 1-255
+    P0 = (2 + R88_A) * 512
+    For I = 0 To Pix - 1
+        J = ImageData(I)
+        If J > 254 Then J = 254
+        Mid$(B$, P0 + I + 1, 1) = Chr$(J + 1)
+    Next
+    Put R88_LFN, (1 + R88_K + CDbl(R88_N) * R88_RB) * 512 + 1, B$
+    R88_N = R88_N + 1
+End Sub
+
+Sub R88_PutWord (H() As _Unsigned _Byte, P As Long, V As Long)
+    H(P) = V And 255: H(P + 1) = _ShR(V, 8) And 255
+End Sub
+
+Sub R88_PutLong (H() As _Unsigned _Byte, P As Long, V As _Unsigned Long)
+    H(P) = V And 255: H(P + 1) = _ShR(V, 8) And 255: H(P + 2) = _ShR(V, 16) And 255: H(P + 3) = _ShR(V, 24) And 255
+End Sub
+
+Sub R88_End (Title$)
+    Dim H(0 To 511) As _Unsigned _Byte
+    Dim I As Integer, S$, NCH As Long, PicAt As Long, T$
+    If R88_LFN = 0 Then Exit Sub
+    S$ = "R88MOVIE"
+    For I = 1 To 8: H(I - 1) = Asc(S$, I): Next
+    NCH = (R88_P + 15) \ 16
+    PicAt = R88_TOP * 320
+    H(8) = 1: H(9) = 0
+    R88_PutWord H(), 10, R88_HGT
+    R88_PutWord H(), 12, R88_TOP
+    R88_PutLong H(), 14, R88_N
+    R88_PutWord H(), 18, R88_RB
+    R88_PutWord H(), 20, R88_P
+    H(22) = R88_A
+    H(23) = NCH
+    R88_PutWord H(), 24, R88_PITCH
+    R88_PutLong H(), 26, _Round(R88_FPS / (100000000# / (400 * 16 * 262)) * 65536)
+    R88_PutWord H(), 30, R88_K
+    R88_PutWord H(), 32, R88_PRE
+    H(34) = R88_P - 16 * (NCH - 1)
+    R88_PutWord H(), 36, R88_W * R88_HGT - 8192 * (NCH - 1)
+    H(38) = _ShR(PicAt, 13)
+    R88_PutWord H(), 40, PicAt And &H1FFF
+    R88_PutWord H(), 42, _Round(R88_FPS * 100)
+    R88_PutLong H(), 44, 1 + R88_K
+    ' the title (plain ASCII, 63 characters at most)
+    T$ = ""
+    For I = 1 To Len(Title$)
+        If Asc(Title$, I) >= 32 And Asc(Title$, I) <= 126 Then T$ = T$ + Mid$(Title$, I, 1)
+    Next
+    T$ = Left$(T$, 63)
+    For I = 1 To Len(T$): H(63 + I) = Asc(T$, I): Next
+    Put R88_LFN, 1, H()
+    Close R88_LFN
+    R88_LFN = 0
+End Sub
+
+' the player (the same for every movie), next to the movie.  "" when it worked, else why not.
+Function R88_WritePlayer$ (OutFile$)
+    Dim P$
+    P$ = _Embedded$("r88player")
+    If Len(P$) < 16 Then R88_WritePlayer = "The player is missing from this build.": Exit Function
+    _WriteFile OutFile$, P$
+    R88_WritePlayer = ""
+End Function

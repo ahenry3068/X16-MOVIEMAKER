@@ -1,12 +1,12 @@
 # X16 Movie Maker
 
-**Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2 and Tandy 1000) from ordinary video files or DVDs.**
+**Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2, MEGA65, MiSTer and Tandy 1000) from ordinary video files or DVDs.**
 Version 2.5 · MIT-0 licensed · by Anthony W. Henry
 
 The X16 Movie Maker (`MakeX16Movie`) converts MP4, AVI, MOV, MKV, WebM and other common
 video files (or chapters straight from a DVD) into **SPV** videos that play on the Commander X16,
 plus MS-DOS (VGA, Mode X, 16 color and VESA), Amiga and desktop-only variants. It also makes
-**WildBits K2** `.vid` videos (F256BMV1, for SprySloth's K2 video player) and **Tandy 1000** `.TVD` videos. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
+**WildBits K2** `.vid` videos (F256BMV1, for SprySloth's K2 video player), **MiSTer** `.DAT` movies (for SlithyMatt's MiSTeRocket core) and **Tandy 1000** `.TVD` videos. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
 with a graphical window built with InForm-PE.
 
 Its companion, the desktop **X16 Movie Player** (`PLAYMOVIES-VID`), which plays SPV videos
@@ -52,10 +52,11 @@ control and font is laid out again at the new size, so the text stays sharp.
 | VGA / MS-DOS video | MS-DOS, VGA Mode 13h and Mode X (and 16 color). Played with the [PLAYSPV](https://github.com/ahenry3068/MSDOS-SPV-PLAYER) DOS player. Also **VESA 640 x 480 / 800 x 600** (256 colours, played with `PLAYVSPV.EXE`, written next to the video; needs a VBE 2.0 BIOS and XMS) and **Tandy 1000 TVD** (160 x 150 to 160 x 200, 16 colours, for TPLAY; see `README-TANDY.md`) |
 | Commodore Amiga video | Amiga |
 | WildBits K2 video | F256K2 / Jr2: an `F256BMV1` `.vid` (320 x 176 at 12 fps or 320 x 132 at 15 fps, 255 colours a frame, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
+| MiSTer video | MiSTer, [MiSTeRocket core](https://github.com/SlithyMatt/misterocket): an `R88MOVIE` `.DAT` data disk (320 x 240 or letterboxed, 255 colours a frame from a 24-bit palette, 8-bit PCM sound, up to 24 fps) and the [ROCKET88 movie player](https://github.com/ahenry3068/ROCKET88-MOVIEPLAYER) `R88PLAY.R88`. See `README-R88.md` |
 | MEGA65 video | MEGA65: a **Juggle65** `.JGL` (320 x 200, 256 colours, Lossless or Cinema codec, PCM / ADPCM sound) with its `.PRG` player and optionally a `.D81`. Encoded by Tiwaz's `juggle65` tool, which Movie Maker runs. See `README-MEGA65.md` |
 
 The **Output type** frame starts with a platform drop down: Commander X16 (the default),
-MS-DOS, Commodore Amiga, WildBits K2, MEGA65 and Desktop. Only the formats of the picked platform are
+MS-DOS, Commodore Amiga, WildBits K2, MEGA65, MiSTer and Desktop. Only the formats of the picked platform are
 shown, so a normal X16 conversion stays simple. The Desktop-only extras (larger frames, more than
 15 fps, JPEG / WebP frames) apply only to the Desktop platform; X16 types always stay within the
 X16 limits.
@@ -115,7 +116,7 @@ parts player `PLAYPARTS.PRG`) next to videos that need them.
   with the author's permission) beside the program, and the `MMFASTFRAME`
   helper (built from `MMFASTFRAME.bas`) for fast frame loading.
 - The MS-DOS players `PLAYSPV.EXE` and `PLAYVSPV.EXE` (VESA), the X16 player templates and the
-  WildBits K2 player template (`K2PLAY-TEMPLATE.PGZ`) are included for embedding.
+  WildBits K2 player template (`K2PLAY-TEMPLATE.PGZ`) and the MiSTer movie player (`R88PLAY.R88`) are included for embedding.
 
 ### Build
 
@@ -131,13 +132,16 @@ Or from the command line: `qb64pe -x MakeX16Movie.bas`.
 ## Related repositories
 
 - **[VIDKIT](https://github.com/ahenry3068/VIDKIT):** the X16 library that plays SPV videos, and the full SPV format documentation.
-- **[SPV-VIDEOPLAYER](https://github.com/ahenry3068/SPV-VIDEOPLAYER):** the desktop X16 Movie Player for SPV, TVD and WildBits K2 videos (and ordinary videos through VLC).
+- **[SPV-VIDEOPLAYER](https://github.com/ahenry3068/SPV-VIDEOPLAYER):** the desktop X16 Movie Player for SPV, TVD, WildBits K2 and MiSTer videos (and ordinary videos through VLC).
+- **[ROCKET88-MOVIEPLAYER](https://github.com/ahenry3068/ROCKET88-MOVIEPLAYER):** the MiSTer movie player (`R88PLAY.R88`) the Maker copies next to MiSTer movies, its source, and the R88MOVIE format.
 - **[MSDOS-SPV-PLAYER](https://github.com/ahenry3068/MSDOS-SPV-PLAYER):** the DOS players the Maker writes next to its videos: PLAYSPV (VGA / Mode X), PLAYVSPV (VESA) and TPLAY (Tandy 1000 TVD).
 
 ## Credits
 
 - **MEGA65 video (Juggle65):** by **Tiwaz**, MIT licensed. The `.JGL` format, the `juggle65` encoder that Movie Maker runs for MEGA65 output, and the MEGA65 players are his [Juggle65](https://github.com/TiwazM/Juggle65). See `README-MEGA65.md` and `LICENSE-JUGGLE65.txt`.
 - **WildBits K2 video player:** by **SprySloth**. The `.pgz` player that Movie Maker writes next to K2 videos is built from his [wildbits-mmu-video-player](https://github.com/cmassat/wildbits-mmu-video-player) source, and the K2 output follows his `convert.py` encoder. See `README-K2.md` and `LICENSE-K2PLAYER.txt`.
+
+- **MiSTeRocket:** the MiSTer core, its emulator and SDK are by **SlithyMatt**: [misterocket](https://github.com/SlithyMatt/misterocket) (GPL-3), with the [ROCKET88](https://github.com/SlithyMatt/rocket88) CPU. The movie player is built with his SDK. See `README-R88.md`.
 
 ## Status
 

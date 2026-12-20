@@ -57,6 +57,9 @@ Sub Showit
         If FOR_K2 And ImageHeight > 0 Then
             ' K2: square pixels on the 320 x 240 screen, 88 line pictures shown with every row twice
             If ImageHeight <= 120 Then ar = ImageWidth / (ImageHeight * 2) Else ar = ImageWidth / ImageHeight
+        ElseIf FOR_R88 And ImageHeight > 0 Then
+            ' MiSTer: square pixels on the 320 x 240 screen
+            ar = ImageWidth / ImageHeight
         ElseIf FOR_TVD And ImageHeight > 0 Then
             ' Tandy 1000: 160 x 200 fills the 4:3 screen, the default 150 line band is 16:9
             ar = (4 / 3) * (200 / ImageHeight)
@@ -103,6 +106,8 @@ Sub Showit
         tmp$ = tmp$ + GetFileName(MovieName$) + " (" + _Trim$(Str$(FrameCount)) + " frames)"
         If FOR_K2 Then
             tmp$ = tmp$ + " (WildBits K2)"
+        ElseIf FOR_R88 Then
+            tmp$ = tmp$ + " (MiSTer)"
         ElseIf FOR_TVD Then
             tmp$ = tmp$ + " (Tandy 1000 TVD)"
         ElseIf FOR_VGA And VGA_VESA Then
@@ -152,6 +157,9 @@ Sub Showit
         If FOR_K2 Then
             Tprint " {WHT}Format{GRN}: {LIGHT GREEN}F256BMV1   {YEL}"
             Tprint "{YEL} 8{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+        ElseIf FOR_R88 Then
+            Tprint " {WHT}Format{GRN}: {LIGHT GREEN}R88MOVIE   {YEL}"
+            Tprint "{YEL} 8{GRAY 1} Bits Per Pixel{RED}.{WHT}"
         ElseIf FOR_TVD Then
             Tprint " {WHT}Format{GRN}: {LIGHT GREEN}TVD1   {YEL}"
             Tprint "{YEL} 4{GRAY 1} Bits Per Pixel{RED}.{WHT}"
@@ -162,6 +170,8 @@ Sub Showit
         Tprint "   {WHT}Audio{GRN}: {LIGHT GREEN}"
         If FOR_K2 Then
             Tprint "MP3 {GRN}inside the {LIGHT GREEN}.vid{WHT}"
+        ElseIf FOR_R88 Then
+            Tprint "PCM {GRN}inside the {LIGHT GREEN}.DAT{WHT}"
         ElseIf FOR_TVD Then
             Tprint "SN76496 {GRN}inside the {LIGHT GREEN}.tvd{WHT}"
         ElseIf Interleave_Audio Then

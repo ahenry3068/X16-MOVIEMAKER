@@ -10,6 +10,7 @@ Const MM_VGA = 5
 Const MM_AMIGA = 6
 Const MM_K2 = 7 ' WildBits K2
 Const MM_MEGA65 = 8 ' MEGA65: Juggle65 .JGL, made by Tiwaz's juggle65 encoder (see MM_MEGA65.BM)
+Const MM_R88 = 9 ' MiSTer: SlithyMatt's MiSTeRocket core, R88MOVIE data disks (see R88-WRITER.BM)
 Dim Shared M65_TOOL$ ' juggle65 (juggle65.exe) next to Movie Maker, "" when it is not there
 Dim Shared MM_M65HID(1 To 400) As Long, MM_M65NHID As Integer ' controls hidden while MEGA65 is chosen
 Dim Shared MM_M65DIS(1 To 40) As Long, MM_M65NDIS As Integer ' Output controls greyed while MEGA65 is chosen

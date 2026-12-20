@@ -765,6 +765,28 @@ Dim Shared K2_ERR$
 Dim Shared K2_MP3FILE$
 ReDim Shared K2_MP3(0 To 0) As _Unsigned _Byte
 
+' ---- MiSTer output: R88MOVIE data disks for the ROCKET88 movie player on SlithyMatt's MiSTeRocket core
+'      (github.com/ahenry3068/ROCKET88-MOVIEPLAYER), see R88-WRITER.BM
+Const R88_W = 320
+Const R88_PITCH = &H0800 ' PCM pitch (4.12): 48828.125 Hz x $800 / $1000 = 24414.0625 Hz
+Const R88_LEAD = 3 ' the sound runs this many frames ahead of the picture
+Dim Shared FOR_R88 As Integer
+Dim Shared R88_LFN As Long
+Dim Shared R88_N As Long ' frames written
+Dim Shared R88_FRAMES As Long ' frames planned
+Dim Shared R88_FPS As Double
+Dim Shared R88_HGT As Long ' picture lines (240 or fewer: a wide picture is letterboxed)
+Dim Shared R88_TOP As Long ' its first line on the 240 line screen
+Dim Shared R88_RB As Long ' blocks in a frame record
+Dim Shared R88_P As Long ' picture blocks
+Dim Shared R88_A As Long ' sound blocks (0: silent)
+Dim Shared R88_K As Long ' pre-roll blocks
+Dim Shared R88_PRE As Long ' pre-roll sound bytes
+Dim Shared R88_PLAYER As Integer ' copy the player with the movie
+Dim Shared R88_ERR$
+ReDim Shared R88_SND(0 To 0) As _Unsigned _Byte
+Dim Shared R88_SNDLEN As Long
+
 ' ---- From DVD (DVD-RIP.BM)
 Const DVD_MAXDISC = 16
 Const DVD_MAXT = 99

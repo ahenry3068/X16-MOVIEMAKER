@@ -109,6 +109,15 @@ Sub MM_BuildAudioChoices (kind As Integer, fps As Double, as16 As Integer, stere
         Next
         Exit Sub
     End If
+    If kind = 5 Then
+        ' MiSTer: one choice, signed 8-bit mono at 24414 Hz (PCM pitch $0800)
+        MM_ANUM = 1
+        MM_ARATE(1) = R88_Rate
+        MM_AFRAME(1) = R88_MaxCount(fps)
+        MM_AIDX(1) = 1
+        MM_ADEF = 1
+        Exit Sub
+    End If
     If kind = 3 Then
         ' K2: MP3 bit rates whose bytes per frame fit the 1534 byte audio space of a block
         ' convert.py's standard rates (MP3_KBPS, 32 and 40 left out); the highest that fits is the default
@@ -199,6 +208,7 @@ Function MM_AudioKind%
         Case MM_VGA
             If MM_IsTvd Then MM_AudioKind = 4 Else MM_AudioKind = 1
         Case MM_K2: MM_AudioKind = 3
+        Case MM_R88: MM_AudioKind = 5
         Case MM_AMIGA: MM_AudioKind = 2
         Case MM_SPRITE
             If MM_Sel(ResDD) = 9 And MM_HB Then MM_AudioKind = 1 Else MM_AudioKind = 0
@@ -218,12 +228,14 @@ Sub MM_FillAudioList
     If key$ = MM_AUDLAST$ Then Exit Sub
     keep = 0
     If MM_AUDLAST$ <> "" Then keep = MM_Sel(AudioSizeDD)
-    If K = 3 Or K = 4 Then keep = 0 ' K2 / Tandy: a new frame rate means a new list; start at the default
+    If K = 3 Or K = 4 Or K = 5 Then keep = 0 ' K2 / Tandy: a new frame rate means a new list; start at the default
     MM_AUDLAST$ = key$
     ResetList AudioSizeDD
     For I = 1 To MM_ANUM
         If K = 3 Then
             S$ = _Trim$(Str$(_Round(MM_ARATE(I)))) + " kbps MP3   about " + _Trim$(Str$(MM_AFRAME(I))) + " bytes a frame"
+        ElseIf K = 5 Then
+            S$ = _Trim$(Str$(_Round(MM_ARATE(I)))) + " Hz  8 bit mono   about " + _Trim$(Str$(MM_AFRAME(I))) + " bytes a frame"
         ElseIf K = 4 Then
             S$ = _Trim$(Str$(_Round(MM_ARATE(I)))) + " Hz   " + _Trim$(Str$(MM_AFRAME(I))) + " samples a frame"
         ElseIf K = 2 Then
@@ -268,6 +280,8 @@ Function MM_FastApplies%
             MM_FastApplies = (MM_Sel(VgaDD) < 4) ' (16 color and Tandy: ImageMagick)
         Case MM_K2
             MM_FastApplies = _FALSE ' K2 frames always go through ImageMagick (255 colours, no dither)
+        Case MM_R88
+            MM_FastApplies = _FALSE ' MiSTer frames always go through ImageMagick (255 colours)
     End Select
 End Function
 
@@ -530,6 +544,11 @@ Sub MM_Calc
             If M_SEL = 5 Then M_BITS = 4: M_NCOLS = 16: M_W = TVD_W: M_H = MM_TvdHgt ' Tandy 1000 TVD1
             If M_SEL = 6 Then M_W = 640: M_H = 480 ' VESA (VTYPE 87, PLAYVSPV)
             If M_SEL = 7 Then M_W = 800: M_H = 600
+        Case MM_R88
+            ' MiSTer (MiSTeRocket): 320 wide, the source's shape with square pixels, 240 lines at most
+            M_BITS = 8: M_NCOLS = 255: M_W = 320
+            M_SEL = MM_Sel(R88FpsDD)
+            If VIDEO_IS_PICKED And Src_Aspect > 0 Then M_H = R88_Height(Src_Aspect) Else M_H = 240
         Case MM_K2
             ' WildBits K2 (SprySloth's MMU-window player): hi-res 320 x 176 at 12 fps, lo-res 320 x 132 at 15 fps
             M_BITS = 8: M_NCOLS = 255: M_W = 320
@@ -619,6 +638,8 @@ Sub MM_Calc
             If Val(M_DEFFPS$) > 15 And Not NO_LIMITS Then M_DEFFPS$ = "15"
         Case MM_K2
             If MM_Sel(K2SizeDD) = 2 Then M_DEFFPS$ = "15" Else M_DEFFPS$ = "12"
+        Case MM_R88
+            M_DEFFPS$ = MM_R88Fps$
         Case MM_AMIGA
             M_DEFFPS$ = "10"
             M_FLIMIT = 31
@@ -642,6 +663,7 @@ Sub MM_Calc
         MM_BuildAudioChoices 4, Val(M_FPS$), _FALSE, _FALSE
         If MM_ANUM = 0 Then M_ERR$ = "No Tandy sound rate (5000 6000 7200 8000 9600 11025 Hz) divides by " + M_FPS$ + " fps.": Exit Sub
     End If
+    If T = MM_R88 Then M_FPS$ = MM_R88Fps$ ' the frame rate from its own list
     If T = MM_K2 Then
         ' the preset's frame rate (the player's two measured formats)
         If MM_Sel(K2SizeDD) = 2 Then M_FPS$ = "15" Else M_FPS$ = "12"
@@ -662,3 +684,15 @@ Sub MM_Calc
     End If
 End Sub
 
+
+' the MiSTer frame rate chosen in its list (24 fps plays on a real MiSTer at the full 320 x 240)
+Function MM_R88Fps$
+    Select Case MM_Sel(R88FpsDD)
+        Case 1: MM_R88Fps = "10"
+        Case 2: MM_R88Fps = "12"
+        Case 3: MM_R88Fps = "12.5"
+        Case 5: MM_R88Fps = "20"
+        Case 6: MM_R88Fps = "24"
+        Case Else: MM_R88Fps = "15"
+    End Select
+End Function

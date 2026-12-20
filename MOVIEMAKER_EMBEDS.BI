@@ -24,6 +24,9 @@ $Embed:'./PLAYPARTS.PRG','partplayer'
 ' 25 MHz SD core), built from TRYK2/K2PLAYER-MMU ("sh build-k2.sh template"); K2_WritePlayer writes the movie name
 ' into its K2NAME64 slot
 $Embed:'./K2PLAY-TEMPLATE.PGZ','k2player'
+' The MiSTer (MiSTeRocket) movie player: github.com/ahenry3068/ROCKET88-MOVIEPLAYER (GPL-3), the same for every
+' movie; R88_WritePlayer copies it next to the movie
+$Embed:'./R88PLAY.R88','r88player'
 
 Dim Shared ERROR_BEEP As Long
 Dim Shared BEEP1 As Long
