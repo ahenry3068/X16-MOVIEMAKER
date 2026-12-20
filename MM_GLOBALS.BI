@@ -811,3 +811,4 @@ ReDim Shared MM_LAY_F(0) As Long
 Dim Shared MM_LAY_N As Long, MM_LAY_S As Single ' controls recorded / current scale (1 = the form's own size)
 Dim Shared MM_SCR_S As Single ' the window scale the current text screen was made for
 Dim Shared MM_RZ_W As Long, MM_RZ_H As Long, MM_RZ_AT As Double ' last window size seen and when it changed
+Dim Shared MM_DEFSIZE_AT As Double ' when to give the window its default size (0 = done)
