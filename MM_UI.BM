@@ -213,7 +213,7 @@ Function MM_TargetFolder$
         Case MM_VGA
             If M_SEL = 5 Then SP$ = "TANDY" Else SP$ = "VGA"
         Case MM_K2: SP$ = "K2"
-        Case MM_R88: SP$ = "MISTER"
+        Case MM_R88: SP$ = "MISTER-R88"
         Case MM_MEGA65: SP$ = "MEGA65"
         Case Else
             If M_OUTSPEC Then

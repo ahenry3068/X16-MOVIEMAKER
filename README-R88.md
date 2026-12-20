@@ -14,7 +14,7 @@ The player, its source, a stand-alone converter (`r88movie.py`) and the format a
    - **Frame rate:** 10, 12, 12.5, 15 (the default), 20 or 24 fps. 24 fps at the full 320 x 240 plays on a real MiSTer.
    - **Copy the player (R88PLAY.R88) with the movie:** the player is the same for every movie, so one copy on the SD card is enough.
 3. The sound is fixed: 8-bit mono at 24414 Hz.
-4. The output goes to `x16vidprojects/MISTER/<source name>/`.
+4. The output goes to `x16vidprojects/MISTER-R88/<source name>/`.
 
 ## Watching it on a MiSTer
 

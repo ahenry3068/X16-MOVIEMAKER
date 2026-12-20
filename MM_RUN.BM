@@ -932,7 +932,7 @@ Sub MM_Convert
         ElseIf FOR_K2 Then
             SubPath$ = "K2"
         ElseIf FOR_R88 Then
-            SubPath$ = "MISTER"
+            SubPath$ = "MISTER-R88"
         ElseIf FOR_TVD Then
             SubPath$ = "TANDY"
         ElseIf FOR_VGA Then
@@ -961,7 +961,7 @@ Sub MM_Convert
         If MAKE_SECTOR_VIDEO And Not FOR_VGA Then SubPath$ = "SECTORALIGNED" + Slash$ + SubPath$
         PDirName$ = GetFileName$(TName$)
         If FOR_K2 And Not _DirExists("K2") Then MkDir "K2"
-        If FOR_R88 And Not _DirExists("MISTER") Then MkDir "MISTER"
+        If FOR_R88 And Not _DirExists("MISTER-R88") Then MkDir "MISTER-R88"
         If FOR_TVD And Not _DirExists("TANDY") Then MkDir "TANDY"
         If FOR_VGA And Not FOR_K2 And Not FOR_TVD And Not FOR_R88 And Not _DirExists("VGA") Then MkDir "VGA"
         If FOR_AMIGA And Not _DirExists("AMIGA") Then MkDir "AMIGA"
