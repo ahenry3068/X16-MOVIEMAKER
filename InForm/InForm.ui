@@ -562,7 +562,7 @@ SUB __UI_ProcessInput
         IF Control(__UI_FormID).CanResize <> __UI_CurrentResizeStatus THEN
             __UI_CurrentResizeStatus = Control(__UI_FormID).CanResize
             IF __UI_CurrentResizeStatus THEN
-                _RESIZE ON
+                _RESIZE ON, _STRETCH
             ELSE
                 _RESIZE OFF
             END IF
