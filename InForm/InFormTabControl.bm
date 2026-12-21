@@ -276,5 +276,5 @@ SUB __UI_DrawTabControl (This AS __UI_ControlTYPE)
         _DEST 0
     END IF
 
-    IF This.HelperCanvas < -1 THEN _PUTIMAGE (This.Left, This.Top), This.HelperCanvas
+    IF This.HelperCanvas < -1 THEN _PUTIMAGE (This.Left, This.Top), This.HelperCanvas, 0 'onto the screen (see __UI_DrawFrame)
 END SUB

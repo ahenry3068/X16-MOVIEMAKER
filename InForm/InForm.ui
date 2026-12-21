@@ -7063,6 +7063,8 @@ SUB __UI_DrawInputLockedNotice
 END SUB
 
 SUB __UI_MakeHardwareImage (This AS LONG)
+    'Movie Maker: no hardware images (see __UI_MakeHardwareImageFromCanvas)
+    EXIT SUB
     IF This >= -1 _ORELSE __UI_DesignMode THEN EXIT SUB
 
     DIM TempCanvas AS LONG: TempCanvas = _COPYIMAGE(This, 33)
@@ -7074,6 +7076,13 @@ END SUB
 
 '---------------------------------------------------------------------------------
 SUB __UI_MakeHardwareImageFromCanvas (This AS __UI_ControlTYPE)
+    'Movie Maker: every canvas stays a software image.  A hardware image is drawn by the display
+    'thread from a queue of commands, and while the conversion preview runs the progress bar and
+    'the preview box are remade (their old hardware images freed) about 25 times a second.  When the
+    'window is made bigger, QB64 redraws from that queue and could reach an image already freed:
+    'a segmentation fault in set_render_source (seen with QB64-PE 4.7 / 4.8 on Linux).  Software
+    'canvases are put on the screen page each frame, as the controls inside frames always were.
+    EXIT SUB
     IF This.ID = 0 _ORELSE This.Canvas >= -1 _ORELSE __UI_DesignMode THEN EXIT SUB
 
     'Convert to hardware images only those that aren't contained in a frame
@@ -9613,7 +9622,8 @@ SUB __UI_DrawFrame (This AS __UI_ControlTYPE)
     END IF
 
     _FONT This.Font
-    IF This.HelperCanvas < -1 THEN _PUTIMAGE (This.Left, This.Top - uspacing& \ 2), This.HelperCanvas
+    'onto the screen: when the frame was not redrawn above, _DEST is still whatever drew last (a hardware image goes to the screen anyway, a software one would not)
+    IF This.HelperCanvas < -1 THEN _PUTIMAGE (This.Left, This.Top - uspacing& \ 2), This.HelperCanvas, 0
 END SUB
 
 '---------------------------------------------------------------------------------
