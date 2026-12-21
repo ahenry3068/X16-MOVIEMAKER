@@ -1383,6 +1383,7 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     End If
     If FOR_AMIGA Then
         AR = Make_AmigaAudio
+        MM_DestScr ' the audio routine leaves the console as _Dest: the blue background went there (red in a terminal)
         Color _RGB(255, 255, 255), _RGB(0, 0, 180)
         Cls
         ShowLogo
@@ -1392,6 +1393,7 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
 
     If MAKE_SECTOR_VIDEO Then
         AR = Make_SectorAligned_AUDIO
+        MM_DestScr ' the audio routine leaves the console as _Dest: the blue background went there (red in a terminal)
         Color _RGB(255, 255, 255), _RGB(0, 0, 180)
         Cls
         ShowLogo
