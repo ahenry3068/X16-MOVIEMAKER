@@ -1,12 +1,12 @@
 # X16 Movie Maker
 
-**Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2, MEGA65, MiSTer and Tandy 1000) from ordinary video files or DVDs.**
+**Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2, MEGA65, MiSTer, ZX Spectrum Next and Tandy 1000) from ordinary video files or DVDs.**
 Version 2.5 · MIT-0 licensed · by Anthony W. Henry
 
 The X16 Movie Maker (`MakeX16Movie`) converts MP4, AVI, MOV, MKV, WebM and other common
 video files (or chapters straight from a DVD) into **SPV** videos that play on the Commander X16,
 plus MS-DOS (VGA, Mode X, 16 color and VESA), Amiga and desktop-only variants. It also makes
-**WildBits K2** `.vid` videos (F256BMV1, for SprySloth's K2 video player), **MiSTer** `.DAT` movies (for SlithyMatt's MiSTeRocket core) and **Tandy 1000** `.TVD` videos. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
+**WildBits K2** `.vid` videos (F256BMV1, for SprySloth's K2 video player), **MiSTer** `.DAT` movies (for SlithyMatt's MiSTeRocket core), **ZX Spectrum Next** `.VID` videos (for the `.playvid` dot command in NextZXOS) and **Tandy 1000** `.TVD` videos. It is written in [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe),
 with a graphical window built with InForm-PE.
 
 Its companion, the desktop **X16 Movie Player** (`PLAYMOVIES-VID`), which plays SPV videos
@@ -53,10 +53,11 @@ control and font is laid out again at the new size, so the text stays sharp.
 | Commodore Amiga video | Amiga |
 | WildBits K2 video | F256K2 / Jr2: an `F256BMV1` `.vid` (320 x 176 at 12 fps or 320 x 132 at 15 fps, 255 colours a frame, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
 | MiSTer video | MiSTer, [MiSTeRocket core](https://github.com/SlithyMatt/misterocket): an `R88MOVIE` `.DAT` data disk (320 x 240 or letterboxed, 255 colours a frame from a 24-bit palette, 8-bit PCM sound, up to 24 fps) and the [ROCKET88 movie player](https://github.com/ahenry3068/ROCKET88-MOVIEPLAYER) `R88PLAY.R88`. See `README-R88.md` |
+| ZX Spectrum Next video | ZX Spectrum Next: a `.VID` for the `.playvid` dot command by Allen Albright (aralbrec), which is part of NextZXOS (no player to copy). Formats 0 (320 x 240, 16.7 fps, stereo), 2 (256 x 240, 16.7 fps, 31 kHz stereo) and 4 (256 x 192, 25 fps, mono): 256 colours a frame from the Next's 512, 8-bit PCM sound. Past 4 GB it goes on in `NAME2.VID`, ... See `README-ZXN.md` |
 | MEGA65 video | MEGA65: a **Juggle65** `.JGL` (320 x 200, 256 colours, Lossless or Cinema codec, PCM / ADPCM sound) with its `.PRG` player and optionally a `.D81`. Encoded by Tiwaz's `juggle65` tool, which Movie Maker runs. See `README-MEGA65.md` |
 
 The **Output type** frame starts with a platform drop down: Commander X16 (the default),
-MS-DOS, Commodore Amiga, WildBits K2, MEGA65, MiSTer and Desktop. Only the formats of the picked platform are
+MS-DOS, Commodore Amiga, WildBits K2, MEGA65, MiSTer, ZX Spectrum Next and Desktop. Only the formats of the picked platform are
 shown, so a normal X16 conversion stays simple. The Desktop-only extras (larger frames, more than
 15 fps, JPEG / WebP frames) apply only to the Desktop platform; X16 types always stay within the
 X16 limits.
@@ -141,6 +142,7 @@ Or from the command line: `qb64pe -x MakeX16Movie.bas`.
 - **MEGA65 video (Juggle65):** by **Tiwaz**, MIT licensed. The `.JGL` format, the `juggle65` encoder that Movie Maker runs for MEGA65 output, and the MEGA65 players are his [Juggle65](https://github.com/TiwazM/Juggle65). See `README-MEGA65.md` and `LICENSE-JUGGLE65.txt`.
 - **WildBits K2 video player:** by **SprySloth**. The `.pgz` player that Movie Maker writes next to K2 videos is built from his [wildbits-mmu-video-player](https://github.com/cmassat/wildbits-mmu-video-player) source, and the K2 output follows his `convert.py` encoder. See `README-K2.md` and `LICENSE-K2PLAYER.txt`.
 
+- **ZX Spectrum Next video:** the `.VID` format and its player, the `.playvid` dot command, are by **Allen Albright (aralbrec)**, part of the NextZXOS distribution ([source](https://gitlab.com/thesmog358/tbblue), `src/c/DotCommands/playvid`). Movie Maker only writes the files. See `README-ZXN.md`.
 - **MiSTeRocket:** the MiSTer core, its emulator and SDK are by **SlithyMatt**: [misterocket](https://github.com/SlithyMatt/misterocket) (GPL-3), with the [ROCKET88](https://github.com/SlithyMatt/rocket88) CPU. The movie player is built with his SDK. See `README-R88.md`.
 
 ## Status

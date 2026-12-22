@@ -2,9 +2,9 @@
 ' One main form replaces every menu, dialog and prompt of the old text mode program.
 ' Included AFTER InForm.bi, the form (.frm), MM_SHIM.BM and the engine.
 
-Dim Shared MM_TypeRB(1 To 9) As Long
+Dim Shared MM_TypeRB(1 To 10) As Long
 ' ---- Output type: a platform drop-down (PlatDD) over that platform's own format radios
-Const PLAT_X16 = 1, PLAT_DOS = 2, PLAT_AMIGA = 3, PLAT_K2 = 4, PLAT_M65 = 5, PLAT_R88 = 6, PLAT_DESK = 7, PLAT_MAX = 7
+Const PLAT_X16 = 1, PLAT_DOS = 2, PLAT_AMIGA = 3, PLAT_K2 = 4, PLAT_M65 = 5, PLAT_R88 = 6, PLAT_ZXN = 7, PLAT_DESK = 8, PLAT_MAX = 8
 Dim Shared MM_PLATLIST(1 To PLAT_MAX) As Integer ' drop-down line -> platform
 Dim Shared MM_PLATN As Integer                   ' lines in the drop-down
 Dim Shared MM_X16LASTT As Integer, MM_X16LASTHB As Integer ' the X16 format to return to
@@ -99,14 +99,14 @@ Function MM_Type%
     Dim I As Integer
     If Control(TypeRBHS).Value <> 0 Then MM_Type = MM_SPRITE: Exit Function
     MM_Type = MM_BITMAP
-    For I = 1 To 9
+    For I = 1 To 10
         If Control(MM_TypeRB(I)).Value <> 0 Then MM_Type = I: Exit Function
     Next
 End Function
 
 Sub MM_SetType (T As Integer)
     Dim I As Integer
-    For I = 1 To 9
+    For I = 1 To 10
         If I = T Then Control(MM_TypeRB(I)).Value = -1 Else Control(MM_TypeRB(I)).Value = 0
         Control(MM_TypeRB(I)).Redraw = True
     Next
@@ -123,6 +123,7 @@ Function MM_PlatOf% (T As Integer)
         Case MM_K2: MM_PlatOf = PLAT_K2
         Case MM_MEGA65: MM_PlatOf = PLAT_M65
         Case MM_R88: MM_PlatOf = PLAT_R88
+        Case MM_ZXN: MM_PlatOf = PLAT_ZXN
         Case MM_DESKTOP: MM_PlatOf = PLAT_DESK
         Case Else: MM_PlatOf = PLAT_X16
     End Select
@@ -136,6 +137,7 @@ Function MM_PlatName$ (P As Integer)
         Case PLAT_K2: MM_PlatName = "WildBits K2 (F256K2 / Jr2)  (by SprySloth)"
         Case PLAT_M65: MM_PlatName = "MEGA65  (Juggle65 by Tiwaz)"
         Case PLAT_R88: MM_PlatName = "MiSTer  (MiSTeRocket core by SlithyMatt)"
+        Case PLAT_ZXN: MM_PlatName = "ZX Spectrum Next  (.playvid by Allen Albright)"
         Case PLAT_DESK: MM_PlatName = "Desktop  (PLAYMOVIES-VID, no X16 limits)"
     End Select
 End Function
@@ -179,6 +181,7 @@ Sub MM_PlatformUI (T As Integer)
     MM_Vis TypeRB7, (P = PLAT_K2)
     MM_Vis TypeRB8, (P = PLAT_M65)
     MM_Vis TypeRB9, (P = PLAT_R88)
+    MM_Vis TypeRB10, (P = PLAT_ZXN)
     MM_Vis TypeRB4, (P = PLAT_DESK)
     ' one-format platforms: two lines on what it makes and where it plays
     Select Case P
@@ -187,6 +190,7 @@ Sub MM_PlatformUI (T As Integer)
         Case PLAT_K2: N$ = "F256BMV1 .vid with MP3 sound, and": L$ = "SprySloth's K2 player (.pgz), 25 MHz SD core"
         Case PLAT_M65: N$ = "256 colours, a palette per scene, PCM sound;": L$ = "encoded and played by Tiwaz's Juggle65"
         Case PLAT_R88: N$ = "320 x 240, 255 colours a frame, PCM sound,": L$ = "played by R88PLAY.R88 (ROCKET88 movie player)"
+        Case PLAT_ZXN: N$ = "Layer 2, 256 colours a frame, PCM sound,": L$ = "played by .playvid (part of NextZXOS)"
         Case PLAT_DESK: N$ = "Full colour or beyond the X16 limits:": L$ = "plays in PLAYMOVIES-VID and the library only"
         Case Else: N$ = "": L$ = ""
     End Select
@@ -215,6 +219,7 @@ Sub MM_PlatformPicked
         Case PLAT_K2: MM_SetType MM_K2
         Case PLAT_M65: MM_SetType MM_MEGA65
         Case PLAT_R88: MM_SetType MM_R88
+        Case PLAT_ZXN: MM_SetType MM_ZXN
         Case PLAT_DESK
             MM_SetType MM_DESKTOP
             MM_DeskWarn
@@ -330,7 +335,7 @@ Sub MM_Startup
     MM_FillGroups
     MM_TypeRB(1) = TypeRB1: MM_TypeRB(2) = TypeRB2: MM_TypeRB(3) = TypeRB3
     MM_TypeRB(4) = TypeRB4: MM_TypeRB(5) = TypeRB5: MM_TypeRB(6) = TypeRB6: MM_TypeRB(7) = TypeRB7
-    MM_TypeRB(8) = TypeRB8: MM_TypeRB(9) = TypeRB9
+    MM_TypeRB(8) = TypeRB8: MM_TypeRB(9) = TypeRB9: MM_TypeRB(10) = TypeRB10
 
     LOAD_VERA_DEFAULTPALETTES
     Restore RES_CHOICES
@@ -392,6 +397,8 @@ Sub MM_Startup
     ' MiSTer (MiSTeRocket)
     MM_FillDropdown R88FpsDD, "10 fps|12 fps|12.5 fps|15 fps|20 fps|24 fps"
     Control(R88FpsDD).Value = 4
+    MM_FillDropdown ZXNFmtDD, "0:  320 x 240  16.7 fps  stereo 15.6 kHz|2:  256 x 240  16.7 fps  stereo 31.1 kHz|4:  256 x 192  25 fps  mono 23.3 kHz"
+    Control(ZXNFmtDD).Value = 3
     MM_FillDropdown PartSizeDD, "0.5 GB|1 GB|1.5 GB|2 GB|2.5 GB|3 GB"
     Control(PartSizeDD).Value = 4
     MM_FillDropdown CropDD, "None  (wide source is marked WIDE)|Crop to 4:3|Letterbox to 4:3  (*Usually unnecessary*)|Crop ultra wide to 16:9"
@@ -591,7 +598,7 @@ Function MM_FormBits%
             End Select
         Case MM_SECTOR
             MM_FormBits = MM_BITSEL
-        Case MM_DESKTOP, MM_K2, MM_R88
+        Case MM_DESKTOP, MM_K2, MM_R88, MM_ZXN
             MM_FormBits = 8
         Case MM_VGA
             ' the 16 color choice (4th in the drop down) and the Tandy TVD (5th) are 4 bit videos
@@ -718,6 +725,11 @@ Function MM_AutoName$
         MM_AutoName = GetFileName(N$) + ".DAT"
         Exit Function
     End If
+    If MM_Type = MM_ZXN Then
+        ' ZX Next: the source's name with .VID (NextZXOS takes long names)
+        MM_AutoName = GetFileName(N$) + ".VID"
+        Exit Function
+    End If
     If MM_Type = MM_K2 Then
         ' K2: the X16's default name (with .vid), cut to the player's 52 characters
         Dim WasVGA As Integer
@@ -764,6 +776,11 @@ Sub MM_NameCheck
         If UCase$(GetFileExt(N$)) = ".DAT" Then Exit Sub
         Why$ = "The MiSTer's Mount Data lists .DAT files."
         Sg$ = GetFileName(N$) + ".DAT"
+    ElseIf T = MM_ZXN Then
+        If GetFileExt(N$) = "" Or UCase$(GetFileExt(N$)) = ".SPV" Then N$ = GetFileName(N$) + ".VID"
+        If UCase$(GetFileExt(N$)) = ".VID" Then Exit Sub
+        Why$ = ".playvid plays .VID files."
+        Sg$ = GetFileName(N$) + ".VID"
     ElseIf T = MM_MEGA65 Then
         If GetFileExt(N$) = "" Or UCase$(GetFileExt(N$)) = ".SPV" Then N$ = GetFileName(N$) + ".JGL"
         If MM_M65NameOK(N$) Then Exit Sub

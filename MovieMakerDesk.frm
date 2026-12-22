@@ -121,6 +121,12 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
     Control(__UI_NewID).Hidden = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB10", 10, 10, 0, 0, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "ZX Spectrum Next video  (.VID for .playvid)"
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).Hidden = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "PlatNoteLB", 10, 10, 0, 0, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
@@ -433,6 +439,24 @@ SUB __UI_LoadForm
     Control(__UI_NewID).Hidden = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "R88InfoLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "ZXNFmtLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Format"
+    Control(__UI_NewID).VAlign = __UI_Middle
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "ZXNFmtDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+    Control(__UI_NewID).Hidden = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "ZXNInfoLB", 10, 10, 0, 0, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
     Control(__UI_NewID).Hidden = True
@@ -1020,6 +1044,7 @@ SUB __UI_AssignIDs
     TypeRB4 = __UI_GetID("TypeRB4")
     TypeRB8 = __UI_GetID("TypeRB8")
     TypeRB9 = __UI_GetID("TypeRB9")
+    TypeRB10 = __UI_GetID("TypeRB10")
     PlatNoteLB = __UI_GetID("PlatNoteLB")
     PlatNote2LB = __UI_GetID("PlatNote2LB")
     OutFR = __UI_GetID("OutFR")
@@ -1076,6 +1101,9 @@ SUB __UI_AssignIDs
     R88FpsDD = __UI_GetID("R88FpsDD")
     R88PlayerCB = __UI_GetID("R88PlayerCB")
     R88InfoLB = __UI_GetID("R88InfoLB")
+    ZXNFmtLB = __UI_GetID("ZXNFmtLB")
+    ZXNFmtDD = __UI_GetID("ZXNFmtDD")
+    ZXNInfoLB = __UI_GetID("ZXNInfoLB")
     TallCB = __UI_GetID("TallCB")
     AspectCB = __UI_GetID("AspectCB")
     ColFR = __UI_GetID("ColFR")

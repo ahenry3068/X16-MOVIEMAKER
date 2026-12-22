@@ -592,6 +592,7 @@ End Sub
 Sub WRITE_BitMap_Frame_AndPalette
     If FOR_K2 Then K2_PutFrame: Exit Sub
     If FOR_R88 Then R88_PutFrame: Exit Sub
+    If FOR_ZXN Then ZXN_PutFrame: Exit Sub
     If FOR_TVD Then TVD_PutFrame: Exit Sub
     ' Dim Shared FOR_VGA As Integer
     ' Dim Shared VGA_MODEX As Integer
@@ -1186,7 +1187,7 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     End If
 
     SKIP_OVER_FFCOLORS:
-    If FOR_VGA And Not FOR_K2 And Not FOR_TVD And Not FOR_R88 Then
+    If FOR_VGA And Not FOR_K2 And Not FOR_TVD And Not FOR_R88 And Not FOR_ZXN Then
         ' Effective aspect: "Crop ultra wide to 16:9" (CROP_VIDEO = 3) makes the picture 16:9 first
         Dim VAsp As Double
         VAsp = Src_Aspect
@@ -1292,10 +1293,13 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     TRUE_FPS = (_Round(Val(MovieFPS$) * 100)) / 100
 
     F_Filter$ = " -vf " + Chr$(34) + "fps=" + MovieFPS$ + "/1"
+    If FOR_ZXN And ZXN_FMT <> 4 Then F_Filter$ = " -vf " + Chr$(34) + "fps=50/3" ' exactly (MovieFPS$ is 16.666667)
     If FOR_K2 Then
         F_Filter$ = F_Filter$ + K2_FitFilter$(Src_Aspect, ImageWidth, ImageHeight)
     ElseIf FOR_R88 Then
         F_Filter$ = F_Filter$ + R88_FitFilter$(Src_Aspect, ImageHeight)
+    ElseIf FOR_ZXN Then
+        F_Filter$ = F_Filter$ + ZXN_FitFilter$(ZXN_FMT)
     ElseIf FOR_TVD Then
         F_Filter$ = F_Filter$ + TVD_FitFilter$(ImageHeight)
     ElseIf Wipe_TMP_Files Or DO_JPG Then
@@ -1358,6 +1362,12 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
         If k2n > MM_ANUM Then k2n = MM_ANUM
         K2_KBPS = MM_ARATE(k2n)
         ' the MP3 itself is made by K2_MakeMp3 once the frames are counted (its length must match them)
+        MM_DestScr
+        Cls
+        Exit Sub
+    End If
+    If FOR_ZXN Then
+        ' ZX Next: the sound is made by ZXN_MakeAudio once the frames are counted (its length must match them)
         MM_DestScr
         Cls
         Exit Sub
@@ -4898,6 +4908,8 @@ Sub ABOUT
     AboutMsg$ = AboutMsg$ + "MiSTer movies play on SlithyMatt's MiSTeRocket core" + CRLF
     AboutMsg$ = AboutMsg$ + "(github.com/SlithyMatt/misterocket) with the ROCKET88" + CRLF
     AboutMsg$ = AboutMsg$ + "movie player (github.com/ahenry3068/ROCKET88-MOVIEPLAYER)." + CRLF + CRLF
+    AboutMsg$ = AboutMsg$ + "ZX Spectrum Next movies (.VID) play with the .playvid dot" + CRLF
+    AboutMsg$ = AboutMsg$ + "command by Allen Albright (aralbrec), part of NextZXOS." + CRLF + CRLF
     AboutMsg$ = AboutMsg$ + "The MEGA65 video format (Juggle65 .JGL), its encoder" + CRLF
     AboutMsg$ = AboutMsg$ + "(juggle65) and its players are by Tiwaz, MIT licensed." + CRLF
     AboutMsg$ = AboutMsg$ + "github.com/TiwazM/Juggle65"

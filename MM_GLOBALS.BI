@@ -787,6 +787,18 @@ Dim Shared R88_ERR$
 ReDim Shared R88_SND(0 To 0) As _Unsigned _Byte
 Dim Shared R88_SNDLEN As Long
 
+' ---- ZX Spectrum Next output: .VID files for the .playvid dot command of the NextZXOS distribution
+'      (by aralbrec; formats in ZXN-WRITER.BM)
+Dim Shared FOR_ZXN As Integer
+Dim Shared ZXN_FMT As Integer ' the .playvid format: 0 (320x240), 2 (256x240) or 4 (256x192)
+Dim Shared ZXN_LFN As Long
+Dim Shared ZXN_N As Long ' frames written
+Dim Shared ZXN_SND$ ' the sound file ("": silent)
+Dim Shared ZXN_SNDLEN As _Integer64
+Dim Shared ZXN_BASE$ ' the movie's file name without .VID: a long movie goes on in BASE2.VID, BASE3.VID ...
+Dim Shared ZXN_FILES$ ' the files written, for the .playvid command
+Dim Shared ZXN_ERR$
+
 ' ---- From DVD (DVD-RIP.BM)
 Const DVD_MAXDISC = 16
 Const DVD_MAXT = 99

@@ -1,0 +1,183 @@
+' ZXN-WRITER.BM -- writes .VID files for the ZX Spectrum Next's .playvid dot command (by aralbrec, in
+' the NextZXOS distribution; source: gitlab.com/thesmog358/tbblue, src/c/DotCommands/playvid).
+' The same files as nextvid.py.
+'
+' No header: frames back to back, each a whole number of 512 byte sectors:
+'   sound      unsigned 8 bit (128 = silence), stereo is left then right
+'   padding    zeros to the end of the sound area
+'   palette    512 bytes as written to NextReg $44: per colour RRRGGGBB, then the low blue bit in bit 0
+'              (the Next has 9-bit colour, RGB 3-3-3)
+'   picture    one palette index a pixel: format 4 line by line, formats 0 and 2 column by column
+'              (each column top to bottom), as the player reads them into Layer 2
+'
+'   format  picture   fps   sound a frame          sound area  frame
+'   0       320x240   50/3  933 stereo  15550 Hz   2048        79360 bytes (155 sectors)
+'   2       256x240   50/3  1866 stereo 31100 Hz   4096        66048 bytes (129 sectors)
+'   4       256x192   25    933 mono    23325 Hz   1024        50688 bytes (99 sectors)
+' (1, 3 and 5 are the same without the palette: Layer 2's fixed colours; not made here.)
+' .playvid tells the formats apart by the file size, so the command shown at the end names the format.
+' FAT32 stops at 4 GB: a longer movie goes on in NAME2.VID, NAME3.VID ..., which .playvid plays as one.
+
+Const ZXN_FAT32MAX = 4294967295#
+
+Function ZXN_W& (F As Integer)
+    If F = 0 Then ZXN_W = 320 Else ZXN_W = 256
+End Function
+
+Function ZXN_H& (F As Integer)
+    If F = 4 Then ZXN_H = 192 Else ZXN_H = 240
+End Function
+
+Function ZXN_Fps$ (F As Integer)
+    If F = 4 Then ZXN_Fps = "25" Else ZXN_Fps = "16.666667" ' 50 / 3
+End Function
+
+Function ZXN_Channels& (F As Integer)
+    If F = 4 Then ZXN_Channels = 1 Else ZXN_Channels = 2
+End Function
+
+Function ZXN_Chan$ (F As Integer)
+    If ZXN_Channels(F) = 1 Then ZXN_Chan = "mono" Else ZXN_Chan = "stereo"
+End Function
+
+' sound samples a frame (each channel)
+Function ZXN_Spf& (F As Integer)
+    If F = 2 Then ZXN_Spf = 1866 Else ZXN_Spf = 933
+End Function
+
+' the sound rate: exactly the samples a frame at the frame rate, so sound and picture never drift
+Function ZXN_Rate& (F As Integer)
+    If F = 4 Then ZXN_Rate = 933 * 25 Else ZXN_Rate = ZXN_Spf(F) * 50 \ 3
+End Function
+
+Function ZXN_SoundArea& (F As Integer)
+    Select Case F
+        Case 0: ZXN_SoundArea = 2048
+        Case 2: ZXN_SoundArea = 4096
+        Case Else: ZXN_SoundArea = 1024
+    End Select
+End Function
+
+Function ZXN_FrameBytes& (F As Integer)
+    ZXN_FrameBytes = ZXN_SoundArea(F) + 512 + ZXN_W(F) * ZXN_H(F)
+End Function
+
+' ffmpeg filter for the picture: fitted into the frame at its own shape (the Next's pixels are square in
+' these modes), with black bars
+Function ZXN_FitFilter$ (F As Integer)
+    Dim W$, H$
+    W$ = _Trim$(Str$(ZXN_W(F))): H$ = _Trim$(Str$(ZXN_H(F)))
+    ZXN_FitFilter = ", scale=" + W$ + ":" + H$ + ":force_original_aspect_ratio=decrease:flags=lanczos,setsar=1,pad=" + W$ + ":" + H$ + ":(ow-iw)/2:(oh-ih)/2:black"
+End Function
+
+' make the movie's sound once the frames are counted: unsigned 8 bit at the format's rate, moved to t = 0
+' and padded or cut to the frames' length.  No audio track (or ffmpeg fails): no file, a silent movie
+Sub ZXN_MakeAudio (OutF$, Frames As Long, F As Integer)
+    Dim Secs As Double, T$, C$
+    If _FileExists(OutF$) Then Kill OutF$
+    If Frames < 1 Then Exit Sub
+    Secs = (Frames + 1) / Val(ZXN_Fps$(F))
+    T$ = _Trim$(Str$(Int(Secs * 1000 + .5) / 1000))
+    MM_ConvText "ZX Next sound: " + _Trim$(Str$(ZXN_Rate(F))) + " Hz 8 bit " + ZXN_Chan$(F)
+    C$ = "ffmpeg -y -i " + TName$ + " -map 0:a:0 -vn -af " + Chr$(34) + "aresample=async=1:first_pts=0,apad" + Chr$(34)
+    C$ = C$ + " -t " + T$ + " -ac " + _Trim$(Str$(ZXN_Channels(F))) + " -ar " + _Trim$(Str$(ZXN_Rate(F))) + " -f u8 " + OutF$
+    RUN_FFMPEG C$, "EXTRACTING AUDIO (ZX Next)", _FALSE
+End Sub
+
+Sub ZXN_OpenPart
+    Dim K As Long, N$
+    K = ZXN_N \ (ZXN_FAT32MAX \ ZXN_FrameBytes(ZXN_FMT)) + 1
+    If K = 1 Then N$ = ZXN_BASE$ + ".VID" Else N$ = ZXN_BASE$ + _Trim$(Str$(K)) + ".VID"
+    If _FileExists(N$) Then Kill N$
+    Open N$ For Binary As ZXN_LFN
+    If ZXN_FILES$ <> "" Then ZXN_FILES$ = ZXN_FILES$ + " "
+    ZXN_FILES$ = ZXN_FILES$ + GetFileName(N$) + GetFileExt(N$)
+End Sub
+
+Sub ZXN_Begin (FName$, Snd$)
+    Dim P As Long
+    ZXN_ERR$ = "": ZXN_N = 0: ZXN_FILES$ = ""
+    ZXN_BASE$ = FName$
+    P = _InStrRev(ZXN_BASE$, ".")
+    If P > 0 And P > _InStrRev(ZXN_BASE$, Slash$) Then ZXN_BASE$ = Left$(ZXN_BASE$, P - 1)
+    ' the sound, read a frame at a time (opened and closed each time: the frame loop's own file
+    ' handling uses fixed file numbers, so a handle kept open here could be closed under us)
+    ZXN_SND$ = "": ZXN_SNDLEN = 0
+    If Snd$ <> "" _AndAlso _FileExists(Snd$) Then
+        ZXN_SND$ = _FullPath$(Snd$)
+        Dim F As Long
+        F = FreeFile
+        Open ZXN_SND$ For Binary Access Read As F
+        ZXN_SNDLEN = LOF(F)
+        Close F
+        If ZXN_SNDLEN = 0 Then ZXN_SND$ = ""
+    End If
+    ZXN_LFN = MainLFN ' the converter's movie file number (its Cancel closes and removes it)
+    If ZXN_LFN = 0 Then ZXN_LFN = 20
+    ZXN_OpenPart
+End Sub
+
+' one frame: ImageData (indices 0-255) and ImagePalette from the pipeline, as a frame record
+Sub ZXN_PutFrame
+    Dim W As Long, H As Long, Pix As Long, Area As Long, FB As Long, SB As Long
+    Dim X As Long, Y As Long, I As Long, P0 As Long, C As _Unsigned Long
+    Dim R As Long, G As Long, B As Long, PerFile As Long, SPos As _Integer64
+    If ZXN_LFN = 0 Then Exit Sub
+    W = ZXN_W(ZXN_FMT): H = ZXN_H(ZXN_FMT): Pix = W * H
+    If UBound(ImageData) + 1 <> Pix Then
+        If ZXN_ERR$ = "" Then ZXN_ERR$ = "Frame " + _Trim$(Str$(ZXN_N + 1)) + " is not " + _Trim$(Str$(W)) + " x " + _Trim$(Str$(H)) + "."
+        Exit Sub
+    End If
+    Area = ZXN_SoundArea(ZXN_FMT): FB = ZXN_FrameBytes(ZXN_FMT)
+    PerFile = ZXN_FAT32MAX \ FB
+    If ZXN_N > 0 And ZXN_N Mod PerFile = 0 Then Close ZXN_LFN: ZXN_OpenPart ' past 4 GB: the next file
+    Dim Rec(0 To FB - 1) As _Unsigned _Byte
+    ' the sound: this frame's samples (silence past the end of the track)
+    SB = ZXN_Spf(ZXN_FMT) * ZXN_Channels(ZXN_FMT)
+    For I = 0 To SB - 1: Rec(I) = 128: Next
+    If ZXN_SND$ <> "" Then
+        SPos = CDbl(ZXN_N) * SB
+        If SPos < ZXN_SNDLEN Then
+            Dim S$, SF As Long
+            S$ = Space$(SB)
+            SF = FreeFile
+            Open ZXN_SND$ For Binary Access Read As SF
+            Get SF, SPos + 1, S$
+            Close SF
+            For I = 0 To SB - 1
+                If SPos + I < ZXN_SNDLEN Then Rec(I) = Asc(S$, I + 1)
+            Next
+        End If
+    End If
+    ' the palette, snapped to 3 bits a channel
+    For I = 0 To 255
+        C = ImagePalette(I)
+        R = (_Red32(C) * 7 + 127) \ 255: G = (_Green32(C) * 7 + 127) \ 255: B = (_Blue32(C) * 7 + 127) \ 255
+        Rec(Area + I * 2) = R * 32 + G * 4 + B \ 2
+        Rec(Area + I * 2 + 1) = B And 1
+    Next
+    ' the picture
+    P0 = Area + 512
+    If ZXN_FMT = 4 Then
+        For I = 0 To Pix - 1: Rec(P0 + I) = ImageData(I): Next
+    Else
+        For X = 0 To W - 1
+            For Y = 0 To H - 1
+                Rec(P0 + X * H + Y) = ImageData(Y * W + X)
+            Next
+        Next
+    End If
+    SPos = CDbl(ZXN_N Mod PerFile) * FB
+    Put ZXN_LFN, SPos + 1, Rec()
+    ZXN_N = ZXN_N + 1
+End Sub
+
+Sub ZXN_End
+    If ZXN_LFN Then Close ZXN_LFN: ZXN_LFN = 0
+    ZXN_SND$ = ""
+End Sub
+
+' the command that plays the movie on the Next
+Function ZXN_PlayCmd$
+    ZXN_PlayCmd = ".playvid -" + _Trim$(Str$(ZXN_FMT)) + " " + ZXN_FILES$
+End Function

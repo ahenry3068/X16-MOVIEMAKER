@@ -118,6 +118,15 @@ Sub MM_BuildAudioChoices (kind As Integer, fps As Double, as16 As Integer, stere
         MM_ADEF = 1
         Exit Sub
     End If
+    If kind = 6 Then
+        ' ZX Next (.playvid): one choice, unsigned 8 bit at the format's own rate
+        MM_ANUM = 1
+        MM_ARATE(1) = ZXN_Rate(MM_ZXNFmt)
+        MM_AFRAME(1) = ZXN_Spf(MM_ZXNFmt) * ZXN_Channels(MM_ZXNFmt)
+        MM_AIDX(1) = 1
+        MM_ADEF = 1
+        Exit Sub
+    End If
     If kind = 3 Then
         ' K2: MP3 bit rates whose bytes per frame fit the 1534 byte audio space of a block
         ' convert.py's standard rates (MP3_KBPS, 32 and 40 left out); the highest that fits is the default
@@ -209,6 +218,7 @@ Function MM_AudioKind%
             If MM_IsTvd Then MM_AudioKind = 4 Else MM_AudioKind = 1
         Case MM_K2: MM_AudioKind = 3
         Case MM_R88: MM_AudioKind = 5
+        Case MM_ZXN: MM_AudioKind = 6
         Case MM_AMIGA: MM_AudioKind = 2
         Case MM_SPRITE
             If MM_Sel(ResDD) = 9 And MM_HB Then MM_AudioKind = 1 Else MM_AudioKind = 0
@@ -282,6 +292,8 @@ Function MM_FastApplies%
             MM_FastApplies = _FALSE ' K2 frames always go through ImageMagick (255 colours, no dither)
         Case MM_R88
             MM_FastApplies = _FALSE ' MiSTer frames always go through ImageMagick (255 colours)
+        Case MM_ZXN
+            MM_FastApplies = _FALSE ' ZX Next frames always go through ImageMagick (256 colours)
     End Select
 End Function
 
@@ -549,6 +561,10 @@ Sub MM_Calc
             M_BITS = 8: M_NCOLS = 255: M_W = 320
             M_SEL = MM_Sel(R88FpsDD)
             If VIDEO_IS_PICKED And Src_Aspect > 0 Then M_H = R88_Height(Src_Aspect) Else M_H = 240
+        Case MM_ZXN
+            ' ZX Spectrum Next (.playvid): the format's fixed frame, the picture fitted with black bars
+            M_BITS = 8: M_NCOLS = 256
+            M_W = ZXN_W(MM_ZXNFmt): M_H = ZXN_H(MM_ZXNFmt)
         Case MM_K2
             ' WildBits K2 (SprySloth's MMU-window player): hi-res 320 x 176 at 12 fps, lo-res 320 x 132 at 15 fps
             M_BITS = 8: M_NCOLS = 255: M_W = 320
@@ -640,6 +656,8 @@ Sub MM_Calc
             If MM_Sel(K2SizeDD) = 2 Then M_DEFFPS$ = "15" Else M_DEFFPS$ = "12"
         Case MM_R88
             M_DEFFPS$ = MM_R88Fps$
+        Case MM_ZXN
+            M_DEFFPS$ = ZXN_Fps$(MM_ZXNFmt)
         Case MM_AMIGA
             M_DEFFPS$ = "10"
             M_FLIMIT = 31
@@ -664,6 +682,7 @@ Sub MM_Calc
         If MM_ANUM = 0 Then M_ERR$ = "No Tandy sound rate (5000 6000 7200 8000 9600 11025 Hz) divides by " + M_FPS$ + " fps.": Exit Sub
     End If
     If T = MM_R88 Then M_FPS$ = MM_R88Fps$ ' the frame rate from its own list
+    If T = MM_ZXN Then M_FPS$ = ZXN_Fps$(MM_ZXNFmt) ' fixed by the format
     If T = MM_K2 Then
         ' the preset's frame rate (the player's two measured formats)
         If MM_Sel(K2SizeDD) = 2 Then M_FPS$ = "15" Else M_FPS$ = "12"
@@ -686,6 +705,15 @@ End Sub
 
 
 ' the MiSTer frame rate chosen in its list (24 fps plays on a real MiSTer at the full 320 x 240)
+' the .playvid format chosen in the ZX Next list: 0 (320 x 240), 2 (256 x 240) or 4 (256 x 192)
+Function MM_ZXNFmt%
+    Select Case MM_Sel(ZXNFmtDD)
+        Case 1: MM_ZXNFmt = 0
+        Case 2: MM_ZXNFmt = 2
+        Case Else: MM_ZXNFmt = 4
+    End Select
+End Function
+
 Function MM_R88Fps$
     Select Case MM_Sel(R88FpsDD)
         Case 1: MM_R88Fps = "10"
