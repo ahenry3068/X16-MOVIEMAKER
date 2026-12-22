@@ -7,14 +7,20 @@ player to copy: every Next with a current System/Next card already has it.
 Pick **ZX Spectrum Next** in the Output type drop-down, then the format under
 Resolution.
 
-| Format | Picture | Frame rate | Sound | Bytes a frame |
-|---|---|---|---|---|
-| 0 | 320 x 240 | 16.7 fps (50/3) | 15,550 Hz stereo | 79,360 |
-| 2 | 256 x 240 | 16.7 fps (50/3) | 31,100 Hz stereo | 66,048 |
-| 4 (default) | 256 x 192 | 25 fps | 23,325 Hz mono | 50,688 |
+| Format | Picture | Frame rate | Sound | Colours | Bytes a frame |
+|---|---|---|---|---|---|
+| 0 | 320 x 240 | 16.7 fps (50/3) | 15,550 Hz stereo | palette a frame | 79,360 |
+| 1 | 320 x 240 | 16.7 fps | 15,550 Hz stereo | fixed | 78,848 |
+| 2 | 256 x 240 | 16.7 fps | 31,100 Hz stereo | palette a frame | 66,048 |
+| 3 | 256 x 240 | 16.7 fps | 31,100 Hz stereo | fixed | 65,536 |
+| 4 (default) | 256 x 192 | 25 fps | 23,325 Hz mono | palette a frame | 50,688 |
+| 5 | 256 x 192 | 25 fps | 23,325 Hz mono | fixed | 50,176 |
 
-Every frame has its own 256 colours, chosen from the Next's 512 (RGB 3-3-3); the
-picture is fitted at its own shape with black bars. The data is uncompressed:
+The palette formats give every frame its own 256 colours, chosen from the Next's
+512 (RGB 3-3-3). The fixed formats use Layer 2's standard 256 colours (RRRGGGBB,
+only four levels of blue) and save one sector a frame; they look clearly worse,
+so the palette formats are the better choice. The picture is fitted at its own
+shape with black bars. The data is uncompressed:
 about 1.3 MB a second, 76 to 79 MB a minute.
 
 ## Playing
@@ -48,15 +54,15 @@ start JNEXT, choose **Command Line** and type the `.playvid` command above.
 No header: frames back to back, each a whole number of 512 byte sectors.
 
 1. Sound: unsigned 8 bit (128 = silence); stereo is left then right.
-2. Zeros to the end of the sound area (1,024 / 2,048 / 4,096 bytes for formats 4 / 0 / 2).
-3. Palette, 512 bytes, as written to NextReg $44: per colour `RRRGGGBB`, then the
-   low blue bit in bit 0.
-4. Picture, one palette index a pixel: format 4 line by line; formats 0 and 2
-   column by column from the left, each column top to bottom.
+2. Zeros to the end of the sound area (1,024 for formats 4 and 5, 2,048 for 0 and 1, 4,096 for 2 and 3).
+3. Palette (formats 0, 2 and 4), 512 bytes, as written to NextReg $44: per colour
+   `RRRGGGBB`, then the low blue bit in bit 0.
+4. Picture, one byte a pixel (a palette index; in the fixed formats the colour
+   itself, `RRRGGGBB`): formats 4 and 5 line by line; the others column by column
+   from the left, each column top to bottom.
 
 `.playvid` recognises the format from the file size, so the command names it.
-Formats 1, 3 and 5 (the same without a palette, Layer 2's fixed colours) are not
-made by Movie Maker. Source of the format: the player's `README.TXT` and
+Source of the format: the player's `README.TXT` and
 `video_*.asm` in the NextZXOS distribution (`src/c/DotCommands/playvid`).
 
 `tools/nextvid.py` makes the same files without Movie Maker (Python 3 with numpy

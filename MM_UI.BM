@@ -118,7 +118,7 @@ Sub MM_RateInfo
         Case MM_R88
             vid = Int((M_W * M_H + 511) / 512) * 512: pal = 1024 ' MiSTer: palette, sound and picture records
         Case MM_ZXN
-            vid = M_W * M_H: pal = 512 ' ZX Next: picture and palette (the sound area is counted below)
+            vid = M_W * M_H: pal = 512 * Abs(ZXN_HasPal(MM_ZXNFmt)) ' ZX Next: picture and palette (the sound area is counted below)
         Case MM_VGA
             If M_SEL = 5 Then
                 ' Tandy TVD1: two halves padded to sectors, the audio block (below), no palette
@@ -409,7 +409,8 @@ Sub MM_UpdateUI
     If zxn Then
         Dim zxi$, zf As Integer
         zf = MM_ZXNFmt
-        zxi$ = ".playvid format" + Str$(zf) + ": " + _Trim$(Str$(ZXN_W(zf))) + " x " + _Trim$(Str$(ZXN_H(zf))) + " at " + Left$(ZXN_Fps$(zf), 4) + " fps, 256 colours a frame from 512, "
+        zxi$ = ".playvid format" + Str$(zf) + ": " + _Trim$(Str$(ZXN_W(zf))) + " x " + _Trim$(Str$(ZXN_H(zf))) + " at " + Left$(ZXN_Fps$(zf), 4) + " fps, "
+        If ZXN_HasPal(zf) Then zxi$ = zxi$ + "256 colours a frame from 512, " Else zxi$ = zxi$ + "Layer 2's 256 fixed colours, "
         zxi$ = zxi$ + _Trim$(Str$(ZXN_Rate(zf))) + " Hz " + ZXN_Chan$(zf) + " sound. " + MM_Fmt$("#0.00", ZXN_FrameBytes(zf) * Val(ZXN_Fps$(zf)) / 1000000) + " MB a second, "
         zxi$ = zxi$ + MM_Fmt$("##0", ZXN_FrameBytes(zf) * Val(ZXN_Fps$(zf)) * 60 / 1000000) + " MB a minute. Plays with .playvid (in NextZXOS)."
         MM_SetCap ZXNInfoLB, zxi$

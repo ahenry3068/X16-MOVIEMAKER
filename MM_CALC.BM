@@ -705,13 +705,11 @@ End Sub
 
 
 ' the MiSTer frame rate chosen in its list (24 fps plays on a real MiSTer at the full 320 x 240)
-' the .playvid format chosen in the ZX Next list: 0 (320 x 240), 2 (256 x 240) or 4 (256 x 192)
+' the .playvid format chosen in the ZX Next list, 0 to 5 (the list is in that order; 4 if none)
 Function MM_ZXNFmt%
-    Select Case MM_Sel(ZXNFmtDD)
-        Case 1: MM_ZXNFmt = 0
-        Case 2: MM_ZXNFmt = 2
-        Case Else: MM_ZXNFmt = 4
-    End Select
+    Dim S As Integer
+    S = MM_Sel(ZXNFmtDD)
+    If S < 1 Or S > 6 Then MM_ZXNFmt = 4 Else MM_ZXNFmt = S - 1
 End Function
 
 Function MM_R88Fps$

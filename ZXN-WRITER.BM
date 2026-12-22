@@ -10,30 +10,39 @@
 '   picture    one palette index a pixel: format 4 line by line, formats 0 and 2 column by column
 '              (each column top to bottom), as the player reads them into Layer 2
 '
-'   format  picture   fps   sound a frame          sound area  frame
-'   0       320x240   50/3  933 stereo  15550 Hz   2048        79360 bytes (155 sectors)
-'   2       256x240   50/3  1866 stereo 31100 Hz   4096        66048 bytes (129 sectors)
-'   4       256x192   25    933 mono    23325 Hz   1024        50688 bytes (99 sectors)
-' (1, 3 and 5 are the same without the palette: Layer 2's fixed colours; not made here.)
+'   format  picture   fps   sound a frame          sound area  palette  frame
+'   0       320x240   50/3  933 stereo  15550 Hz   2048        yes      79360 bytes (155 sectors)
+'   1       320x240   50/3  933 stereo  15550 Hz   2048        no       78848 bytes (154 sectors)
+'   2       256x240   50/3  1866 stereo 31100 Hz   4096        yes      66048 bytes (129 sectors)
+'   3       256x240   50/3  1866 stereo 31100 Hz   4096        no       65536 bytes (128 sectors)
+'   4       256x192   25    933 mono    23325 Hz   1024        yes      50688 bytes (99 sectors)
+'   5       256x192   25    933 mono    23325 Hz   1024        no       50176 bytes (98 sectors)
+' Without a palette (1, 3, 5) each pixel is its colour in Layer 2's fixed palette, RRRGGGBB: ImageMagick
+' maps the frames to those 256 colours (-remap with the picture ZXN_WriteMap makes).
 ' .playvid tells the formats apart by the file size, so the command shown at the end names the format.
 ' FAT32 stops at 4 GB: a longer movie goes on in NAME2.VID, NAME3.VID ..., which .playvid plays as one.
 
 Const ZXN_FAT32MAX = 4294967295#
 
+' (each palette format and the one after it, without a palette, share everything else: F \ 2 is the pair)
+Function ZXN_HasPal% (F As Integer)
+    ZXN_HasPal = (F Mod 2 = 0)
+End Function
+
 Function ZXN_W& (F As Integer)
-    If F = 0 Then ZXN_W = 320 Else ZXN_W = 256
+    If F \ 2 = 0 Then ZXN_W = 320 Else ZXN_W = 256
 End Function
 
 Function ZXN_H& (F As Integer)
-    If F = 4 Then ZXN_H = 192 Else ZXN_H = 240
+    If F \ 2 = 2 Then ZXN_H = 192 Else ZXN_H = 240
 End Function
 
 Function ZXN_Fps$ (F As Integer)
-    If F = 4 Then ZXN_Fps = "25" Else ZXN_Fps = "16.666667" ' 50 / 3
+    If F \ 2 = 2 Then ZXN_Fps = "25" Else ZXN_Fps = "16.666667" ' 50 / 3
 End Function
 
 Function ZXN_Channels& (F As Integer)
-    If F = 4 Then ZXN_Channels = 1 Else ZXN_Channels = 2
+    If F \ 2 = 2 Then ZXN_Channels = 1 Else ZXN_Channels = 2
 End Function
 
 Function ZXN_Chan$ (F As Integer)
@@ -42,26 +51,52 @@ End Function
 
 ' sound samples a frame (each channel)
 Function ZXN_Spf& (F As Integer)
-    If F = 2 Then ZXN_Spf = 1866 Else ZXN_Spf = 933
+    If F \ 2 = 1 Then ZXN_Spf = 1866 Else ZXN_Spf = 933
 End Function
 
 ' the sound rate: exactly the samples a frame at the frame rate, so sound and picture never drift
 Function ZXN_Rate& (F As Integer)
-    If F = 4 Then ZXN_Rate = 933 * 25 Else ZXN_Rate = ZXN_Spf(F) * 50 \ 3
+    If F \ 2 = 2 Then ZXN_Rate = 933 * 25 Else ZXN_Rate = ZXN_Spf(F) * 50 \ 3
 End Function
 
 Function ZXN_SoundArea& (F As Integer)
-    Select Case F
+    Select Case F \ 2
         Case 0: ZXN_SoundArea = 2048
-        Case 2: ZXN_SoundArea = 4096
+        Case 1: ZXN_SoundArea = 4096
         Case Else: ZXN_SoundArea = 1024
     End Select
 End Function
 
 Function ZXN_FrameBytes& (F As Integer)
-    ZXN_FrameBytes = ZXN_SoundArea(F) + 512 + ZXN_W(F) * ZXN_H(F)
+    ZXN_FrameBytes = ZXN_SoundArea(F) + 512 * Abs(ZXN_HasPal(F)) + ZXN_W(F) * ZXN_H(F)
 End Function
 
+' Layer 2's fixed palette: colour I is RRRGGGBB, the 9th blue bit is B1 or B0; 3 bits -> 8 as the Next shows them
+Function ZXN_Fixed~& (I As Long)
+    Dim R As Long, G As Long, B As Long
+    R = I \ 32: G = (I \ 4) And 7: B = (I And 3) * 2 - ((I And 3) <> 0)
+    ZXN_Fixed = _RGB32((R * 255 + 3) \ 7, (G * 255 + 3) \ 7, (B * 255 + 3) \ 7)
+End Function
+
+' the 256 fixed colours as a 256 x 1 picture, for ImageMagick's -remap (formats 1, 3 and 5)
+Sub ZXN_WriteMap (Path$)
+    Dim F As Long, I As Long, S$, C As _Unsigned Long
+    S$ = "P6" + Chr$(10) + "256 1" + Chr$(10) + "255" + Chr$(10)
+    For I = 0 To 255
+        C = ZXN_Fixed(I)
+        S$ = S$ + Chr$(_Red32(C)) + Chr$(_Green32(C)) + Chr$(_Blue32(C))
+    Next
+    If _FileExists(Path$) Then Kill Path$
+    F = FreeFile
+    Open Path$ For Binary As F
+    Put F, 1, S$
+    Close F
+    ZXN_MAP$ = Path$
+End Sub
+
+Function ZXN_MagickArgs$
+    ZXN_MagickArgs = " -remap " + Chr$(34) + ZXN_MAP$ + Chr$(34) + " "
+End Function
 ' ffmpeg filter for the picture: fitted into the frame at its own shape (the Next's pixels are square in
 ' these modes), with black bars
 Function ZXN_FitFilter$ (F As Integer)
@@ -149,21 +184,27 @@ Sub ZXN_PutFrame
             Next
         End If
     End If
-    ' the palette, snapped to 3 bits a channel
+    ' the palette, snapped to 3 bits a channel; without one, each colour's RRRGGGBB byte (Lut) is the pixel
+    Dim Lut(0 To 255) As _Unsigned _Byte
     For I = 0 To 255
         C = ImagePalette(I)
         R = (_Red32(C) * 7 + 127) \ 255: G = (_Green32(C) * 7 + 127) \ 255: B = (_Blue32(C) * 7 + 127) \ 255
-        Rec(Area + I * 2) = R * 32 + G * 4 + B \ 2
-        Rec(Area + I * 2 + 1) = B And 1
+        If ZXN_HasPal(ZXN_FMT) Then
+            Rec(Area + I * 2) = R * 32 + G * 4 + B \ 2
+            Rec(Area + I * 2 + 1) = B And 1
+            Lut(I) = I
+        Else
+            Lut(I) = R * 32 + G * 4 + B \ 2
+        End If
     Next
     ' the picture
-    P0 = Area + 512
-    If ZXN_FMT = 4 Then
-        For I = 0 To Pix - 1: Rec(P0 + I) = ImageData(I): Next
+    P0 = Area + 512 * Abs(ZXN_HasPal(ZXN_FMT))
+    If ZXN_FMT \ 2 = 2 Then
+        For I = 0 To Pix - 1: Rec(P0 + I) = Lut(ImageData(I)): Next
     Else
         For X = 0 To W - 1
             For Y = 0 To H - 1
-                Rec(P0 + X * H + Y) = ImageData(Y * W + X)
+                Rec(P0 + X * H + Y) = Lut(ImageData(Y * W + X))
             Next
         Next
     End If

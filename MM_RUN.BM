@@ -1374,7 +1374,7 @@ Sub MM_Convert
         S$ = S$ + _Trim$(Str$(zxb \ 512)) + " sectors a frame" + "\10;"
         If CDbl(FrameCount) * zxb > ZXN_FAT32MAX Then S$ = S$ + "in " + _Trim$(Str$(-Int(-(CDbl(FrameCount) / (ZXN_FAT32MAX \ zxb))))) + " files (FAT32: 4 GB each)" + "\10;"
         S$ = S$ + "\10;" + "Data rates (bytes/sec)" + "\10;"
-        S$ = S$ + "Video " + MM_Fmt$("#,###,###", (512 + ZXN_W(ZXN_FMT) * ZXN_H(ZXN_FMT)) * zxf) + "\10;"
+        S$ = S$ + "Video " + MM_Fmt$("#,###,###", (zxb - ZXN_SoundArea(ZXN_FMT)) * zxf) + "\10;"
         S$ = S$ + "Audio " + MM_Fmt$("#,###,###", ZXN_SoundArea(ZXN_FMT) * zxf) + "  (PCM" + Str$(ZXN_Rate(ZXN_FMT)) + " Hz)" + "\10;"
         S$ = S$ + "Total " + MM_Fmt$("#,###,###", zxb * zxf) + "\10;"
         MM_ConvText S$
@@ -1507,8 +1507,14 @@ Sub MM_Convert
             R88_End GetFileName(MovieName$)
         ElseIf FOR_ZXN Then
             If MAKE_SILENT_VIDEO Then ZXN_Begin MovieName$, "" Else ZXN_Begin MovieName$, SRC_AUDIOFILE$
+            ZXN_MAP$ = ""
+            If Not ZXN_HasPal(ZXN_FMT) Then ZXN_WriteMap _CWD$ + Slash$ + "zxnext256.ppm" ' Layer 2's fixed colours for -remap
             PROCESS_THE_FRAMES 1, FrameCount
             ZXN_End
+            If ZXN_MAP$ <> "" Then
+                If _FileExists(ZXN_MAP$) Then Kill ZXN_MAP$
+                ZXN_MAP$ = ""
+            End If
         ElseIf FOR_TVD Then
             Dim tva$
             tva$ = SRC_AUDIOFILE$

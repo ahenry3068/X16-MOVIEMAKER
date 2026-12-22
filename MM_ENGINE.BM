@@ -1293,7 +1293,7 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     TRUE_FPS = (_Round(Val(MovieFPS$) * 100)) / 100
 
     F_Filter$ = " -vf " + Chr$(34) + "fps=" + MovieFPS$ + "/1"
-    If FOR_ZXN And ZXN_FMT <> 4 Then F_Filter$ = " -vf " + Chr$(34) + "fps=50/3" ' exactly (MovieFPS$ is 16.666667)
+    If FOR_ZXN And ZXN_FMT \ 2 <> 2 Then F_Filter$ = " -vf " + Chr$(34) + "fps=50/3" ' exactly (MovieFPS$ is 16.666667)
     If FOR_K2 Then
         F_Filter$ = F_Filter$ + K2_FitFilter$(Src_Aspect, ImageWidth, ImageHeight)
     ElseIf FOR_R88 Then
@@ -2895,6 +2895,7 @@ Function MagickCmd$ (Infile$, Outfile$)
         CMD$ = CMD$ + " -remap " + MAP_BMPFILE_NAME$ + " "
     End If
     If FOR_TVD Then CMD$ = CMD$ + TVD_MagickArgs$ ' the 16 Tandy colours (tvdconv2.py)
+    If FOR_ZXN And ZXN_MAP$ <> "" Then CMD$ = CMD$ + ZXN_MagickArgs$ ' ZX Next 1, 3, 5: Layer 2's fixed colours
 
     CMD$ = CMD$ + " -type palette BMP3:" + Outfile$
     MagickCmd = CMD$
