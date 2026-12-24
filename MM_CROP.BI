@@ -46,3 +46,4 @@ Dim Shared MC_DX As Long, MC_DY As Long, MC_S As Double ' where the frame is dra
 Dim Shared MC_LW As Long, MC_LH As Long, MC_LTW As Long, MC_LTH As Long
 Dim Shared MC_COLIMG As Long, MC_COLKEY$
 Dim Shared MC_FRAME As Integer, MC_FILLA As Double
+Dim Shared MC_KEEP As Integer, MC_ERR$

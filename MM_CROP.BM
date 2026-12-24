@@ -169,7 +169,9 @@ End Sub
 Function MC_IsManual%
     MC_IsManual = _FALSE
     If Not MC_LISTMAN Then Exit Function
-    If Control(CropDD).Hidden Or Control(CropDD).Disabled Then Exit Function
+    ' (not Hidden: the setup page's controls are hidden while the crop page and the conversion run;
+    ' a hidden Crop box is always set back to None by MC_CropUI)
+    If Control(CropDD).Disabled Then Exit Function
     If Control(CropDD).Max >= 2 And Control(CropDD).Value = Control(CropDD).Max Then MC_IsManual = _TRUE
 End Function
 
@@ -383,7 +385,15 @@ Sub MC_Geom
             Src_Width = MC_W: Src_Height = MC_H: Src_Aspect = MC_W / MC_H
             MM_Calc
         End If
+        MC_ERR$ = M_ERR$
         If M_H > 0 Then MC_PA = M_W / M_H
+        ' "Keep original aspect": the player shows the picture in the crop's shape, the frame enlarged
+        ' to it (MM_ASPECT.BM).  "Fill the target screen" then means the whole 4:3 screen.
+        MC_KEEP = (MC_W > 0 And MC_H > 0) _AndAlso MM_KeepAspectFor(T)
+        If MC_KEEP Then
+            MC_PA = MC_W / MC_H
+            If MC_DESK Then MC_FILLA = MC_SW / MC_SH Else MC_FILLA = 4 / 3
+        End If
         If MC_DESK Then MC_SA = MC_PA
     Else
         If T = MM_K2 Then
@@ -394,6 +404,7 @@ Sub MC_Geom
             MC_PA = (4 / 3) * 200 / MM_TvdHgt
         End If
         MC_FILLA = MC_PA
+        MC_KEEP = _FALSE: MC_ERR$ = ""
         ' the whole picture area in pixels: what MM_Calc makes of a source of that shape
         Src_Height = 1080: Src_Width = _Round(1080 * MC_PA): Src_Aspect = Src_Width / Src_Height
         MM_Calc
@@ -557,6 +568,11 @@ End Sub
 '  The crop changed: the boxes, the info and the pictures
 ' ---------------------------------------------------------------------------------
 Sub MC_Changed
+    ' "Keep original aspect": the picture's shape on the screen follows the box while it is dragged
+    If MC_KEEP And MC_H > 0 Then
+        MC_PA = MC_W / MC_H
+        If MC_DESK Then MC_SA = MC_PA
+    End If
     MC_Fields
     MC_DIRTY = _TRUE
 End Sub
@@ -610,7 +626,26 @@ Sub MC_Info
     ca = MC_W / MC_H
     pa = MC_PA
     MM_SetCap MCInfoLB, "Crop " + MC_Num$(MC_W) + " x " + MC_Num$(MC_H) + " at " + MC_Num$(MC_X) + ", " + MC_Num$(MC_Y) + "   (" + MC_Ratio$(ca) + ")"
-    If Abs(ca / pa - 1) < .01 Then
+    If MC_ERR$ <> "" Then
+        S$ = MC_ERR$
+        If InStr(S$, CRLF) > 0 Then S$ = Left$(S$, InStr(S$, CRLF) - 1)
+        Control(MCInfo2LB).ForeColor = _RGB32(180, 0, 0)
+    Else
+        Control(MCInfo2LB).ForeColor = _RGB32(20, 60, 110)
+    End If
+    If MC_ERR$ <> "" Then
+        ' (the conversion would stop with this message)
+    ElseIf MC_KEEP Then
+        If MC_DESK Then
+            S$ = "Shown at " + MC_Ratio$(ca)
+        ElseIf Abs(ca / (4 / 3) - 1) < .01 Then
+            S$ = "Fills the screen  (the player enlarges the frame)"
+        ElseIf ca > 4 / 3 Then
+            S$ = "Shown at " + MC_Ratio$(ca) + ", black bars above and below"
+        Else
+            S$ = "Shown at " + MC_Ratio$(ca) + ", black bars at the sides"
+        End If
+    ElseIf Abs(ca / pa - 1) < .01 Then
         S$ = "Fills the " + MC_Num$(MC_TW) + " x " + MC_Num$(MC_TH) + " picture, no bars"
     ElseIf MC_FRAME Then
         If ca > pa Then S$ = "squeezed" Else S$ = "stretched"
