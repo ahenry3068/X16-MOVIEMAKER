@@ -631,9 +631,13 @@ Sub MM_UpdateUI
     If T = MM_VGA Then cropMin = 1.4 Else cropMin = 1.35
     ' K2: the picture is fitted to the player's 640 x 352 box automatically (crop within 3%, else bars)
     ' (Tandy: the picture is fitted into the band at its own shape, as tvdconv.py)
-    MM_Show2 CropLB, (T <> MM_K2 And Not (r88 Or zxn) And Not tvd), (Src_Aspect > cropMin And VIDEO_IS_PICKED)
-    MM_Show2 CropDD, (T <> MM_K2 And Not (r88 Or zxn) And Not tvd), (Src_Aspect > cropMin And VIDEO_IS_PICKED)
-    If Not (Src_Aspect > cropMin And VIDEO_IS_PICKED) Or T = MM_K2 Or r88 Or zxn Or tvd Then MM_SetSel CropDD, 1
+    $If MANUALCROP = TRUE Then
+        MC_CropUI T
+    $Else
+        MM_Show2 CropLB, (T <> MM_K2 And Not (r88 Or zxn) And Not tvd), (Src_Aspect > cropMin And VIDEO_IS_PICKED)
+        MM_Show2 CropDD, (T <> MM_K2 And Not (r88 Or zxn) And Not tvd), (Src_Aspect > cropMin And VIDEO_IS_PICKED)
+        If Not (Src_Aspect > cropMin And VIDEO_IS_PICKED) Or T = MM_K2 Or r88 Or zxn Or tvd Then MM_SetSel CropDD, 1
+    $End If
 
     ' =========================== ENGINE ===========================
     bad = (MM_BADWANT And CX16_IMG_AVAILABLE) And (T <> MM_K2) And Not (r88 Or zxn) And Not tvd And Not (T = MM_VGA And MM_Sel(VgaDD) > 5)
@@ -902,7 +906,7 @@ Sub MM_VgaDims (sel As Integer, w As Long, h As Long)
         If sel = 6 Then w = 640: h = 480 Else w = 800: h = 600
         If a <= 0 Then Exit Sub
         If a >= 1.3 Then
-            Select Case Control(CropDD).Value
+            Select Case MM_CropVal
                 Case 2, 3: a = 4 / 3
                 Case 4: If a > 16 / 9 Then a = 16 / 9
             End Select
@@ -918,7 +922,7 @@ Sub MM_VgaDims (sel As Integer, w As Long, h As Long)
     If a <= 0 Then Exit Sub
     ' the crop choice reshapes a wide picture (a narrow one is always padded)
     If a >= 1.3 Then
-        Select Case Control(CropDD).Value
+        Select Case MM_CropVal
             Case 2, 3: a = 4 / 3
             Case 4: If a > 16 / 9 Then a = 16 / 9
         End Select

@@ -1,0 +1,1004 @@
+' MM_CROP.BM -- Manual crop page (page 3), shown between CONVERT and the conversion when the Crop
+' drop down is on "Manual crop".  The crop is done by ffmpeg while the frames are extracted (it is put
+' in front of the output type's own fitting, see MC_CropFilter$), and for the conversion the source
+' size is the crop's size, so every output type fits the cropped picture with its own rules.
+'
+' EXPERIMENTAL: only MovieMakerIF.bas includes this file ($Let MANUALCROP = TRUE).
+
+' ---------------------------------------------------------------------------------
+'  The page's controls: made once at start up, before the layout is recorded, so they are
+'  scaled with the rest of the form when the window is resized.
+' ---------------------------------------------------------------------------------
+Function MC_New& (T As Integer, N$, x As Long, y As Long, w As Long, h As Long, parent As Long, cap$)
+    Dim id As Long
+    id = __UI_NewControl(T, N$, w, h, x, y, parent)
+    If cap$ <> "" Then SetCaption id, cap$
+    Select Case T
+        Case __UI_Type_Button, __UI_Type_CheckBox, __UI_Type_DropdownList, __UI_Type_TrackBar
+            Control(id).CanHaveFocus = True
+        Case __UI_Type_TextBox
+            Control(id).CanHaveFocus = True
+            Control(id).HasBorder = True
+            Control(id).BorderSize = 1
+        Case __UI_Type_Label
+            Control(id).VAlign = __UI_Middle
+        Case __UI_Type_PictureBox
+            Control(id).HasBorder = True
+            Control(id).BorderSize = 1
+    End Select
+    Control(id).Hidden = True
+    MC_New = id
+End Function
+
+Sub MC_MakeControls
+    Dim B$, n As Integer
+    B$ = "segoeuib.ttf?arialbd.ttf?Arial Bold.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Bold.ttf?TTF/arialbd.ttf?truetype/dejavu/DejaVuSans-Bold.ttf?InForm/resources/NotoMono-Regular.ttf?courbd.ttf?Courier.ttc"
+
+    MCTitleLB = MC_New(__UI_Type_Label, "MCTitleLB", 10, 8, 150, 32, 0, "Manual crop")
+    Control(MCTitleLB).Font = SetFont(B$, 18)
+    MCSrcLB = MC_New(__UI_Type_Label, "MCSrcLB", 166, 8, 924, 32, 0, "")
+
+    ' ---- the source picture
+    MCSrcFR = MC_New(__UI_Type_Frame, "MCSrcFR", 10, 48, 680, 560, 0, "Source picture")
+    MCSrcPB = MC_New(__UI_Type_PictureBox, "MCSrcPB", 10, 18, 660, 371, MCSrcFR, "")
+    MCTimeLB = MC_New(__UI_Type_Label, "MCTimeLB", 10, 396, 84, 30, MCSrcFR, "Frame time")
+    MCTimeTB = MC_New(__UI_Type_TrackBar, "MCTimeTB", 96, 396, 410, 30, MCSrcFR, "")
+    Control(MCTimeTB).Min = 0: Control(MCTimeTB).Max = 1000: Control(MCTimeTB).Interval = 10: Control(MCTimeTB).Value = 250
+    MCTimeTxtLB = MC_New(__UI_Type_Label, "MCTimeTxtLB", 510, 396, 160, 30, MCSrcFR, "")
+    Control(MCTimeTxtLB).Align = __UI_Right
+    MCBk60Btn = MC_New(__UI_Type_Button, "MCBk60Btn", 10, 434, 90, 28, MCSrcFR, "<< 1 min")
+    MCBk10Btn = MC_New(__UI_Type_Button, "MCBk10Btn", 106, 434, 80, 28, MCSrcFR, "< 10 s")
+    MCFw10Btn = MC_New(__UI_Type_Button, "MCFw10Btn", 192, 434, 80, 28, MCSrcFR, "10 s >")
+    MCFw60Btn = MC_New(__UI_Type_Button, "MCFw60Btn", 278, 434, 90, 28, MCSrcFR, "1 min >>")
+    MCScaleLB = MC_New(__UI_Type_Label, "MCScaleLB", 380, 434, 290, 28, MCSrcFR, "")
+    Control(MCScaleLB).Align = __UI_Right
+    MCHelpLB = MC_New(__UI_Type_Label, "MCHelpLB", 10, 474, 660, 70, MCSrcFR, "Drag inside the box to move it, a corner to resize it, or outside it to draw a new one." + Chr$(10) + "Check a few points in the film: the crop is the same for every frame.")
+    Control(MCHelpLB).WordWrap = True
+    Control(MCHelpLB).VAlign = __UI_Top
+
+    ' ---- the target screen
+    MCTgtFR = MC_New(__UI_Type_Frame, "MCTgtFR", 700, 48, 390, 312, 0, "Target screen")
+    MCTgtNameLB = MC_New(__UI_Type_Label, "MCTgtNameLB", 10, 14, 370, 22, MCTgtFR, "")
+    Control(MCTgtNameLB).Font = SetFont(B$, 12)
+    MCTgtSpecLB = MC_New(__UI_Type_Label, "MCTgtSpecLB", 10, 36, 370, 22, MCTgtFR, "")
+    MCTgtPB = MC_New(__UI_Type_PictureBox, "MCTgtPB", 10, 60, 370, 216, MCTgtFR, "")
+    Control(MCTgtPB).HasBorder = False
+    MCColorsCB = MC_New(__UI_Type_CheckBox, "MCColorsCB", 10, 282, 370, 22, MCTgtFR, "Show this frame in the target's colors (slower)")
+
+    ' ---- the crop
+    MCCropFR = MC_New(__UI_Type_Frame, "MCCropFR", 700, 370, 390, 238, 0, "Crop")
+    MCShapeLB = MC_New(__UI_Type_Label, "MCShapeLB", 10, 18, 46, 24, MCCropFR, "Shape")
+    MCShapeDD = MC_New(__UI_Type_DropdownList, "MCShapeDD", 58, 18, 322, 24, MCCropFR, "")
+    MCXLB = MC_New(__UI_Type_Label, "MCXLB", 10, 54, 46, 24, MCCropFR, "Left")
+    MCXTB = MC_New(__UI_Type_TextBox, "MCXTB", 58, 54, 70, 24, MCCropFR, "")
+    MCYLB = MC_New(__UI_Type_Label, "MCYLB", 140, 54, 50, 24, MCCropFR, "Top")
+    MCYTB = MC_New(__UI_Type_TextBox, "MCYTB", 192, 54, 70, 24, MCCropFR, "")
+    MCWLB = MC_New(__UI_Type_Label, "MCWLB", 10, 86, 46, 24, MCCropFR, "Width")
+    MCWTB = MC_New(__UI_Type_TextBox, "MCWTB", 58, 86, 70, 24, MCCropFR, "")
+    MCHLB = MC_New(__UI_Type_Label, "MCHLB", 140, 86, 50, 24, MCCropFR, "Height")
+    MCHTB = MC_New(__UI_Type_TextBox, "MCHTB", 192, 86, 70, 24, MCCropFR, "")
+    MCUnitLB = MC_New(__UI_Type_Label, "MCUnitLB", 276, 54, 104, 56, MCCropFR, "source" + Chr$(10) + "pixels")
+    Control(MCUnitLB).WordWrap = True
+    MCBarsBtn = MC_New(__UI_Type_Button, "MCBarsBtn", 10, 122, 130, 28, MCCropFR, "Find black bars")
+    MCCenterBtn = MC_New(__UI_Type_Button, "MCCenterBtn", 146, 122, 90, 28, MCCropFR, "Center")
+    MCWholeBtn = MC_New(__UI_Type_Button, "MCWholeBtn", 242, 122, 138, 28, MCCropFR, "Whole picture")
+    MCInfoBoxLB = MC_New(__UI_Type_Label, "MCInfoBoxLB", 10, 160, 370, 64, MCCropFR, "")
+    Control(MCInfoBoxLB).BackStyle = __UI_Opaque
+    Control(MCInfoBoxLB).BackColor = _RGB32(255, 255, 255)
+    Control(MCInfoBoxLB).HasBorder = True
+    Control(MCInfoBoxLB).BorderSize = 1
+    MCInfoLB = MC_New(__UI_Type_Label, "MCInfoLB", 18, 164, 356, 26, MCCropFR, "")
+    Control(MCInfoLB).BackStyle = __UI_Transparent
+    MCInfo2LB = MC_New(__UI_Type_Label, "MCInfo2LB", 18, 192, 356, 26, MCCropFR, "")
+    Control(MCInfo2LB).BackStyle = __UI_Transparent
+    Control(MCInfo2LB).Font = SetFont(B$, 12)
+    Control(MCInfo2LB).ForeColor = _RGB32(20, 60, 110)
+
+    ' ---- the bottom row
+    MCBackBtn = MC_New(__UI_Type_Button, "MCBackBtn", 10, 622, 180, 36, 0, "< Back to settings")
+    MCOutLB = MC_New(__UI_Type_Label, "MCOutLB", 200, 622, 680, 36, 0, "")
+    MCGoBtn = MC_New(__UI_Type_Button, "MCGoBtn", 890, 622, 200, 36, 0, "CONVERT")
+
+    MM_FillDropdown MCShapeDD, "Fill the target screen  (no bars)|Same shape as the source|16:9|4:3|1.85:1|2.39:1|Free  (any shape, bars added)"
+    MC_SHAPE = 1
+
+    For n = 1 To MC_NIDS: MC_IDS(n) = 0: Next
+    MC_IDS(1) = MCTitleLB: MC_IDS(2) = MCSrcLB: MC_IDS(3) = MCSrcFR: MC_IDS(4) = MCSrcPB
+    MC_IDS(5) = MCTimeLB: MC_IDS(6) = MCTimeTB: MC_IDS(7) = MCTimeTxtLB: MC_IDS(8) = MCBk60Btn
+    MC_IDS(9) = MCBk10Btn: MC_IDS(10) = MCFw10Btn: MC_IDS(11) = MCFw60Btn: MC_IDS(12) = MCScaleLB
+    MC_IDS(13) = MCHelpLB: MC_IDS(14) = MCTgtFR: MC_IDS(15) = MCTgtNameLB: MC_IDS(16) = MCTgtSpecLB
+    MC_IDS(17) = MCTgtPB: MC_IDS(18) = MCColorsCB: MC_IDS(19) = MCCropFR: MC_IDS(20) = MCShapeLB
+    MC_IDS(21) = MCShapeDD: MC_IDS(22) = MCXLB: MC_IDS(23) = MCXTB: MC_IDS(24) = MCYLB
+    MC_IDS(25) = MCYTB: MC_IDS(26) = MCWLB: MC_IDS(27) = MCWTB: MC_IDS(28) = MCHLB
+    MC_IDS(29) = MCHTB: MC_IDS(30) = MCUnitLB: MC_IDS(31) = MCBarsBtn: MC_IDS(32) = MCCenterBtn
+    MC_IDS(33) = MCWholeBtn: MC_IDS(34) = MCInfoBoxLB: MC_IDS(35) = MCInfoLB: MC_IDS(36) = MCInfo2LB
+    MC_IDS(37) = MCBackBtn: MC_IDS(38) = MCOutLB: MC_IDS(39) = MCGoBtn
+End Sub
+
+' MM_ShowPage: the crop page's controls are shown on page 3 only
+Sub MC_ShowPage (mode As Integer)
+    Dim n As Integer
+    For n = 1 To MC_NIDS
+        If MC_IDS(n) > 0 Then MM_Vis MC_IDS(n), (mode = MC_PAGE)
+    Next
+    If mode = MC_PAGE Then MC_DIRTY = _TRUE
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  The Crop drop down on the setup page.  "Manual crop" is always the LAST entry, so the
+'  existing entries keep their numbers (4 = ultra wide to 16:9 where it is listed).
+'  The four standard entries are listed where they were before (a wide enough source, not K2,
+'  MiSTer, ZX Next or Tandy); elsewhere the list is "None" and "Manual crop".
+' ---------------------------------------------------------------------------------
+Sub MC_CropList
+    Dim T As Integer, std As Integer, uw As Integer, lkey As Integer, wasMan As Integer
+    Dim cropMin As Double, L$
+    T = MM_Type
+    If T = MM_VGA Then cropMin = 1.4 Else cropMin = 1.35
+    std = (T <> MM_K2) And (T <> MM_R88) And (T <> MM_ZXN) And Not MM_IsTvd And (Src_Aspect > cropMin And VIDEO_IS_PICKED)
+    uw = std And (Src_Aspect > 1.79)
+    lkey = 1 + Abs(uw) * 2 + Abs(std) * 4
+    If lkey = MC_LISTKEY Then Exit Sub
+    wasMan = MC_IsManual
+    If std Then
+        L$ = "None  (wide source is marked WIDE)|Crop to 4:3|Letterbox to 4:3  (*Usually unnecessary*)|"
+        If uw Then L$ = L$ + "Crop ultra wide to 16:9|"
+    Else
+        L$ = "None  (the picture is fitted automatically)|"
+    End If
+    MM_FillDropdown CropDD, L$ + "Manual crop  (set on the next page)"
+    MC_LISTMAN = _TRUE
+    MC_LISTKEY = lkey
+    If wasMan Then Control(CropDD).Value = Control(CropDD).Max Else Control(CropDD).Value = 1
+    Control(CropDD).Redraw = True
+    If uw Then MM_CROPUW = _TRUE Else MM_CROPUW = _FALSE
+End Sub
+
+' MM_UpdateUI: the Crop box is offered for every output type but the MEGA65 (juggle65 reads the source
+' itself), once a video is chosen
+Sub MC_CropUI (T As Integer)
+    Dim show As Integer
+    MC_CropList
+    show = (T <> MM_MEGA65)
+    MM_Show2 CropLB, show, VIDEO_IS_PICKED
+    MM_Show2 CropDD, show, VIDEO_IS_PICKED
+    If Control(CropDD).Value > Control(CropDD).Max Or Control(CropDD).Value < 1 Then MM_SetSel CropDD, 1
+    If Not show Or Not VIDEO_IS_PICKED Then MM_SetSel CropDD, 1
+End Sub
+
+Function MC_IsManual%
+    MC_IsManual = _FALSE
+    If Not MC_LISTMAN Then Exit Function
+    If Control(CropDD).Hidden Or Control(CropDD).Disabled Then Exit Function
+    If Control(CropDD).Max >= 2 And Control(CropDD).Value = Control(CropDD).Max Then MC_IsManual = _TRUE
+End Function
+
+' ---------------------------------------------------------------------------------
+'  Small helpers
+' ---------------------------------------------------------------------------------
+Function MC_Q$ (S$)
+    MC_Q = Chr$(34) + S$ + Chr$(34)
+End Function
+
+Function MC_Tmp$ (N$)
+    MC_Tmp = ProjectHome$ + Slash$ + N$
+End Function
+
+Function MC_Src$
+    Dim S$
+    S$ = _Trim$(TName$)
+    If Left$(S$, 1) = Chr$(34) Then S$ = Mid$(S$, 2)
+    If Right$(S$, 1) = Chr$(34) Then S$ = Left$(S$, Len(S$) - 1)
+    MC_Src = S$
+End Function
+
+Function MC_Num$ (v As Long)
+    MC_Num = _Trim$(Str$(v))
+End Function
+
+' seconds as plain text with 3 decimals (never in E notation)
+Function MC_Secs$ (t As Double)
+    Dim ms As Long, S$
+    If t < 0 Then t = 0
+    ms = Int(t * 1000 + .5)
+    S$ = Right$("000" + MC_Num$(ms Mod 1000), 3)
+    MC_Secs = MC_Num$(ms \ 1000) + "." + S$
+End Function
+
+Function MC_TimeStr$ (t As Double)
+    Dim s As Long
+    s = Int(t + .5)
+    MC_TimeStr = MC_Num$(s \ 3600) + ":" + Right$("0" + MC_Num$((s \ 60) Mod 60), 2) + ":" + Right$("0" + MC_Num$(s Mod 60), 2)
+End Function
+
+Function MC_Even& (v As Double)
+    MC_Even = Int(v / 2) * 2
+End Function
+
+Function MC_Ratio$ (a As Double)
+    Dim r As Long, S$
+    r = Int(a * 100 + .5)
+    S$ = MC_Num$(r Mod 100)
+    If Len(S$) < 2 Then S$ = "0" + S$
+    MC_Ratio = MC_Num$(r \ 100) + "." + S$ + ":1"
+End Function
+
+' the last line of a text file that contains Find$ (empty if none)
+Function MC_LastLine$ (F$, Find$)
+    Dim fn As Integer, L$, R$
+    R$ = ""
+    If Not _FileExists(F$) Then MC_LastLine = "": Exit Function
+    fn = FreeFile
+    Open F$ For Input As fn
+    Do While Not EOF(fn)
+        Line Input #fn, L$
+        If Find$ = "" Then
+            If _Trim$(L$) <> "" Then R$ = L$
+        ElseIf InStr(L$, Find$) > 0 Then
+            R$ = L$
+        End If
+    Loop
+    Close fn
+    MC_LastLine = R$
+End Function
+
+' ---------------------------------------------------------------------------------
+'  ffmpeg / ffprobe
+' ---------------------------------------------------------------------------------
+Function MC_Duration# (S$)
+    Dim F$
+    F$ = MC_Tmp$("mc_probe.txt")
+    If _FileExists(F$) Then Kill F$
+    Shell _Hide "ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 " + MC_Q(S$) + " > " + MC_Q(F$)
+    MC_Duration = Val(MC_LastLine$(F$, ""))
+    If _FileExists(F$) Then Kill F$
+End Function
+
+' the frame at MC_T into MC_IMG (_TRUE if there is one)
+Function MC_Grab%
+    Dim F$, img As Long, try As Integer, t As Double
+    MC_Grab = _FALSE
+    F$ = MC_Tmp$("mc_frame.png")
+    t = MC_T
+    For try = 1 To 2
+        If _FileExists(F$) Then Kill F$
+        Shell _Hide "ffmpeg -v error -y -ss " + MC_Secs$(t) + " -i " + MC_Q(MC_Src$) + " -frames:v 1 -an " + MC_Q(F$)
+        If _FileExists(F$) Then Exit For
+        t = 0 ' (past the end, or a file that can not seek): the first frame
+    Next
+    If Not _FileExists(F$) Then Exit Function
+    img = _LoadImage(F$, 32)
+    Kill F$
+    If img >= -1 Then Exit Function
+    If MC_IMG < -1 Then _FreeImage MC_IMG
+    MC_IMG = img
+    MC_COLKEY$ = ""
+    MC_Grab = _TRUE
+End Function
+
+' ffmpeg's cropdetect at three points of the film: the box that holds the picture at all three
+Function MC_DetectBars% (bx As Long, by As Long, bw As Long, bh As Long)
+    Dim k As Integer, F$, L$, P As Long, t As Double, got As Integer
+    Dim w As Long, h As Long, x As Long, y As Long, x2 As Long, y2 As Long
+    Dim minX As Long, minY As Long, maxX As Long, maxY As Long
+    MC_DetectBars = _FALSE
+    F$ = MC_Tmp$("mc_bars.txt")
+    minX = MC_SW: minY = MC_SH: maxX = 0: maxY = 0
+    For k = 1 To 3
+        If MC_DUR > 8 Then t = MC_DUR * k / 4 Else t = 0
+        If _FileExists(F$) Then Kill F$
+        Shell _Hide "ffmpeg -hide_banner -ss " + MC_Secs$(t) + " -i " + MC_Q(MC_Src$) + " -t 3 -vf cropdetect=24:2:0 -an -f null - 2> " + MC_Q(F$)
+        L$ = MC_LastLine$(F$, "crop=")
+        P = _InStrRev(L$, "crop=") ' (ffmpeg's progress line can run into it: the last one)
+        If P > 0 Then
+            L$ = Mid$(L$, P + 5)
+            w = Val(L$): P = InStr(L$, ":"): L$ = Mid$(L$, P + 1)
+            h = Val(L$): P = InStr(L$, ":"): L$ = Mid$(L$, P + 1)
+            x = Val(L$): P = InStr(L$, ":"): L$ = Mid$(L$, P + 1)
+            y = Val(L$)
+            If w > 0 And h > 0 Then
+                got = _TRUE
+                x2 = x + w: y2 = y + h
+                If x < minX Then minX = x
+                If y < minY Then minY = y
+                If x2 > maxX Then maxX = x2
+                If y2 > maxY Then maxY = y2
+            End If
+        End If
+    Next
+    If _FileExists(F$) Then Kill F$
+    If Not got Then Exit Function
+    If minX < 0 Then minX = 0
+    If minY < 0 Then minY = 0
+    If maxX > MC_SW Then maxX = MC_SW
+    If maxY > MC_SH Then maxY = MC_SH
+    bx = minX: by = minY: bw = maxX - minX: bh = maxY - minY
+    If bw < 16 Or bh < 16 Then Exit Function
+    MC_DetectBars = _TRUE
+End Function
+
+' the extraction filter's crop / pad (no out.mp4 pass): the manual crop first, then the Crop box's
+' choice (or the automatic padding) on the cropped picture.  Each part starts with a comma.
+Function MC_CropFilter$
+    Dim F$, W As Long, H As Long, xPos As Long, SY As Long
+    F$ = ""
+    If MC_ON Then F$ = ",crop=" + MC_Num$(MC_W) + ":" + MC_Num$(MC_H) + ":" + MC_Num$(MC_X) + ":" + MC_Num$(MC_Y)
+    Select Case CROP_VIDEO
+        Case 1 ' crop to 4:3
+            W = Int((Src_Height / 3) * 4)
+            xPos = Int((Src_Width - W) / 2)
+            F$ = F$ + ",crop=" + MC_Num$(W) + ":" + MC_Num$(Src_Height) + ":" + MC_Num$(xPos) + ":0"
+        Case 2 ' letterbox to 4:3
+            H = _Round((Src_Width / 4) * 3)
+            SY = Int((H - Src_Height) / 2)
+            F$ = F$ + ",pad=" + MC_Num$(Src_Width) + ":" + MC_Num$(H) + ":0:" + MC_Num$(SY)
+        Case 3 ' crop ultra wide to 16:9
+            W = Int((Src_Height / 9) * 16)
+            xPos = Int((Src_Width - W) / 2)
+            F$ = F$ + ",crop=" + MC_Num$(W) + ":" + MC_Num$(Src_Height) + ":" + MC_Num$(xPos) + ":0"
+        Case 4 ' pad a tall picture to 4:3
+            W = Int((Src_Height / 3) * 4)
+            xPos = Int((W - Src_Width) / 2)
+            F$ = F$ + ",pad=" + MC_Num$(W) + ":" + MC_Num$(Src_Height) + ":" + MC_Num$(xPos) + ":0"
+        Case 5 ' portrait for the K type: pad with black to exactly 9:16 (even sizes)
+            If Src_Width * 16 >= Src_Height * 9 Then
+                W = Src_Width
+                H = ((Int((Src_Width * 16) / 9 + .999) + 1) \ 2) * 2
+                xPos = 0
+                SY = (H - Src_Height) \ 2
+            Else
+                H = Src_Height
+                W = ((Int((Src_Height * 9) / 16 + .999) + 1) \ 2) * 2
+                xPos = (W - Src_Width) \ 2
+                SY = 0
+            End If
+            F$ = F$ + ",pad=" + MC_Num$(W) + ":" + MC_Num$(H) + ":" + MC_Num$(xPos) + ":" + MC_Num$(SY) + ":black"
+    End Select
+    If F$ <> "" Then
+        DualPrint " "
+        DualPrint " CROP / PAD (done while the frames are extracted): " + Mid$(F$, 2)
+    End If
+    MC_CropFilter = F$
+End Function
+
+' ---------------------------------------------------------------------------------
+'  The target screen: its shape, the shape of its picture area and the picture's pixels
+' ---------------------------------------------------------------------------------
+Sub MC_Geom
+    Dim T As Integer, sw As Long, sh As Long, sa As Double, C$, P As Long
+    T = MM_Type
+    MC_DESK = (T = MM_DESKTOP)
+    ' X16 and Desktop: the frame is the one chosen on the setup page and the picture is stretched into
+    ' it (square pixels).  The others fit the picture into their screen's picture area with black bars.
+    MC_FRAME = MC_DESK Or T = MM_SPRITE Or T = MM_BITMAP Or T = MM_SECTOR
+    MC_SA = 4 / 3
+    MC_PA = 4 / 3
+    sw = Src_Width: sh = Src_Height: sa = Src_Aspect
+    If MC_FRAME Then
+        ' the frame the setup page chose for the whole source: what "Fill the target screen" locks to
+        MM_Calc
+        If M_H > 0 Then MC_FILLA = M_W / M_H Else MC_FILLA = 4 / 3
+        ' the frame the conversion will make for the crop
+        If MC_W > 0 And MC_H > 0 Then
+            Src_Width = MC_W: Src_Height = MC_H: Src_Aspect = MC_W / MC_H
+            MM_Calc
+        End If
+        If M_H > 0 Then MC_PA = M_W / M_H
+        If MC_DESK Then MC_SA = MC_PA
+    Else
+        If T = MM_K2 Then
+            MC_PA = 640 / 352
+        ElseIf T = MM_ZXN Then
+            MC_PA = ZXN_W(MM_ZXNFmt) / ZXN_H(MM_ZXNFmt)
+        ElseIf MM_IsTvd Then
+            MC_PA = (4 / 3) * 200 / MM_TvdHgt
+        End If
+        MC_FILLA = MC_PA
+        ' the whole picture area in pixels: what MM_Calc makes of a source of that shape
+        Src_Height = 1080: Src_Width = _Round(1080 * MC_PA): Src_Aspect = Src_Width / Src_Height
+        MM_Calc
+    End If
+    MC_TW = M_W: MC_TH = M_H: MC_BITS = M_BITS: MC_NCOLS = M_NCOLS: MC_GRAY = M_GRAY
+    MC_TRUECOL = M_DOJPG Or M_DOWEBP
+    If MM_IsTvd Then MC_TW = TVD_W: MC_TH = MM_TvdHgt
+    Src_Width = sw: Src_Height = sh: Src_Aspect = sa
+    ' the name: the output type's own words, without the part in brackets
+    If MM_HB Then C$ = Caption(TypeRBHS) Else C$ = Caption(MM_TypeRB(T))
+    P = InStr(C$, "  (")
+    If P > 0 Then C$ = Left$(C$, P - 1)
+    If MM_IsTvd Then C$ = "Tandy 1000 video"
+    If T = MM_ZXN Then C$ = C$ + ", format " + MC_Num$(MM_ZXNFmt)
+    MC_TNAME$ = C$
+End Sub
+
+' the Shape choice as a width / height ratio (0 = free)
+Function MC_ShapeAsp#
+    Select Case MC_SHAPE
+        Case 1
+            MC_ShapeAsp = MC_FILLA
+        Case 2: MC_ShapeAsp = MC_SW / MC_SH
+        Case 3: MC_ShapeAsp = 16 / 9
+        Case 4: MC_ShapeAsp = 4 / 3
+        Case 5: MC_ShapeAsp = 1.85
+        Case 6: MC_ShapeAsp = 2.39
+        Case Else: MC_ShapeAsp = 0
+    End Select
+End Function
+
+' the biggest crop of shape a (0 = the whole box) inside the box, centered on (cx, cy) as far as it fits
+Sub MC_FitIn (a As Double, bx As Long, by As Long, bw As Long, bh As Long, cx As Double, cy As Double)
+    Dim w As Double, h As Double, x As Long, y As Long
+    w = bw: h = bh
+    If a > 0 Then
+        If bw / bh > a Then w = bh * a Else h = bw / a
+    End If
+    MC_W = MC_Even(w): MC_H = MC_Even(h)
+    If MC_W < 16 Then MC_W = 16
+    If MC_H < 16 Then MC_H = 16
+    x = MC_Even(cx - MC_W / 2): y = MC_Even(cy - MC_H / 2)
+    If x + MC_W > bx + bw Then x = bx + bw - MC_W
+    If y + MC_H > by + bh Then y = by + bh - MC_H
+    If x < bx Then x = bx
+    If y < by Then y = by
+    MC_X = x: MC_Y = y
+    MC_Clamp
+End Sub
+
+' keep the crop inside the picture
+Sub MC_Clamp
+    If MC_W > MC_SW Then MC_W = MC_Even(MC_SW)
+    If MC_H > MC_SH Then MC_H = MC_Even(MC_SH)
+    If MC_W < 16 Then MC_W = 16
+    If MC_H < 16 Then MC_H = 16
+    If MC_X + MC_W > MC_SW Then MC_X = MC_SW - MC_W
+    If MC_Y + MC_H > MC_SH Then MC_Y = MC_SH - MC_H
+    If MC_X < 0 Then MC_X = 0
+    If MC_Y < 0 Then MC_Y = 0
+End Sub
+
+Sub MC_Reshape
+    ' a fixed shape: the biggest crop of it round the box's centre.  Free: the box stays as it is.
+    If MC_ShapeAsp > 0 Then MC_FitIn MC_ShapeAsp, 0, 0, MC_SW, MC_SH, MC_X + MC_W / 2, MC_Y + MC_H / 2
+    If MC_FRAME Then MC_Geom
+    MC_Changed
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  Opening the page (CONVERT with "Manual crop" chosen) and leaving it
+' ---------------------------------------------------------------------------------
+Sub MC_Open
+    Dim S$, isNew As Integer, msg$
+    If Not VIDEO_IS_PICKED Then Exit Sub
+    MM_Calc
+    If M_ERR$ <> "" Then
+        MessageBox MM_Msg$(M_ERR$), "CHECK THE SETTINGS", MsgBox_OkOnly + MsgBox_Exclamation
+        Exit Sub
+    End If
+    S$ = MC_Src$
+    isNew = (S$ <> MC_FILE$) Or (MC_IMG >= -1)
+    If isNew Then
+        MC_FILE$ = ""
+        MC_DUR = MC_Duration(S$)
+        MC_T = MC_DUR * .25
+        If MC_IMG < -1 Then _FreeImage MC_IMG: MC_IMG = 0
+    End If
+    MM_Status "Reading a frame of the video..."
+    If Not MC_Grab Then
+        msg$ = "Could not read a frame of" + CRLF + S$ + CRLF + CRLF + "(ffmpeg must be installed and on the PATH)"
+        MessageBox msg$, "MANUAL CROP", MsgBox_OkOnly + MsgBox_Exclamation
+        MM_UpdateUI
+        Exit Sub
+    End If
+    MM_Status ""
+    ' the crop is in the pixels ffmpeg's filters see (a rotated phone video is already turned round)
+    If isNew Or _Width(MC_IMG) <> MC_SW Or _Height(MC_IMG) <> MC_SH Then
+        MC_SW = _Width(MC_IMG): MC_SH = _Height(MC_IMG)
+        MC_W = MC_SW: MC_H = MC_SH: MC_X = 0: MC_Y = 0
+        isNew = _TRUE
+    End If
+    MC_FILE$ = S$
+    MC_Geom
+    If isNew Then MC_SHAPE = 1: MM_SetSel MCShapeDD, 1
+    ' a new crop, or a locked shape that the target has changed: the biggest crop of the shape
+    If isNew Then
+        MC_FitIn MC_ShapeAsp, 0, 0, MC_SW, MC_SH, MC_SW / 2, MC_SH / 2
+    ElseIf MC_SHAPE = 1 Then
+        If Abs((MC_W / MC_H) / MC_ShapeAsp - 1) > .01 Then MC_FitIn MC_ShapeAsp, 0, 0, MC_SW, MC_SH, MC_X + MC_W / 2, MC_Y + MC_H / 2
+    End If
+    If MC_FRAME Then MC_Geom
+    MM_SetCap MCSrcLB, "Source:  " + GetFileName(S$) + GetFileExt(S$) + "   -   " + MC_Num$(MC_SW) + " x " + MC_Num$(MC_SH) + "   -   " + MC_TimeStr$(MC_DUR)
+    MC_SetSlider
+    MM_ShowPage MC_PAGE
+    MC_Changed
+End Sub
+
+Sub MC_Back
+    MC_DRAG = 0
+    MM_ShowPage 0
+End Sub
+
+' CONVERT on the crop page: the conversion sees a source of the crop's size, and ffmpeg crops while it
+' extracts the frames (MC_CropFilter$)
+Sub MC_Go
+    Dim sw As Long, sh As Long, sa As Double
+    MC_DRAG = 0
+    MC_Clamp
+    sw = Src_Width: sh = Src_Height: sa = Src_Aspect
+    Src_Width = MC_W: Src_Height = MC_H: Src_Aspect = MC_W / MC_H
+    MC_ON = _TRUE
+    MM_Convert
+    MC_ON = _FALSE
+    Src_Width = sw: Src_Height = sh: Src_Aspect = sa
+    If MM_MODE = MC_PAGE Then MC_DIRTY = _TRUE ' (the conversion did not start: still on the crop page)
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  Frame time
+' ---------------------------------------------------------------------------------
+Sub MC_SetSlider
+    Dim v As Long
+    If MC_DUR > 0 Then v = Int(MC_T / MC_DUR * 1000 + .5) Else v = 0
+    If v < 0 Then v = 0
+    If v > 1000 Then v = 1000
+    Control(MCTimeTB).Value = v
+    Control(MCTimeTB).Redraw = True
+    MM_SetCap MCTimeTxtLB, MC_TimeStr$(MC_T) + " / " + MC_TimeStr$(MC_DUR)
+End Sub
+
+Sub MC_Step (d As Double)
+    MC_T = MC_T + d
+    If MC_T > MC_DUR - .5 Then MC_T = MC_DUR - .5
+    If MC_T < 0 Then MC_T = 0
+    MC_SetSlider
+    If MC_Grab Then MC_DIRTY = _TRUE
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  The crop changed: the boxes, the info and the pictures
+' ---------------------------------------------------------------------------------
+Sub MC_Changed
+    MC_Fields
+    MC_DIRTY = _TRUE
+End Sub
+
+Sub MC_Fields
+    If __UI_Focus <> MCXTB Then MM_SetText MCXTB, MC_Num$(MC_X)
+    If __UI_Focus <> MCYTB Then MM_SetText MCYTB, MC_Num$(MC_Y)
+    If __UI_Focus <> MCWTB Then MM_SetText MCWTB, MC_Num$(MC_W)
+    If __UI_Focus <> MCHTB Then MM_SetText MCHTB, MC_Num$(MC_H)
+End Sub
+
+' a number typed in one of the four boxes (used when the box is left or Enter is pressed)
+Sub MC_FieldEntered (id As Long)
+    Dim v As Long, a As Double
+    v = Val(Text(id))
+    a = MC_ShapeAsp
+    Select Case id
+        Case MCXTB
+            MC_X = MC_Even(v)
+        Case MCYTB
+            MC_Y = MC_Even(v)
+        Case MCWTB
+            If v > MC_SW - MC_X Then v = MC_SW - MC_X
+            MC_W = MC_Even(v)
+            If a > 0 Then MC_H = MC_Even(MC_W / a)
+            If MC_Y + MC_H > MC_SH Then
+                MC_H = MC_Even(MC_SH - MC_Y)
+                If a > 0 Then MC_W = MC_Even(MC_H * a)
+            End If
+        Case MCHTB
+            If v > MC_SH - MC_Y Then v = MC_SH - MC_Y
+            MC_H = MC_Even(v)
+            If a > 0 Then MC_W = MC_Even(MC_H * a)
+            If MC_X + MC_W > MC_SW Then
+                MC_W = MC_Even(MC_SW - MC_X)
+                If a > 0 Then MC_H = MC_Even(MC_W / a)
+            End If
+        Case Else
+            Exit Sub
+    End Select
+    MC_Clamp
+    If MC_FRAME Then MC_Geom
+    MM_SetText id, "" ' (shown again below, as used)
+    MM_SetText MCXTB, MC_Num$(MC_X): MM_SetText MCYTB, MC_Num$(MC_Y)
+    MM_SetText MCWTB, MC_Num$(MC_W): MM_SetText MCHTB, MC_Num$(MC_H)
+    MC_DIRTY = _TRUE
+End Sub
+
+Sub MC_Info
+    Dim ca As Double, pa As Double, S$
+    ca = MC_W / MC_H
+    pa = MC_PA
+    MM_SetCap MCInfoLB, "Crop " + MC_Num$(MC_W) + " x " + MC_Num$(MC_H) + " at " + MC_Num$(MC_X) + ", " + MC_Num$(MC_Y) + "   (" + MC_Ratio$(ca) + ")"
+    If Abs(ca / pa - 1) < .01 Then
+        S$ = "Fills the " + MC_Num$(MC_TW) + " x " + MC_Num$(MC_TH) + " picture, no bars"
+    ElseIf MC_FRAME Then
+        If ca > pa Then S$ = "squeezed" Else S$ = "stretched"
+        S$ = "Fills the " + MC_Num$(MC_TW) + " x " + MC_Num$(MC_TH) + " frame, " + S$ + " " + MC_Num$(Int(Abs(ca / pa - 1) * 100 + .5)) + " %"
+    ElseIf ca > pa Then
+        S$ = MC_Num$(MC_TW) + " x " + MC_Num$(_Round(MC_TH * pa / ca)) + " picture, black bars above and below"
+    Else
+        S$ = MC_Num$(_Round(MC_TW * ca / pa)) + " x " + MC_Num$(MC_TH) + " picture, black bars at the sides"
+    End If
+    MM_SetCap MCInfo2LB, S$
+    MM_SetCap MCTgtNameLB, MC_TNAME$
+    S$ = MC_Num$(MC_TW) + " x " + MC_Num$(MC_TH) + " picture   -   "
+    If MC_DESK Then
+        S$ = MC_Num$(MC_TW) + " x " + MC_Num$(MC_TH) + " frame   -   shown as it is"
+    ElseIf MC_FRAME Then
+        S$ = MC_Num$(MC_TW) + " x " + MC_Num$(MC_TH) + " frame   -   4:3 screen"
+    Else
+        S$ = S$ + "4:3 screen"
+    End If
+    MM_SetCap MCTgtSpecLB, S$
+    S$ = _Trim$(Text(OutTB))
+    If S$ = "" Then S$ = MM_AutoName
+    MM_SetCap MCOutLB, "Output: " + S$ + "   -   the crop is applied while the frames are extracted"
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  Drawing
+' ---------------------------------------------------------------------------------
+Sub MC_Canvas (id As Long)
+    Dim w As Long, h As Long
+    w = Control(id).Width: h = Control(id).Height
+    If w < 1 Or h < 1 Then Exit Sub
+    If Control(id).HelperCanvas >= -1 Then
+        Control(id).HelperCanvas = _NewImage(w, h, 32)
+    ElseIf _Width(Control(id).HelperCanvas) <> w Or _Height(Control(id).HelperCanvas) <> h Then
+        _FreeImage Control(id).HelperCanvas
+        Control(id).HelperCanvas = _NewImage(w, h, 32)
+    End If
+End Sub
+
+Sub MC_DrawSrc
+    Dim w As Long, h As Long, dw As Long, dh As Long, SD As Long
+    Dim x1 As Long, y1 As Long, x2 As Long, y2 As Long, shade As _Unsigned Long, yel As _Unsigned Long
+    Dim k As Integer, cx As Long, cy As Long, g As _Unsigned Long
+    w = Control(MCSrcPB).Width: h = Control(MCSrcPB).Height
+    If w < 4 Or h < 4 Or MC_IMG >= -1 Then Exit Sub
+    SD = _Dest
+    MC_Canvas MCSrcPB
+    BeginDraw MCSrcPB
+    Cls , _RGB32(0, 0, 0)
+    MC_S = (w - 2) / MC_SW
+    If (h - 2) / MC_SH < MC_S Then MC_S = (h - 2) / MC_SH
+    dw = _Round(MC_SW * MC_S): dh = _Round(MC_SH * MC_S)
+    MC_DX = (w - dw) \ 2: MC_DY = (h - dh) \ 2
+    _PutImage (MC_DX, MC_DY)-(MC_DX + dw - 1, MC_DY + dh - 1), MC_IMG, , , _Smooth
+    x1 = MC_DX + _Round(MC_X * MC_S): y1 = MC_DY + _Round(MC_Y * MC_S)
+    x2 = MC_DX + _Round((MC_X + MC_W) * MC_S) - 1: y2 = MC_DY + _Round((MC_Y + MC_H) * MC_S) - 1
+    ' the picture outside the crop is darkened
+    shade = _RGBA32(0, 0, 0, 155)
+    If y1 > MC_DY Then Line (MC_DX, MC_DY)-(MC_DX + dw - 1, y1 - 1), shade, BF
+    If y2 < MC_DY + dh - 1 Then Line (MC_DX, y2 + 1)-(MC_DX + dw - 1, MC_DY + dh - 1), shade, BF
+    If x1 > MC_DX Then Line (MC_DX, y1)-(x1 - 1, y2), shade, BF
+    If x2 < MC_DX + dw - 1 Then Line (x2 + 1, y1)-(MC_DX + dw - 1, y2), shade, BF
+    ' thirds
+    g = _RGBA32(255, 255, 255, 110)
+    For k = 1 To 2
+        cx = x1 + (x2 - x1) * k \ 3: cy = y1 + (y2 - y1) * k \ 3
+        Line (cx, y1)-(cx, y2), g, , &HF0F0
+        Line (x1, cy)-(x2, cy), g, , &HF0F0
+    Next
+    ' the box and its corner handles
+    yel = _RGB32(255, 212, 0)
+    Line (x1, y1)-(x2, y2), yel, B
+    Line (x1 + 1, y1 + 1)-(x2 - 1, y2 - 1), yel, B
+    MC_Handle x1, y1: MC_Handle x2, y1: MC_Handle x1, y2: MC_Handle x2, y2
+    EndDraw MCSrcPB
+    If SD < -1 Or SD = 0 Then _Dest SD
+    MM_SetCap MCScaleLB, "Picture shown at " + MC_Num$(Int(MC_S * 100 + .5)) + " %"
+End Sub
+
+Sub MC_Handle (x As Long, y As Long)
+    Line (x - 5, y - 5)-(x + 5, y + 5), _RGB32(0, 0, 0), BF
+    Line (x - 4, y - 4)-(x + 4, y + 4), _RGB32(255, 212, 0), BF
+End Sub
+
+' the crop shrunk to w x h pixels (halving first, so a big shrink is not just every n-th pixel)
+Function MC_Shrink& (w As Long, h As Long)
+    Dim cur As Long, nxt As Long, cw As Long, ch As Long, nw As Long, nh As Long
+    cw = MC_W: ch = MC_H
+    cur = _NewImage(cw, ch, 32)
+    _PutImage (0, 0)-(cw - 1, ch - 1), MC_IMG, cur, (MC_X, MC_Y)-(MC_X + MC_W - 1, MC_Y + MC_H - 1)
+    Do While cw >= w * 2 And ch >= h * 2
+        nw = cw \ 2: nh = ch \ 2
+        nxt = _NewImage(nw, nh, 32)
+        _PutImage (0, 0)-(nw - 1, nh - 1), cur, nxt, , _Smooth
+        _FreeImage cur
+        cur = nxt: cw = nw: ch = nh
+    Loop
+    nxt = _NewImage(w, h, 32)
+    _PutImage (0, 0)-(w - 1, h - 1), cur, nxt, , _Smooth
+    _FreeImage cur
+    MC_Shrink = nxt
+End Function
+
+' the shrunk picture in the target's colours (ImageMagick, the colour count of the output; the fixed
+' colours of the ZX Next and the Tandy).  An approximation: the conversion's own dither and engine are
+' not used.  0 if it could not be made.
+Function MC_Colorize& (small As Long, key$)
+    Dim inF$, outF$, A$, keep$, img As Long
+    MC_Colorize = 0
+    If key$ = MC_COLKEY$ And MC_COLIMG < -1 Then MC_Colorize = MC_COLIMG: Exit Function
+    If MC_COLIMG < -1 Then _FreeImage MC_COLIMG
+    MC_COLIMG = 0: MC_COLKEY$ = ""
+    inF$ = MC_Tmp$("mc_small.png"): outF$ = MC_Tmp$("mc_small_c.png")
+    If _FileExists(outF$) Then Kill outF$
+    _SaveImage inF$, small
+    If MM_Type = MM_ZXN And Not ZXN_HasPal(MM_ZXNFmt) Then
+        keep$ = ZXN_MAP$
+        ZXN_WriteMap MC_Tmp$("mc_zxn.ppm")
+        A$ = ZXN_MagickArgs$
+        ZXN_MAP$ = keep$
+    ElseIf MM_IsTvd Then
+        keep$ = TVD_MAP$
+        TVD_WriteMap MC_Tmp$("mc_tvd.ppm")
+        A$ = TVD_MagickArgs$
+        TVD_MAP$ = keep$
+    Else
+        A$ = " -colors " + MC_Num$(MC_NCOLS)
+        If MC_BITS < 8 Then A$ = " -colors " + MC_Num$(2 ^ MC_BITS)
+    End If
+    If MC_GRAY Then A$ = " -colorspace Gray" + A$
+    Shell _Hide MM_MagickCmd$ + MC_Q(inF$) + " -dither FloydSteinberg" + A$ + " " + MC_Q(outF$)
+    If _FileExists(inF$) Then Kill inF$
+    If Not _FileExists(outF$) Then Exit Function
+    img = _LoadImage(outF$, 32)
+    Kill outF$
+    If img >= -1 Then Exit Function
+    MC_COLIMG = img: MC_COLKEY$ = key$
+    MC_Colorize = img
+End Function
+
+Sub MC_DrawTgt
+    Dim w As Long, h As Long, SD As Long, mw As Long, mh As Long, mx As Long, my As Long
+    Dim sx As Long, sy As Long, sw As Long, sh As Long
+    Dim paW As Long, paH As Long, paX As Long, paY As Long
+    Dim imW As Long, imH As Long, imX As Long, imY As Long, tw As Long, th As Long
+    Dim ca As Double, small As Long, shown As Long, key$
+    w = Control(MCTgtPB).Width: h = Control(MCTgtPB).Height
+    If w < 20 Or h < 20 Or MC_IMG >= -1 Then Exit Sub
+    SD = _Dest
+    MC_Canvas MCTgtPB
+    BeginDraw MCTgtPB
+    Cls , Control(__UI_FormID).BackColor
+    ' the monitor: a 9 px bezel round the screen
+    mh = h - 2: mw = _Round((mh - 18) * MC_SA) + 18
+    If mw > w - 2 Then mw = w - 2: mh = _Round((mw - 18) / MC_SA) + 18
+    mx = (w - mw) \ 2: my = (h - mh) \ 2
+    Line (mx, my)-(mx + mw - 1, my + mh - 1), _RGB32(43, 43, 43), BF
+    sx = mx + 9: sy = my + 9: sw = mw - 18: sh = mh - 18
+    Line (sx, sy)-(sx + sw - 1, sy + sh - 1), _RGB32(0, 0, 0), BF
+    ' the picture area
+    If MC_PA >= MC_SA Then
+        paW = sw: paH = _Round(sw / MC_PA)
+    Else
+        paH = sh: paW = _Round(sh * MC_PA)
+    End If
+    paX = sx + (sw - paW) \ 2: paY = sy + (sh - paH) \ 2
+    ' the picture in it (black bars where the crop's shape differs)
+    ca = MC_W / MC_H
+    imW = paW: imH = paH
+    If Not MC_FRAME Then
+        If ca > MC_PA * 1.005 Then
+            imH = _Round(paW / ca)
+        ElseIf ca < MC_PA / 1.005 Then
+            imW = _Round(paH * ca)
+        End If
+    End If
+    If imW < 1 Then imW = 1
+    If imH < 1 Then imH = 1
+    imX = paX + (paW - imW) \ 2: imY = paY + (paH - imH) \ 2
+    ' at the target's own pixel count, then enlarged without smoothing: the blocks are the real pixels
+    tw = _Round(MC_TW * imW / paW): th = _Round(MC_TH * imH / paH)
+    If tw < 1 Then tw = 1
+    If th < 1 Then th = 1
+    If tw > imW Then tw = imW
+    If th > imH Then th = imH
+    small = MC_Shrink(tw, th)
+    shown = small
+    If MM_Chk(MCColorsCB) And Not MC_TRUECOL And MC_DRAG = 0 Then
+        key$ = MC_Num$(MC_X) + "," + MC_Num$(MC_Y) + "," + MC_Num$(MC_W) + "," + MC_Num$(MC_H) + "," + MC_Num$(tw) + "," + MC_Num$(th) + "," + MC_Secs$(MC_T) + "," + MC_TNAME$ + "," + MC_Num$(MC_NCOLS) + "," + MC_Num$(MC_BITS)
+        shown = MC_Colorize(small, key$)
+        If shown >= -1 Then shown = small
+    End If
+    _PutImage (imX, imY)-(imX + imW - 1, imY + imH - 1), shown
+    _FreeImage small
+    If Not MC_DESK Then Line (paX - 1, paY - 1)-(paX + paW, paY + paH), _RGB32(58, 110, 168), B , &HCCCC
+    EndDraw MCTgtPB
+    If SD < -1 Or SD = 0 Then _Dest SD
+End Sub
+
+Sub MC_Redraw
+    MC_Info
+    MC_DrawSrc
+    MC_DrawTgt
+    Control(MCSrcPB).Redraw = True
+    Control(MCTgtPB).Redraw = True
+    MC_LW = Control(MCSrcPB).Width: MC_LH = Control(MCSrcPB).Height
+    MC_LTW = Control(MCTgtPB).Width: MC_LTH = Control(MCTgtPB).Height
+    MC_DIRTY = _FALSE
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  The mouse in the source picture
+' ---------------------------------------------------------------------------------
+Sub MC_MouseAt (px As Double, py As Double)
+    Dim ax As Long, ay As Long
+    ax = Control(MCSrcFR).Left + Control(MCSrcPB).Left + MC_DX
+    ay = Control(MCSrcFR).Top + Control(MCSrcPB).Top + MC_DY
+    If MC_S <= 0 Then MC_S = 1
+    px = (__UI_MouseLeft - ax) / MC_S
+    py = (__UI_MouseTop - ay) / MC_S
+End Sub
+
+Sub MC_DragStart
+    Dim px As Double, py As Double, m As Double
+    If MC_IMG >= -1 Then Exit Sub
+    MC_MouseAt px, py
+    m = 10 / MC_S
+    MC_DRAG = 0
+    If Abs(px - MC_X) < m And Abs(py - MC_Y) < m Then
+        MC_DRAG = 2: MC_AX = MC_X + MC_W: MC_AY = MC_Y + MC_H
+    ElseIf Abs(px - (MC_X + MC_W)) < m And Abs(py - MC_Y) < m Then
+        MC_DRAG = 2: MC_AX = MC_X: MC_AY = MC_Y + MC_H
+    ElseIf Abs(px - MC_X) < m And Abs(py - (MC_Y + MC_H)) < m Then
+        MC_DRAG = 2: MC_AX = MC_X + MC_W: MC_AY = MC_Y
+    ElseIf Abs(px - (MC_X + MC_W)) < m And Abs(py - (MC_Y + MC_H)) < m Then
+        MC_DRAG = 2: MC_AX = MC_X: MC_AY = MC_Y
+    ElseIf px > MC_X And px < MC_X + MC_W And py > MC_Y And py < MC_Y + MC_H Then
+        MC_DRAG = 1: MC_OX = px - MC_X: MC_OY = py - MC_Y
+    ElseIf px >= 0 And py >= 0 And px <= MC_SW And py <= MC_SH Then
+        MC_DRAG = 2: MC_AX = px: MC_AY = py
+    End If
+End Sub
+
+Sub MC_DragTo
+    Dim px As Double, py As Double, a As Double, sx As Integer, sy As Integer
+    Dim w As Double, h As Double, mw As Double, mh As Double, x As Long, y As Long
+    MC_MouseAt px, py
+    If MC_DRAG = 1 Then
+        x = _Round(px - MC_OX): y = _Round(py - MC_OY)
+        If x + MC_W > MC_SW Then x = MC_SW - MC_W
+        If y + MC_H > MC_SH Then y = MC_SH - MC_H
+        If x < 0 Then x = 0
+        If y < 0 Then y = 0
+        If x = MC_X And y = MC_Y Then Exit Sub
+        MC_X = x: MC_Y = y
+        MC_Changed
+        Exit Sub
+    End If
+    a = MC_ShapeAsp
+    If px >= MC_AX Then sx = 1 Else sx = -1
+    If py >= MC_AY Then sy = 1 Else sy = -1
+    If sx > 0 Then mw = MC_SW - MC_AX Else mw = MC_AX
+    If sy > 0 Then mh = MC_SH - MC_AY Else mh = MC_AY
+    w = Abs(px - MC_AX): h = Abs(py - MC_AY)
+    If w > mw Then w = mw
+    If h > mh Then h = mh
+    If a > 0 Then
+        If h <= 0 Or w / h > a Then h = w / a Else w = h * a
+        If h > mh Then h = mh: w = h * a
+        If w > mw Then w = mw: h = w / a
+    End If
+    If w < 16 Then w = 16
+    If h < 16 Then h = 16
+    MC_W = _Round(w): MC_H = _Round(h)
+    If sx > 0 Then MC_X = _Round(MC_AX) Else MC_X = _Round(MC_AX - w)
+    If sy > 0 Then MC_Y = _Round(MC_AY) Else MC_Y = _Round(MC_AY - h)
+    MC_Clamp
+    MC_Changed
+End Sub
+
+Sub MC_DragEnd
+    If MC_DRAG = 0 Then Exit Sub
+    MC_DRAG = 0
+    ' even sizes and places (what ffmpeg's crop of a 4:2:0 video keeps exactly)
+    MC_X = MC_Even(MC_X): MC_Y = MC_Even(MC_Y): MC_W = MC_Even(MC_W): MC_H = MC_Even(MC_H)
+    MC_Clamp
+    If MC_FRAME Then MC_Geom
+    MC_Changed
+End Sub
+
+' ---------------------------------------------------------------------------------
+'  Events (called first by the InForm event subs; _TRUE = handled here)
+' ---------------------------------------------------------------------------------
+Function MC_Click% (id As Long)
+    Dim bx As Long, by As Long, bw As Long, bh As Long
+    MC_Click = _FALSE
+    If id = ConvertBtn Then
+        If MM_MODE = 0 And Not MM_BUSY And MC_IsManual Then MC_Open: MC_Click = _TRUE
+        Exit Function
+    End If
+    If MM_MODE <> MC_PAGE Or MM_BUSY Then Exit Function
+    MC_Click = _TRUE
+    Select Case id
+        Case MCBackBtn: MC_Back
+        Case MCGoBtn: MC_Go
+        Case MCBk60Btn: MC_Step -60
+        Case MCBk10Btn: MC_Step -10
+        Case MCFw10Btn: MC_Step 10
+        Case MCFw60Btn: MC_Step 60
+        Case MCCenterBtn
+            MC_X = MC_Even((MC_SW - MC_W) / 2): MC_Y = MC_Even((MC_SH - MC_H) / 2)
+            MC_Clamp
+            MC_Changed
+        Case MCWholeBtn
+            MC_FitIn MC_ShapeAsp, 0, 0, MC_SW, MC_SH, MC_SW / 2, MC_SH / 2
+            If MC_FRAME Then MC_Geom
+            MC_Changed
+        Case MCBarsBtn
+            Static inBars As Integer
+            If inBars Then Exit Function
+            inBars = _TRUE
+            MM_SetCap MCBarsBtn, "Looking..."
+            Control(MCBarsBtn).Redraw = True
+            MM_Pump
+            If MC_DetectBars(bx, by, bw, bh) Then
+                MC_FitIn MC_ShapeAsp, bx, by, bw, bh, bx + bw / 2, by + bh / 2
+                If MC_FRAME Then MC_Geom
+                MC_Changed
+            Else
+                MessageBox "No black bars were found (or ffmpeg could not read the video).", "FIND BLACK BARS", MsgBox_OkOnly + MsgBox_Information
+            End If
+            MM_SetCap MCBarsBtn, "Find black bars"
+            inBars = _FALSE
+        Case MCColorsCB
+            MC_DIRTY = _TRUE
+        Case Else
+            MC_Click = _FALSE
+    End Select
+End Function
+
+Function MC_Value% (id As Long)
+    MC_Value = _FALSE
+    If MM_MODE <> MC_PAGE Then Exit Function
+    Select Case id
+        Case MCShapeDD
+            MC_SHAPE = MM_Sel(MCShapeDD)
+            MC_Reshape
+            MC_Value = _TRUE
+        Case MCTimeTB
+            If MC_DUR > 0 Then MC_T = Control(MCTimeTB).Value / 1000 * MC_DUR
+            MM_SetCap MCTimeTxtLB, MC_TimeStr$(MC_T) + " / " + MC_TimeStr$(MC_DUR)
+            MC_TPEND = _TRUE ' the frame is read when the slider is let go
+            MC_Value = _TRUE
+        Case MCColorsCB
+            MC_DIRTY = _TRUE
+            MC_Value = _TRUE
+    End Select
+End Function
+
+Sub MC_MouseDown (id As Long)
+    If MM_MODE <> MC_PAGE Or MM_BUSY Then Exit Sub
+    If id = MCSrcPB Then MC_DragStart
+End Sub
+
+Sub MC_FocusOut (id As Long)
+    If MM_MODE <> MC_PAGE Then Exit Sub
+    If id = MCXTB Or id = MCYTB Or id = MCWTB Or id = MCHTB Then MC_FieldEntered id
+End Sub
+
+Sub MC_KeyPress (id As Long)
+    If MM_MODE <> MC_PAGE Then Exit Sub
+    If __UI_KeyHit = 13 Then
+        If id = MCXTB Or id = MCYTB Or id = MCWTB Or id = MCHTB Then MC_FieldEntered id
+    End If
+End Sub
+
+' every display update: the drag, the slider let go, a new size of the window
+Sub MC_Tick
+    If MM_MODE <> MC_PAGE Then Exit Sub
+    If MC_DRAG <> 0 Then
+        If __UI_MouseButton1 Then MC_DragTo Else MC_DragEnd
+    End If
+    If MC_TPEND And Not __UI_MouseButton1 Then
+        MC_TPEND = _FALSE
+        If MC_Grab Then MC_DIRTY = _TRUE
+    End If
+    If Control(MCSrcPB).Width <> MC_LW Or Control(MCSrcPB).Height <> MC_LH Then MC_DIRTY = _TRUE
+    If Control(MCTgtPB).Width <> MC_LTW Or Control(MCTgtPB).Height <> MC_LTH Then MC_DIRTY = _TRUE
+    If MC_DIRTY Then MC_Redraw
+End Sub

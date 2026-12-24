@@ -318,6 +318,10 @@ Sub MM_Calc
     MM_FASTUSE = MM_Chk(FastCB) And (MM_FastApplies Or (FAST_HELPER_PATH$ <> "" And MM_FastCapable)) And Not MM_Chk(BadmaiCB)
     MM_CROPSEL = 0
     If Control(CropDD).Disabled = 0 And Control(CropDD).Hidden = 0 Then MM_CROPSEL = MM_Sel(CropDD) - 1
+    $If MANUALCROP = TRUE Then
+        MM_CROPSEL = 0
+        If Control(CropDD).Disabled = 0 And Control(CropDD).Hidden = 0 Then MM_CROPSEL = MM_CropVal - 1
+    $End If
     T = MM_Type: M_TYPE = T: S = MM_ResSel: M_SEL = S
     If T = MM_MEGA65 Then
         ' MEGA65: juggle65 reads the source itself (320 x 200, 256 colours); only its own checks apply
@@ -332,7 +336,7 @@ Sub MM_Calc
     M_DESK = _FALSE: M_NCOLS = 256: M_PALVAL = COLOR_MODE: M_SECTSEL = S
     M_BIGW = _FALSE: M_JPGQ$ = "4": M_WEBPQ$ = "85"
     M_BITS = MM_FormBits
-    bigaspect = (Src_Aspect > 1.5) And (Control(CropDD).Value = 1 Or Control(CropDD).Value = 4)
+    bigaspect = (Src_Aspect > 1.5) And (MM_CropVal = 1 Or MM_CropVal = 4)
     If Control(CropDD).Disabled Then bigaspect = (Src_Aspect > 1.5)
 
     ' palette mode of the shallow bit types
@@ -477,7 +481,7 @@ Sub MM_Calc
                     M_W = 640
                     If S = 3 Then
                         M_H = 480
-                        If Src_Aspect > 1.5 And (Control(CropDD).Value = 1 Or Control(CropDD).Value = 4) Then M_H = 360
+                        If Src_Aspect > 1.5 And (MM_CropVal = 1 Or MM_CropVal = 4) Then M_H = 360
                     Else
                         M_H = 240
                     End If
@@ -576,7 +580,7 @@ Sub MM_Calc
             W = Int(W / 16) * 16
             If W < 16 Then W = 16
             If Src_Width > 0 And Src_Height > 0 Then srcRatio = Src_Height / Src_Width Else srcRatio = .75
-            If Control(CropDD).Value = 2 Or Control(CropDD).Value = 3 Then srcRatio = .75
+            If MM_CropVal = 2 Or MM_CropVal = 3 Then srcRatio = .75
             If MM_Sel(AmiStdDD) = 2 Then
                 maxRows = 256: pixAsp = 240 / 256
             Else
@@ -689,7 +693,7 @@ Sub MM_Calc
     End If
 
     ' ---- crop / audio checks
-    If Control(CropDD).Value = 4 And Not Control(CropDD).Disabled Then
+    If MM_CropVal = 4 And Not Control(CropDD).Disabled Then
         If Src_Aspect <= 16 / 9 Then M_ERR$ = "'Crop ultra wide to 16:9' needs a source wider than 16:9.": Exit Sub
     End If
     If MM_AudioKind = 0 Then

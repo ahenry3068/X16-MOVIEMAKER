@@ -1218,6 +1218,9 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     End If
 
 
+    $If MANUALCROP = TRUE Then
+        ' (MovieMakerIF) no extra ffmpeg pass: the crop / pad goes into the frame extraction below
+    $Else
     If CROP_VIDEO > 0 Then
 
         Crop_filt$ = " -vf "
@@ -1290,10 +1293,14 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
         PROG_HEADER "X16 Movie Maker - FFMPEG Processing"
         CMD$ = "ffmpeg -i out.mp4"
     End If
+    $End If
     TRUE_FPS = (_Round(Val(MovieFPS$) * 100)) / 100
 
     F_Filter$ = " -vf " + Chr$(34) + "fps=" + MovieFPS$ + "/1"
     If FOR_ZXN And ZXN_FMT \ 2 <> 2 Then F_Filter$ = " -vf " + Chr$(34) + "fps=50/3" ' exactly (MovieFPS$ is 16.666667)
+    $If MANUALCROP = TRUE Then
+        F_Filter$ = F_Filter$ + MC_CropFilter$ ' the manual crop, then the Crop box's crop / pad, before the fitting
+    $End If
     If FOR_K2 Then
         F_Filter$ = F_Filter$ + K2_FitFilter$(Src_Aspect, ImageWidth, ImageHeight)
     ElseIf FOR_R88 Then

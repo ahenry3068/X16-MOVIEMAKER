@@ -69,6 +69,9 @@ End Sub
 Sub __UI_OnLoad
     If AppIcon& < -1 Then _Icon AppIcon& ' again, now that the form window exists
     MM_WindowLimits
+    $If MANUALCROP = TRUE Then
+        MC_MakeControls ' (before the layout is recorded: scaled with the form)
+    $End If
     MM_LayoutRecord
     MM_Startup
     MM_ApplyCommandSource
@@ -98,6 +101,9 @@ Function MM_ConvWindowSize%
 End Function
 
 Sub __UI_BeforeUpdateDisplay
+    $If MANUALCROP = TRUE Then
+        MC_Tick
+    $End If
     If MM_NAMECHECK_AT <> 0 Then MM_NameCheckDue
     MM_ResizeCheck
     If MM_DEFSIZE_AT <> 0 Then
@@ -298,6 +304,9 @@ Sub __UI_FormResized
 End Sub
 
 Sub __UI_Click (id As Long)
+    $If MANUALCROP = TRUE Then
+        If MC_Click(id) Then Exit Sub
+    $End If
     Select Case id
         Case SrcBtn
             MM_ChooseVideo
@@ -356,6 +365,9 @@ Sub __UI_Click (id As Long)
 End Sub
 
 Sub __UI_ValueChanged (id As Long)
+    $If MANUALCROP = TRUE Then
+        If MC_Value(id) Then Exit Sub
+    $End If
     If MM_MODE = 2 And Not MM_UI_BUSY And Not MM_BUSY Then
         ' DVD page: another disc or another title
         If id = DvdDiscDD Then MM_DvdLoadDisc Control(DvdDiscDD).Value
@@ -420,6 +432,9 @@ Sub __UI_TextChanged (id As Long)
 End Sub
 
 Sub __UI_KeyPress (id As Long)
+    $If MANUALCROP = TRUE Then
+        MC_KeyPress id
+    $End If
     If MM_BUSY Then
         If __UI_KeyHit = _KEY_F12 Then MM_SNAPREQ = _TRUE
     End If
@@ -435,6 +450,9 @@ Sub __UI_FocusIn (id As Long)
 End Sub
 
 Sub __UI_FocusOut (id As Long)
+    $If MANUALCROP = TRUE Then
+        MC_FocusOut id
+    $End If
     ' the Name box: filled with the default name if it was left empty, and a note (once a session)
     ' when the name will not work for the chosen output
     If MM_MODE = 0 And MM_STARTED And id = OutTB Then
@@ -457,6 +475,9 @@ Sub __UI_FocusOut (id As Long)
 End Sub
 
 Sub __UI_MouseDown (id As Long)
+    $If MANUALCROP = TRUE Then
+        MC_MouseDown id
+    $End If
 End Sub
 
 Sub __UI_MouseUp (id As Long)

@@ -245,6 +245,9 @@ End Sub
 ' ---------------------------------------------------------------------------------
 ' The "Crop ultra wide to 16:9" choice is only listed for an ultra wide source (ratio > 1.79)
 Sub MM_CropList
+    $If MANUALCROP = TRUE Then
+        MC_CropList: Exit Sub
+    $End If
     Dim uw As Integer
     uw = (Src_Aspect > 1.79 And VIDEO_IS_PICKED)
     If uw = (MM_CROPUW <> 0) Then Exit Sub
@@ -256,6 +259,18 @@ Sub MM_CropList
     Control(CropDD).Value = 1
     If uw Then MM_CROPUW = _TRUE Else MM_CROPUW = _FALSE
 End Sub
+
+' The Crop box's choice as the code reads it.  (MovieMakerIF: "Manual crop" reads as 1, None, as the
+' conversion then has a source of the crop's size.)
+Function MM_CropVal%
+    Dim v As Integer
+    v = Control(CropDD).Value
+    $If MANUALCROP = TRUE Then
+        If v > Control(CropDD).Max Or v < 1 Then v = 1
+        If MC_IsManual Then v = 1
+    $End If
+    MM_CropVal = v
+End Function
 
 Sub MM_FillDropdown (id As Long, items$)
     ' items$ is a "|" separated list

@@ -90,6 +90,9 @@ Sub MM_ShowPage (mode As Integer)
     For I = 1 To MM_NDVD
         MM_Vis MM_DvdIDs(I), (mode = 2)
     Next
+    $If MANUALCROP = TRUE Then
+        MC_ShowPage mode
+    $End If
     MM_QuitSpot (mode = 1)
     ' the conversion page: a window never resized grows so its text screens get the 20 pt font
     If mode = 1 Then
