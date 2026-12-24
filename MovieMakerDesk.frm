@@ -199,7 +199,7 @@ SUB __UI_LoadForm
 
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ResFR", 350, 282, 370, 50, 0)
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Resolution"
+    SetCaption __UI_NewID, "Output Resolution"
 
     __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "ResDD", 10, 10, 0, 0, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0

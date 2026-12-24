@@ -44,7 +44,7 @@ add('DropdownList','PartSizeDD',130,172,210,24,'OutFR','','S')
 add('CheckBox','PartsPrevCB',28,200,312,22,'OutFR','Preview each part when complete','S')
 add('Label','TargetLB',10,220,330,22,'OutFR','','S',{'VA':1})
 # ---- Resolution
-add('Frame','ResFR',370,6,350,262,'','Resolution','S')
+add('Frame','ResFR',370,6,350,262,'','Output Resolution','S')
 add('DropdownList','ResDD',10,22,330,24,'ResFR','','S')
 add('Label','WLB',10,61,50,22,'ResFR','Width','S',{'VA':1})
 add('TextBox','WTB',62,59,70,24,'ResFR','','S')
