@@ -5,9 +5,8 @@ $Let CHECK_ERRORS = FALSE
 $Let RELEASE = TRUE
 ' Desktop video edition (stripped form) is built from MovieMakerDesk.bas, which sets this TRUE
 $Let DESK_EDITION = FALSE
-' EXPERIMENTAL (this program only): the Manual crop page, and every crop done while the frames are
-' extracted instead of an extra ffmpeg pass (MM_CROP.BM).  MakeX16Movie.bas and MovieMakerDesk.bas
-' do not set this, so the $If MANUALCROP blocks in the shared modules are left out of them.
+' The Manual crop page, and every crop done while the frames are extracted instead of an extra
+' ffmpeg pass (MM_CROP.BM).  Without this line the $If MANUALCROP blocks are left out.
 $Let MANUALCROP = TRUE
 ' Comment out the below line if Using QB64PE Release 4.4 or earlier
 ' It will still work, but frankly the Videos produced will

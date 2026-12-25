@@ -3,7 +3,7 @@
 ' in front of the output type's own fitting, see MC_CropFilter$), and for the conversion the source
 ' size is the crop's size, so every output type fits the cropped picture with its own rules.
 '
-' EXPERIMENTAL: only MovieMakerIF.bas includes this file ($Let MANUALCROP = TRUE).
+' Included by MakeX16Movie.bas, MovieMakerIF.bas and MovieMakerDesk.bas ($Let MANUALCROP = TRUE).
 
 ' ---------------------------------------------------------------------------------
 '  The page's controls: made once at start up, before the layout is recorded, so they are
@@ -34,39 +34,52 @@ Sub MC_MakeControls
     Dim B$, n As Integer
     B$ = "segoeuib.ttf?arialbd.ttf?Arial Bold.ttf?Helvetica.ttc?Geneva.ttf?truetype/liberation/LiberationSans-Bold.ttf?TTF/arialbd.ttf?truetype/dejavu/DejaVuSans-Bold.ttf?InForm/resources/NotoMono-Regular.ttf?courbd.ttf?Courier.ttc"
 
+    ' The page fills the form it is on (MakeX16Movie / MovieMakerIF 1100 x 668, Desktop edition
+    ' 1090 x 690): a 390 wide right column, the source picture takes the rest.
+    Dim FW As Long, FH As Long, LW As Long, RX As Long, PW As Long, PH As Long, BY As Long, FRH As Long
+    Dim TY As Long, CT As Long
+    FW = Control(__UI_FormID).Width: FH = Control(__UI_FormID).Height
+    LW = FW - 420 '              the source frame's width
+    RX = LW + 20 '               the right column
+    PW = LW - 20: PH = _Round(PW * 9 / 16) ' the source picture (16:9)
+    BY = FH - 46 '               the bottom row
+    FRH = BY - 14 - 48 '         both columns' height
+    TY = 18 + PH + 7 '           the frame time row
+    CT = 48 + FRH - 238 '        the Crop frame's top
+
     MCTitleLB = MC_New(__UI_Type_Label, "MCTitleLB", 10, 8, 150, 32, 0, "Manual crop")
     Control(MCTitleLB).Font = SetFont(B$, 18)
-    MCSrcLB = MC_New(__UI_Type_Label, "MCSrcLB", 166, 8, 924, 32, 0, "")
+    MCSrcLB = MC_New(__UI_Type_Label, "MCSrcLB", 166, 8, FW - 176, 32, 0, "")
 
     ' ---- the source picture
-    MCSrcFR = MC_New(__UI_Type_Frame, "MCSrcFR", 10, 48, 680, 560, 0, "Source picture")
-    MCSrcPB = MC_New(__UI_Type_PictureBox, "MCSrcPB", 10, 18, 660, 371, MCSrcFR, "")
-    MCTimeLB = MC_New(__UI_Type_Label, "MCTimeLB", 10, 396, 84, 30, MCSrcFR, "Frame time")
-    MCTimeTB = MC_New(__UI_Type_TrackBar, "MCTimeTB", 96, 396, 410, 30, MCSrcFR, "")
+    MCSrcFR = MC_New(__UI_Type_Frame, "MCSrcFR", 10, 48, LW, FRH, 0, "Source picture")
+    MCSrcPB = MC_New(__UI_Type_PictureBox, "MCSrcPB", 10, 18, PW, PH, MCSrcFR, "")
+    MCTimeLB = MC_New(__UI_Type_Label, "MCTimeLB", 10, TY, 84, 30, MCSrcFR, "Frame time")
+    MCTimeTB = MC_New(__UI_Type_TrackBar, "MCTimeTB", 96, TY, LW - 270, 30, MCSrcFR, "")
     Control(MCTimeTB).Min = 0: Control(MCTimeTB).Max = 1000: Control(MCTimeTB).Interval = 10: Control(MCTimeTB).Value = 250
-    MCTimeTxtLB = MC_New(__UI_Type_Label, "MCTimeTxtLB", 510, 396, 160, 30, MCSrcFR, "")
+    MCTimeTxtLB = MC_New(__UI_Type_Label, "MCTimeTxtLB", LW - 170, TY, 160, 30, MCSrcFR, "")
     Control(MCTimeTxtLB).Align = __UI_Right
-    MCBk60Btn = MC_New(__UI_Type_Button, "MCBk60Btn", 10, 434, 90, 28, MCSrcFR, "<< 1 min")
-    MCBk10Btn = MC_New(__UI_Type_Button, "MCBk10Btn", 106, 434, 80, 28, MCSrcFR, "< 10 s")
-    MCFw10Btn = MC_New(__UI_Type_Button, "MCFw10Btn", 192, 434, 80, 28, MCSrcFR, "10 s >")
-    MCFw60Btn = MC_New(__UI_Type_Button, "MCFw60Btn", 278, 434, 90, 28, MCSrcFR, "1 min >>")
-    MCScaleLB = MC_New(__UI_Type_Label, "MCScaleLB", 380, 434, 290, 28, MCSrcFR, "")
+    MCBk60Btn = MC_New(__UI_Type_Button, "MCBk60Btn", 10, TY + 38, 90, 28, MCSrcFR, "<< 1 min")
+    MCBk10Btn = MC_New(__UI_Type_Button, "MCBk10Btn", 106, TY + 38, 80, 28, MCSrcFR, "< 10 s")
+    MCFw10Btn = MC_New(__UI_Type_Button, "MCFw10Btn", 192, TY + 38, 80, 28, MCSrcFR, "10 s >")
+    MCFw60Btn = MC_New(__UI_Type_Button, "MCFw60Btn", 278, TY + 38, 90, 28, MCSrcFR, "1 min >>")
+    MCScaleLB = MC_New(__UI_Type_Label, "MCScaleLB", LW - 300, TY + 38, 290, 28, MCSrcFR, "")
     Control(MCScaleLB).Align = __UI_Right
-    MCHelpLB = MC_New(__UI_Type_Label, "MCHelpLB", 10, 474, 660, 70, MCSrcFR, "Drag inside the box to move it, a corner to resize it, or outside it to draw a new one." + Chr$(10) + "Check a few points in the film: the crop is the same for every frame.")
+    MCHelpLB = MC_New(__UI_Type_Label, "MCHelpLB", 10, TY + 78, LW - 20, 70, MCSrcFR, "Drag inside the box to move it, a corner to resize it, or outside it to draw a new one." + Chr$(10) + "Check a few points in the film: the crop is the same for every frame.")
     Control(MCHelpLB).WordWrap = True
     Control(MCHelpLB).VAlign = __UI_Top
 
     ' ---- the target screen
-    MCTgtFR = MC_New(__UI_Type_Frame, "MCTgtFR", 700, 48, 390, 312, 0, "Target screen")
+    MCTgtFR = MC_New(__UI_Type_Frame, "MCTgtFR", RX, 48, 390, CT - 10 - 48, 0, "Target screen")
     MCTgtNameLB = MC_New(__UI_Type_Label, "MCTgtNameLB", 10, 14, 370, 22, MCTgtFR, "")
     Control(MCTgtNameLB).Font = SetFont(B$, 12)
     MCTgtSpecLB = MC_New(__UI_Type_Label, "MCTgtSpecLB", 10, 36, 370, 22, MCTgtFR, "")
-    MCTgtPB = MC_New(__UI_Type_PictureBox, "MCTgtPB", 10, 60, 370, 216, MCTgtFR, "")
+    MCTgtPB = MC_New(__UI_Type_PictureBox, "MCTgtPB", 10, 60, 370, CT - 10 - 48 - 96, MCTgtFR, "")
     Control(MCTgtPB).HasBorder = False
-    MCColorsCB = MC_New(__UI_Type_CheckBox, "MCColorsCB", 10, 282, 370, 22, MCTgtFR, "Show this frame in the target's colors (slower)")
+    MCColorsCB = MC_New(__UI_Type_CheckBox, "MCColorsCB", 10, CT - 10 - 48 - 30, 370, 22, MCTgtFR, "Show this frame in the target's colors (slower)")
 
     ' ---- the crop
-    MCCropFR = MC_New(__UI_Type_Frame, "MCCropFR", 700, 370, 390, 238, 0, "Crop")
+    MCCropFR = MC_New(__UI_Type_Frame, "MCCropFR", RX, CT, 390, 238, 0, "Crop")
     MCShapeLB = MC_New(__UI_Type_Label, "MCShapeLB", 10, 18, 46, 24, MCCropFR, "Shape")
     MCShapeDD = MC_New(__UI_Type_DropdownList, "MCShapeDD", 58, 18, 322, 24, MCCropFR, "")
     MCXLB = MC_New(__UI_Type_Label, "MCXLB", 10, 54, 46, 24, MCCropFR, "Left")
@@ -95,9 +108,9 @@ Sub MC_MakeControls
     Control(MCInfo2LB).ForeColor = _RGB32(20, 60, 110)
 
     ' ---- the bottom row
-    MCBackBtn = MC_New(__UI_Type_Button, "MCBackBtn", 10, 622, 180, 36, 0, "< Back to settings")
-    MCOutLB = MC_New(__UI_Type_Label, "MCOutLB", 200, 622, 680, 36, 0, "")
-    MCGoBtn = MC_New(__UI_Type_Button, "MCGoBtn", 890, 622, 200, 36, 0, "CONVERT")
+    MCBackBtn = MC_New(__UI_Type_Button, "MCBackBtn", 10, BY, 180, 36, 0, "< Back to settings")
+    MCOutLB = MC_New(__UI_Type_Label, "MCOutLB", 200, BY, FW - 420, 36, 0, "")
+    MCGoBtn = MC_New(__UI_Type_Button, "MCGoBtn", FW - 210, BY, 200, 36, 0, "CONVERT")
 
     MM_FillDropdown MCShapeDD, "Fill the target screen  (no bars)|Same shape as the source|16:9|4:3|1.85:1|2.39:1|Free  (any shape, bars added)"
     MC_SHAPE = 1

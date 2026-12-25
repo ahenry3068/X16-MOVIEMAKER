@@ -90,6 +90,11 @@ explanation, and half made files are removed. Multi-angle titles use the first a
   palettes, palette shifting, a 24 bit palette (desktop), 1 bit foreground and background colors.
 - **Aspect ratio:** crop options, **Keep original aspect** (stores the exact aspect so players
   show the picture undistorted), and **Mark as TALL video** for 9:16 sources.
+- **Manual crop:** choose "Manual crop" in the Crop box and CONVERT opens a page where you draw
+  the crop on a frame of the video (any frame time), with a preview of the target screen at the
+  output's own pixel count (optionally in its colours), fixed shapes (fill the target screen,
+  16:9, 4:3, 1.85:1, 2.39:1 or free) and **Find black bars**. Every crop is done by ffmpeg while
+  the frames are extracted, with no extra pass over the video.
 - **Audio:** sample rate, 8 or 16 bit, mono or stereo, audio embedded in the video file or
   kept separate, and a pause so you can edit the extracted audio before it is used.
 - **Frame rate:** with the audio frame size worked out for you.

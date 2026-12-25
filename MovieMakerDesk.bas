@@ -5,6 +5,9 @@ $Let CHECK_ERRORS = FALSE
 $Let RELEASE = TRUE
 ' Desktop video edition (stripped form) is built from MovieMakerDesk.bas, which sets this TRUE
 $Let DESK_EDITION = TRUE
+' The Manual crop page, and every crop done while the frames are extracted instead of an extra
+' ffmpeg pass (MM_CROP.BM).  Without this line the $If MANUALCROP blocks are left out.
+$Let MANUALCROP = TRUE
 ' Comment out the below line if Using QB64PE Release 4.4 or earlier
 ' It will still work, but frankly the Videos produced will
 ' look TERRIBLE.   8 bit image dithering was much improved
@@ -28,6 +31,7 @@ Option _Explicit
 '$Include:'MM_MODEL.BI'
 '$Include:'MM_SHIM.BI'
 '$Include:'MM_DESKLAY.BI'
+'$Include:'MM_CROP.BI'
 
 ': Pieces of the original program ------------------------------------------------
 '$Include:'TPRINT_IF.BI'
@@ -67,5 +71,6 @@ End Declare
 '$Include:'MM_MEGA65.BM'
 '$Include:'MM_EVENTS.BM'
 '$Include:'DVD-RIP.BM'
+'$Include:'MM_CROP.BM'
 
 '$Include:'InForm/InForm.ui'

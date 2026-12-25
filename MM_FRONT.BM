@@ -260,7 +260,7 @@ Sub MM_CropList
     If uw Then MM_CROPUW = _TRUE Else MM_CROPUW = _FALSE
 End Sub
 
-' The Crop box's choice as the code reads it.  (MovieMakerIF: "Manual crop" reads as 1, None, as the
+' The Crop box's choice as the code reads it.  ("Manual crop" reads as 1, None, as the
 ' conversion then has a source of the crop's size.)
 Function MM_CropVal%
     Dim v As Integer

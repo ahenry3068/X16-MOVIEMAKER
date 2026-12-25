@@ -1219,7 +1219,7 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
 
 
     $If MANUALCROP = TRUE Then
-        ' (MovieMakerIF) no extra ffmpeg pass: the crop / pad goes into the frame extraction below
+        ' no extra ffmpeg pass: the crop / pad goes into the frame extraction below
     $Else
     If CROP_VIDEO > 0 Then
 

@@ -1,6 +1,6 @@
 ' MM_CROP.BI -- Manual crop page: control ids and state.
-' EXPERIMENTAL: only MovieMakerIF.bas includes this (it sets $Let MANUALCROP = TRUE).
-' MakeX16Movie.bas and MovieMakerDesk.bas do not, so they build without the feature.
+' Included by MakeX16Movie.bas, MovieMakerIF.bas and MovieMakerDesk.bas, which set $Let MANUALCROP = TRUE
+' (a program that does not set it builds without the feature: the $If MANUALCROP blocks are left out).
 
 ' ---- the page's controls (made at run time by MC_MakeControls, page 3)
 Dim Shared MCTitleLB As Long, MCSrcLB As Long
