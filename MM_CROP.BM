@@ -264,7 +264,9 @@ Function MC_Duration# (S$)
     Dim F$
     F$ = MC_Tmp$("mc_probe.txt")
     If _FileExists(F$) Then Kill F$
-    Shell _Hide "ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 " + MC_Q(S$) + " > " + MC_Q(F$)
+    ' (plain SHELL, not _HIDE: on Windows SHELL _HIDE starts the program without cmd.exe, so a
+    ' "> file" redirection is not done.  In a $Console program plain SHELL runs in the console.)
+    Shell "ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 " + MC_Q(S$) + " > " + MC_Q(F$)
     MC_Duration = Val(MC_LastLine$(F$, ""))
     If _FileExists(F$) Then Kill F$
 End Function
@@ -302,7 +304,7 @@ Function MC_DetectBars% (bx As Long, by As Long, bw As Long, bh As Long)
     For k = 1 To 3
         If MC_DUR > 8 Then t = MC_DUR * k / 4 Else t = 0
         If _FileExists(F$) Then Kill F$
-        Shell _Hide "ffmpeg -hide_banner -ss " + MC_Secs$(t) + " -i " + MC_Q(MC_Src$) + " -t 3 -vf cropdetect=24:2:0 -an -f null - 2> " + MC_Q(F$)
+        Shell "ffmpeg -hide_banner -ss " + MC_Secs$(t) + " -i " + MC_Q(MC_Src$) + " -t 3 -vf cropdetect=24:2:0 -an -f null - 2> " + MC_Q(F$)
         L$ = MC_LastLine$(F$, "crop=")
         P = _InStrRev(L$, "crop=") ' (ffmpeg's progress line can run into it: the last one)
         If P > 0 Then
