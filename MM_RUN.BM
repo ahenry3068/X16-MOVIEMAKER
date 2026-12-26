@@ -950,6 +950,14 @@ Sub MM_Convert
     End If
 
     ' ---- go
+    $If MANUALCROP = TRUE Then
+        ' a clean console for the conversion's output (not after what ffmpeg printed before)
+        Dim cDest As Long
+        cDest = _Dest
+        _Dest _Console
+        Cls
+        _Dest cDest
+    $End If
     MM_BUSY = _TRUE: MM_DONE = _FALSE: MM_CANCEL = _FALSE: MM_SNAPREQ = _FALSE: MM_ABORT_REQ = _FALSE: MM_ABORTED = _FALSE
     MM_ShowPage 1
     MM_En CancelBtn, _TRUE: MM_En SnapBtn, _FALSE: MM_En PlayBtn, _FALSE: MM_En OpenBtn, _FALSE
