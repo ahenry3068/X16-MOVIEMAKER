@@ -20,6 +20,7 @@ DIM SHARED TypeRB4 AS LONG
 DIM SHARED TypeRB8 AS LONG
 DIM SHARED TypeRB9 AS LONG
 DIM SHARED TypeRB10 AS LONG
+DIM SHARED TypeRB11 AS LONG
 DIM SHARED PlatNoteLB AS LONG
 DIM SHARED PlatNote2LB AS LONG
 DIM SHARED OutFR AS LONG
@@ -34,6 +35,9 @@ DIM SHARED PartSizeLB AS LONG
 DIM SHARED PartSizeDD AS LONG
 DIM SHARED PartsPrevCB AS LONG
 DIM SHARED TargetLB AS LONG
+DIM SHARED MACWriteLB AS LONG
+DIM SHARED MACWriteDD AS LONG
+DIM SHARED MACWriteNoteLB AS LONG
 DIM SHARED ResFR AS LONG
 DIM SHARED ResDD AS LONG
 DIM SHARED WLB AS LONG
@@ -79,6 +83,15 @@ DIM SHARED R88InfoLB AS LONG
 DIM SHARED ZXNFmtLB AS LONG
 DIM SHARED ZXNFmtDD AS LONG
 DIM SHARED ZXNInfoLB AS LONG
+DIM SHARED MACPreLB AS LONG
+DIM SHARED MACPreDD AS LONG
+DIM SHARED MACSizeLB AS LONG
+DIM SHARED MACSizeDD AS LONG
+DIM SHARED MACWLB AS LONG
+DIM SHARED MACWTB AS LONG
+DIM SHARED MACHLB AS LONG
+DIM SHARED MACHTB AS LONG
+DIM SHARED MACInfoLB AS LONG
 DIM SHARED TallCB AS LONG
 DIM SHARED AspectCB AS LONG
 DIM SHARED ColFR AS LONG
@@ -105,6 +118,15 @@ DIM SHARED M65CodecDD AS LONG
 DIM SHARED M65CoarseLB AS LONG
 DIM SHARED M65CoarseTB AS LONG
 DIM SHARED M65CodecNoteLB AS LONG
+DIM SHARED MACCodecLB AS LONG
+DIM SHARED MACCodecDD AS LONG
+DIM SHARED MACColLB AS LONG
+DIM SHARED MACColDD AS LONG
+DIM SHARED MACKfLB AS LONG
+DIM SHARED MACKfTB AS LONG
+DIM SHARED MACKf2LB AS LONG
+DIM SHARED MACCodecNoteLB AS LONG
+DIM SHARED MACFfLB AS LONG
 DIM SHARED AudFR AS LONG
 DIM SHARED CustomFpsCB AS LONG
 DIM SHARED FpsTB AS LONG
@@ -127,6 +149,12 @@ DIM SHARED M65BitsLB AS LONG
 DIM SHARED M65BitsDD AS LONG
 DIM SHARED M65StereoCB AS LONG
 DIM SHARED M65AudNoteLB AS LONG
+DIM SHARED MACFpsLB AS LONG
+DIM SHARED MACFpsDD AS LONG
+DIM SHARED MACAudLB AS LONG
+DIM SHARED MACAudDD AS LONG
+DIM SHARED MACAudNoteLB AS LONG
+DIM SHARED MACRateLB AS LONG
 DIM SHARED EngFR AS LONG
 DIM SHARED FastCB AS LONG
 DIM SHARED ImagickCB AS LONG
@@ -148,6 +176,7 @@ DIM SHARED M65ToolLB AS LONG
 DIM SHARED M65PrgCB AS LONG
 DIM SHARED M65D81CB AS LONG
 DIM SHARED M65EngNoteLB AS LONG
+DIM SHARED MACEngNoteLB AS LONG
 DIM SHARED StatusLB AS LONG
 DIM SHARED ConvertBtn AS LONG
 DIM SHARED QuitBtn AS LONG
@@ -179,7 +208,7 @@ DIM SHARED DvdGoBtn AS LONG
 DIM SHARED DvdBackBtn AS LONG
 
 ' Control groups used to switch between the setup page and the conversion page
-CONST MM_NSETUP = 153
+CONST MM_NSETUP = 182
 CONST MM_NCONV = 9
 CONST MM_NDVD = 15
 DIM SHARED MM_SetupIDs(1 TO MM_NSETUP) AS LONG
@@ -207,138 +236,167 @@ SUB MM_FillGroups
     MM_SetupIDs(19) = TypeRB8
     MM_SetupIDs(20) = TypeRB9
     MM_SetupIDs(21) = TypeRB10
-    MM_SetupIDs(22) = PlatNoteLB
-    MM_SetupIDs(23) = PlatNote2LB
-    MM_SetupIDs(24) = OutFR
-    MM_SetupIDs(25) = OutLB
-    MM_SetupIDs(26) = OutTB
-    MM_SetupIDs(27) = DeleteCB
-    MM_SetupIDs(28) = PreviewCB
-    MM_SetupIDs(29) = TestPlayCB
-    MM_SetupIDs(30) = PauseCB
-    MM_SetupIDs(31) = SplitCB
-    MM_SetupIDs(32) = PartSizeLB
-    MM_SetupIDs(33) = PartSizeDD
-    MM_SetupIDs(34) = PartsPrevCB
-    MM_SetupIDs(35) = TargetLB
-    MM_SetupIDs(36) = ResFR
-    MM_SetupIDs(37) = ResDD
-    MM_SetupIDs(38) = WLB
-    MM_SetupIDs(39) = WTB
-    MM_SetupIDs(40) = HLB
-    MM_SetupIDs(41) = HTB
-    MM_SetupIDs(42) = SpiCB
-    MM_SetupIDs(43) = SectCustomCB
-    MM_SetupIDs(44) = EncDimLB
-    MM_SetupIDs(45) = EncDimUL
-    MM_SetupIDs(46) = VgaDD
-    MM_SetupIDs(47) = TvdSizeLB
-    MM_SetupIDs(48) = TvdSizeDD
-    MM_SetupIDs(49) = TvdInfoLB
-    MM_SetupIDs(50) = AmiStdDD
-    MM_SetupIDs(51) = AmiHLB
-    MM_SetupIDs(52) = M65PreLB
-    MM_SetupIDs(53) = M65PreDD
-    MM_SetupIDs(54) = M65DispLB
-    MM_SetupIDs(55) = M65DispDD
-    MM_SetupIDs(56) = M65ScaleLB
-    MM_SetupIDs(57) = M65ScaleDD
-    MM_SetupIDs(58) = M65InfoLB
-    MM_SetupIDs(59) = PromoteCB
-    MM_SetupIDs(60) = Pal24CB
-    MM_SetupIDs(61) = CmpLB
-    MM_SetupIDs(62) = MjpgCB
-    MM_SetupIDs(63) = JpgQTB
-    MM_SetupIDs(64) = JpgQLB
-    MM_SetupIDs(65) = WebpCB
-    MM_SetupIDs(66) = WebpQTB
-    MM_SetupIDs(67) = WebpQLB
-    MM_SetupIDs(68) = CmpNoteLB
-    MM_SetupIDs(69) = SprInfoLB
-    MM_SetupIDs(70) = K2SizeLB
-    MM_SetupIDs(71) = K2SizeDD
-    MM_SetupIDs(72) = K2PlayerCB
-    MM_SetupIDs(73) = K2InfoLB
-    MM_SetupIDs(74) = R88FpsLB
-    MM_SetupIDs(75) = R88FpsDD
-    MM_SetupIDs(76) = R88PlayerCB
-    MM_SetupIDs(77) = R88InfoLB
-    MM_SetupIDs(78) = ZXNFmtLB
-    MM_SetupIDs(79) = ZXNFmtDD
-    MM_SetupIDs(80) = ZXNInfoLB
-    MM_SetupIDs(81) = TallCB
-    MM_SetupIDs(82) = AspectCB
-    MM_SetupIDs(83) = ColFR
-    MM_SetupIDs(84) = ColorDD
-    MM_SetupIDs(85) = BitsLB
-    MM_SetupIDs(86) = BitRB1
-    MM_SetupIDs(87) = BitRB2
-    MM_SetupIDs(88) = BitRB3
-    MM_SetupIDs(89) = BitRB4
-    MM_SetupIDs(90) = PalLB
-    MM_SetupIDs(91) = PalDD
-    MM_SetupIDs(92) = ColorsLB
-    MM_SetupIDs(93) = ColorsTB
-    MM_SetupIDs(94) = PalShiftCB
-    MM_SetupIDs(95) = C1FgBtn
-    MM_SetupIDs(96) = C1BgBtn
-    MM_SetupIDs(97) = C1PB
-    MM_SetupIDs(98) = ExtPalCB
-    MM_SetupIDs(99) = ExtMethodDD
-    MM_SetupIDs(100) = SaveMapCB
-    MM_SetupIDs(101) = FfColorCB
-    MM_SetupIDs(102) = M65CodecLB
-    MM_SetupIDs(103) = M65CodecDD
-    MM_SetupIDs(104) = M65CoarseLB
-    MM_SetupIDs(105) = M65CoarseTB
-    MM_SetupIDs(106) = M65CodecNoteLB
-    MM_SetupIDs(107) = AudFR
-    MM_SetupIDs(108) = CustomFpsCB
-    MM_SetupIDs(109) = FpsTB
-    MM_SetupIDs(110) = FpsInfoLB
-    MM_SetupIDs(111) = InterleaveCB
-    MM_SetupIDs(112) = Audio16CB
-    MM_SetupIDs(113) = AudioStereoCB
-    MM_SetupIDs(114) = AudNoteLB
-    MM_SetupIDs(115) = AudioRateLB
-    MM_SetupIDs(116) = AudioRateTB
-    MM_SetupIDs(117) = AudioSizeLB
-    MM_SetupIDs(118) = AudioSizeDD
-    MM_SetupIDs(119) = CropLB
-    MM_SetupIDs(120) = CropDD
-    MM_SetupIDs(121) = RateInfoLB
-    MM_SetupIDs(122) = M65AudCB
-    MM_SetupIDs(123) = M65RateLB
-    MM_SetupIDs(124) = M65RateDD
-    MM_SetupIDs(125) = M65BitsLB
-    MM_SetupIDs(126) = M65BitsDD
-    MM_SetupIDs(127) = M65StereoCB
-    MM_SetupIDs(128) = M65AudNoteLB
-    MM_SetupIDs(129) = EngFR
-    MM_SetupIDs(130) = FastCB
-    MM_SetupIDs(131) = ImagickCB
-    MM_SetupIDs(132) = BadmaiCB
-    MM_SetupIDs(133) = YoloCB
-    MM_SetupIDs(134) = ThreadsLB
-    MM_SetupIDs(135) = ThreadsTB
-    MM_SetupIDs(136) = DitherLB
-    MM_SetupIDs(137) = DitherDD
-    MM_SetupIDs(138) = DitherTB
-    MM_SetupIDs(139) = MagickLB
-    MM_SetupIDs(140) = MagickTB
-    MM_SetupIDs(141) = BadmaiXLB
-    MM_SetupIDs(142) = BadmaiXTB
-    MM_SetupIDs(143) = PreFilterCB
-    MM_SetupIDs(144) = PreFilterTB
-    MM_SetupIDs(145) = M65EngLB
-    MM_SetupIDs(146) = M65ToolLB
-    MM_SetupIDs(147) = M65PrgCB
-    MM_SetupIDs(148) = M65D81CB
-    MM_SetupIDs(149) = M65EngNoteLB
-    MM_SetupIDs(150) = ConvertBtn
-    MM_SetupIDs(151) = QuitBtn
-    MM_SetupIDs(152) = AboutBtn
-    MM_SetupIDs(153) = LicenseBtn
+    MM_SetupIDs(22) = TypeRB11
+    MM_SetupIDs(23) = PlatNoteLB
+    MM_SetupIDs(24) = PlatNote2LB
+    MM_SetupIDs(25) = OutFR
+    MM_SetupIDs(26) = OutLB
+    MM_SetupIDs(27) = OutTB
+    MM_SetupIDs(28) = DeleteCB
+    MM_SetupIDs(29) = PreviewCB
+    MM_SetupIDs(30) = TestPlayCB
+    MM_SetupIDs(31) = PauseCB
+    MM_SetupIDs(32) = SplitCB
+    MM_SetupIDs(33) = PartSizeLB
+    MM_SetupIDs(34) = PartSizeDD
+    MM_SetupIDs(35) = PartsPrevCB
+    MM_SetupIDs(36) = TargetLB
+    MM_SetupIDs(37) = MACWriteLB
+    MM_SetupIDs(38) = MACWriteDD
+    MM_SetupIDs(39) = MACWriteNoteLB
+    MM_SetupIDs(40) = ResFR
+    MM_SetupIDs(41) = ResDD
+    MM_SetupIDs(42) = WLB
+    MM_SetupIDs(43) = WTB
+    MM_SetupIDs(44) = HLB
+    MM_SetupIDs(45) = HTB
+    MM_SetupIDs(46) = SpiCB
+    MM_SetupIDs(47) = SectCustomCB
+    MM_SetupIDs(48) = EncDimLB
+    MM_SetupIDs(49) = EncDimUL
+    MM_SetupIDs(50) = VgaDD
+    MM_SetupIDs(51) = TvdSizeLB
+    MM_SetupIDs(52) = TvdSizeDD
+    MM_SetupIDs(53) = TvdInfoLB
+    MM_SetupIDs(54) = AmiStdDD
+    MM_SetupIDs(55) = AmiHLB
+    MM_SetupIDs(56) = M65PreLB
+    MM_SetupIDs(57) = M65PreDD
+    MM_SetupIDs(58) = M65DispLB
+    MM_SetupIDs(59) = M65DispDD
+    MM_SetupIDs(60) = M65ScaleLB
+    MM_SetupIDs(61) = M65ScaleDD
+    MM_SetupIDs(62) = M65InfoLB
+    MM_SetupIDs(63) = PromoteCB
+    MM_SetupIDs(64) = Pal24CB
+    MM_SetupIDs(65) = CmpLB
+    MM_SetupIDs(66) = MjpgCB
+    MM_SetupIDs(67) = JpgQTB
+    MM_SetupIDs(68) = JpgQLB
+    MM_SetupIDs(69) = WebpCB
+    MM_SetupIDs(70) = WebpQTB
+    MM_SetupIDs(71) = WebpQLB
+    MM_SetupIDs(72) = CmpNoteLB
+    MM_SetupIDs(73) = SprInfoLB
+    MM_SetupIDs(74) = K2SizeLB
+    MM_SetupIDs(75) = K2SizeDD
+    MM_SetupIDs(76) = K2PlayerCB
+    MM_SetupIDs(77) = K2InfoLB
+    MM_SetupIDs(78) = R88FpsLB
+    MM_SetupIDs(79) = R88FpsDD
+    MM_SetupIDs(80) = R88PlayerCB
+    MM_SetupIDs(81) = R88InfoLB
+    MM_SetupIDs(82) = ZXNFmtLB
+    MM_SetupIDs(83) = ZXNFmtDD
+    MM_SetupIDs(84) = ZXNInfoLB
+    MM_SetupIDs(85) = MACPreLB
+    MM_SetupIDs(86) = MACPreDD
+    MM_SetupIDs(87) = MACSizeLB
+    MM_SetupIDs(88) = MACSizeDD
+    MM_SetupIDs(89) = MACWLB
+    MM_SetupIDs(90) = MACWTB
+    MM_SetupIDs(91) = MACHLB
+    MM_SetupIDs(92) = MACHTB
+    MM_SetupIDs(93) = MACInfoLB
+    MM_SetupIDs(94) = TallCB
+    MM_SetupIDs(95) = AspectCB
+    MM_SetupIDs(96) = ColFR
+    MM_SetupIDs(97) = ColorDD
+    MM_SetupIDs(98) = BitsLB
+    MM_SetupIDs(99) = BitRB1
+    MM_SetupIDs(100) = BitRB2
+    MM_SetupIDs(101) = BitRB3
+    MM_SetupIDs(102) = BitRB4
+    MM_SetupIDs(103) = PalLB
+    MM_SetupIDs(104) = PalDD
+    MM_SetupIDs(105) = ColorsLB
+    MM_SetupIDs(106) = ColorsTB
+    MM_SetupIDs(107) = PalShiftCB
+    MM_SetupIDs(108) = C1FgBtn
+    MM_SetupIDs(109) = C1BgBtn
+    MM_SetupIDs(110) = C1PB
+    MM_SetupIDs(111) = ExtPalCB
+    MM_SetupIDs(112) = ExtMethodDD
+    MM_SetupIDs(113) = SaveMapCB
+    MM_SetupIDs(114) = FfColorCB
+    MM_SetupIDs(115) = M65CodecLB
+    MM_SetupIDs(116) = M65CodecDD
+    MM_SetupIDs(117) = M65CoarseLB
+    MM_SetupIDs(118) = M65CoarseTB
+    MM_SetupIDs(119) = M65CodecNoteLB
+    MM_SetupIDs(120) = MACCodecLB
+    MM_SetupIDs(121) = MACCodecDD
+    MM_SetupIDs(122) = MACColLB
+    MM_SetupIDs(123) = MACColDD
+    MM_SetupIDs(124) = MACKfLB
+    MM_SetupIDs(125) = MACKfTB
+    MM_SetupIDs(126) = MACKf2LB
+    MM_SetupIDs(127) = MACCodecNoteLB
+    MM_SetupIDs(128) = MACFfLB
+    MM_SetupIDs(129) = AudFR
+    MM_SetupIDs(130) = CustomFpsCB
+    MM_SetupIDs(131) = FpsTB
+    MM_SetupIDs(132) = FpsInfoLB
+    MM_SetupIDs(133) = InterleaveCB
+    MM_SetupIDs(134) = Audio16CB
+    MM_SetupIDs(135) = AudioStereoCB
+    MM_SetupIDs(136) = AudNoteLB
+    MM_SetupIDs(137) = AudioRateLB
+    MM_SetupIDs(138) = AudioRateTB
+    MM_SetupIDs(139) = AudioSizeLB
+    MM_SetupIDs(140) = AudioSizeDD
+    MM_SetupIDs(141) = CropLB
+    MM_SetupIDs(142) = CropDD
+    MM_SetupIDs(143) = RateInfoLB
+    MM_SetupIDs(144) = M65AudCB
+    MM_SetupIDs(145) = M65RateLB
+    MM_SetupIDs(146) = M65RateDD
+    MM_SetupIDs(147) = M65BitsLB
+    MM_SetupIDs(148) = M65BitsDD
+    MM_SetupIDs(149) = M65StereoCB
+    MM_SetupIDs(150) = M65AudNoteLB
+    MM_SetupIDs(151) = MACFpsLB
+    MM_SetupIDs(152) = MACFpsDD
+    MM_SetupIDs(153) = MACAudLB
+    MM_SetupIDs(154) = MACAudDD
+    MM_SetupIDs(155) = MACAudNoteLB
+    MM_SetupIDs(156) = MACRateLB
+    MM_SetupIDs(157) = EngFR
+    MM_SetupIDs(158) = FastCB
+    MM_SetupIDs(159) = ImagickCB
+    MM_SetupIDs(160) = BadmaiCB
+    MM_SetupIDs(161) = YoloCB
+    MM_SetupIDs(162) = ThreadsLB
+    MM_SetupIDs(163) = ThreadsTB
+    MM_SetupIDs(164) = DitherLB
+    MM_SetupIDs(165) = DitherDD
+    MM_SetupIDs(166) = DitherTB
+    MM_SetupIDs(167) = MagickLB
+    MM_SetupIDs(168) = MagickTB
+    MM_SetupIDs(169) = BadmaiXLB
+    MM_SetupIDs(170) = BadmaiXTB
+    MM_SetupIDs(171) = PreFilterCB
+    MM_SetupIDs(172) = PreFilterTB
+    MM_SetupIDs(173) = M65EngLB
+    MM_SetupIDs(174) = M65ToolLB
+    MM_SetupIDs(175) = M65PrgCB
+    MM_SetupIDs(176) = M65D81CB
+    MM_SetupIDs(177) = M65EngNoteLB
+    MM_SetupIDs(178) = MACEngNoteLB
+    MM_SetupIDs(179) = ConvertBtn
+    MM_SetupIDs(180) = QuitBtn
+    MM_SetupIDs(181) = AboutBtn
+    MM_SetupIDs(182) = LicenseBtn
     MM_ConvIDs(1) = PreviewPB
     MM_ConvIDs(2) = ConvTitleLB
     MM_ConvIDs(3) = ConvPB

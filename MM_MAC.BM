@@ -1,0 +1,638 @@
+' MM_MAC.BM -- MacOS Classic output: a QuickTime movie (.MOV) for 68020 and later Macs.
+'
+' One ffmpeg pass makes the whole movie, shown on the regular RUNNING FFMPEG screen: the crop (the
+' Crop box or Manual crop), the frame rate, the size (fitted with black bars, square pixels), the
+' colours and the sound go straight into the .MOV.  No frames are extracted, and ImageMagick,
+' BADMAI and the conversion preview are not used.
+'
+' Video codecs (all from QuickTime 1.0 except Cinepak, 1.5):
+'   Cinepak (cvid)       ffmpeg cinepak   rgb24 or gray
+'   Apple Video (rpza)   ffmpeg rpza      rgb555le       (ffmpeg 4.4 or newer)
+'   Graphics (smc)       ffmpeg smc       pal8           (ffmpeg 5.0 or newer)
+'   Animation (rle)      ffmpeg qtrle     rgb555be, rgb24 or gray
+' 256 colours use the Mac's own 8-bit system palette, so the movie looks right on a Mac in 256 colours.
+' Sound: 8-bit PCM ('raw '), 16-bit PCM ('twos', Sound Manager 3.0) or IMA 4:1 ('ima4', QuickTime 2.1).
+'
+' Classic Mac OS opens a movie by its file type, not by .MOV: the MacBinary copy (.BIN) carries the
+' type MooV and creator TVOD, so it expands on the Mac ready to open.
+
+' ---- the form ----------------------------------------------------------------------------------
+
+Sub MM_MacSetup
+    MM_FillDropdown MACPreDD, "68020 / 68030  (QuickTime 1.5 - 2.x)|68040  (QuickTime 2.x)|PowerPC  (QuickTime 2.5 - 6)|Custom"
+    MM_FillDropdown MACSizeDD, "160 x 120  (eighth screen)|192 x 144|240 x 180  (quarter screen)|320 x 240  (half screen)|400 x 300|512 x 384  (12" + Chr$(34) + " screen)|640 x 480  (full 13" + Chr$(34) + " screen)"
+    MM_FillDropdown MACCodecDD, "Cinepak  (Compact Video)|Apple Video  (Road Pizza)|Graphics  (256 colors)|Animation  (RLE)"
+    MM_FillDropdown MACFpsDD, "10 fps  (third motion)|12 fps  (half film)|15 fps  (half video)|20 fps|24 fps  (film)|30 fps"
+    MM_FillDropdown MACAudDD, "None|8-bit mono 11 kHz|8-bit mono 22 kHz|8-bit stereo 22 kHz|16-bit stereo 22 kHz  (Sound Mgr 3)|16-bit stereo 44 kHz  (Sound Mgr 3)|IMA 4:1 stereo 22 kHz  (QT 2.1+)|IMA 4:1 stereo 44 kHz  (QT 2.1+)"
+    MM_FillDropdown MACWriteDD, "MOV file|MacBinary  (.BIN, type MooV / TVOD)|Both"
+    Control(MACWriteDD).Value = 1
+    MM_MacColors 1
+    Control(MACPreDD).Value = 2
+    MM_MacPreset 2
+    Control(MACWTB).Disabled = True: Control(MACHTB).Disabled = True
+End Sub
+
+' the Colors list for codec C (the first entry chosen)
+Sub MM_MacColors (C As Integer)
+    Select Case C
+        Case 1: MM_FillDropdown MACColDD, "Millions  (24-bit)|Grays"
+        Case 2: MM_FillDropdown MACColDD, "Thousands  (16-bit)"
+        Case 3: MM_FillDropdown MACColDD, "256 colors  (Mac system palette)"
+        Case Else: MM_FillDropdown MACColDD, "Thousands  (16-bit)|Millions  (24-bit)|Grays"
+    End Select
+    Control(MACColDD).Value = 1
+    MM_MACLASTCODEC = C
+End Sub
+
+'' a Target Mac preset's size, frame rate and sound (all Cinepak in millions of colours); _FALSE for Custom
+Function MM_MacPresetOf% (P As Integer, sz As Integer, fp As Integer, au As Integer)
+    MM_MacPresetOf = _TRUE
+    Select Case P
+        Case 1: sz = 1: fp = 2: au = 3 ' 68020 / 68030: 160 x 120, 12 fps, 8-bit mono 22 kHz
+        Case 2: sz = 4: fp = 3: au = 3 ' 68040: 320 x 240, 15 fps
+        Case 3: sz = 4: fp = 5: au = 7 ' PowerPC: 320 x 240, 24 fps, IMA 4:1
+        Case Else: MM_MacPresetOf = _FALSE
+    End Select
+End Function
+
+' do the settings still match preset P ?
+Function MM_MacMatches% (P As Integer)
+    Dim sz As Integer, fp As Integer, au As Integer
+    MM_MacMatches = _FALSE
+    If Not MM_MacPresetOf(P, sz, fp, au) Then Exit Function
+    If MM_Sel(MACSizeDD) <> sz Or MM_Sel(MACFpsDD) <> fp Or MM_Sel(MACAudDD) <> au Then Exit Function
+    If MM_Sel(MACCodecDD) <> 1 Or MM_Sel(MACColDD) <> 1 Then Exit Function
+    MM_MacMatches = _TRUE
+End Function
+
+' a Target Mac preset: size, codec, frame rate and sound
+Sub MM_MacPreset (P As Integer)
+    Dim sz As Integer, fp As Integer, au As Integer
+    If Not MM_MacPresetOf(P, sz, fp, au) Then Exit Sub
+    Control(MACSizeDD).Value = sz: Control(MACFpsDD).Value = fp: Control(MACAudDD).Value = au
+    Control(MACCodecDD).Value = 1
+    MM_MacColors 1
+    MM_SetText MACKfTB, _Trim$(Str$(Val(MM_MacFps$) * 2))
+End Sub
+
+' ValueChanged on the setup page: a preset fills in the rest, any other change makes it Custom
+Sub MM_MacValue (id As Long)
+    Static busy As Integer
+    If busy Then Exit Sub
+    busy = _TRUE
+    Select Case id
+        Case MACPreDD
+            MM_MacPreset MM_Sel(MACPreDD)
+        Case MACCodecDD
+            If MM_Sel(MACCodecDD) <> MM_MACLASTCODEC Then MM_MacColors MM_Sel(MACCodecDD)
+            If Not MM_MacMatches(MM_Sel(MACPreDD)) Then Control(MACPreDD).Value = 4
+        Case MACSizeDD, MACColDD, MACFpsDD, MACAudDD
+            ' (InForm also reports the changes a preset makes: only a real difference is Custom)
+            If Not MM_MacMatches(MM_Sel(MACPreDD)) Then Control(MACPreDD).Value = 4
+    End Select
+    Control(MACPreDD).Redraw = True
+    busy = _FALSE
+End Sub
+
+Function MM_MacW%
+    Select Case MM_Sel(MACSizeDD)
+        Case 1: MM_MacW = 160
+        Case 2: MM_MacW = 192
+        Case 3: MM_MacW = 240
+        Case 5: MM_MacW = 400
+        Case 6: MM_MacW = 512
+        Case 7: MM_MacW = 640
+        Case Else: MM_MacW = 320
+    End Select
+End Function
+
+Function MM_MacH%
+    MM_MacH = (MM_MacW * 3) \ 4
+End Function
+
+Function MM_MacFps$
+    Select Case MM_Sel(MACFpsDD)
+        Case 1: MM_MacFps = "10"
+        Case 2: MM_MacFps = "12"
+        Case 4: MM_MacFps = "20"
+        Case 5: MM_MacFps = "24"
+        Case 6: MM_MacFps = "30"
+        Case Else: MM_MacFps = "15"
+    End Select
+End Function
+
+' ffmpeg's name for the video codec
+Function MM_MacCodec$
+    Select Case MM_Sel(MACCodecDD)
+        Case 2: MM_MacCodec = "rpza"
+        Case 3: MM_MacCodec = "smc"
+        Case 4: MM_MacCodec = "qtrle"
+        Case Else: MM_MacCodec = "cinepak"
+    End Select
+End Function
+
+Function MM_MacCodecName$
+    Select Case MM_Sel(MACCodecDD)
+        Case 2: MM_MacCodecName = "Apple Video"
+        Case 3: MM_MacCodecName = "Graphics"
+        Case 4: MM_MacCodecName = "Animation"
+        Case Else: MM_MacCodecName = "Cinepak"
+    End Select
+End Function
+
+' the pixel format the codec is given
+Function MM_MacPix$
+    Select Case MM_Sel(MACCodecDD)
+        Case 1: If MM_Sel(MACColDD) = 2 Then MM_MacPix = "gray" Else MM_MacPix = "rgb24"
+        Case 2: MM_MacPix = "rgb555le" ' (ffmpeg's rpza takes it little endian)
+        Case 3: MM_MacPix = "pal8"
+        Case Else ' (ffmpeg's qtrle has no 256 colour mode)
+            Select Case MM_Sel(MACColDD)
+                Case 2: MM_MacPix = "rgb24"
+                Case 3: MM_MacPix = "gray"
+                Case Else: MM_MacPix = "rgb555be"
+            End Select
+    End Select
+End Function
+
+Function MM_MacBits%
+    Select Case MM_MacPix$
+        Case "rgb24": MM_MacBits = 24
+        Case "rgb555be", "rgb555le": MM_MacBits = 16
+        Case Else: MM_MacBits = 8
+    End Select
+End Function
+
+' the sound: ffmpeg codec, rate and channels ("" codec = no sound)
+Sub MM_MacAudio (C$, R$, Ch$, Nm$)
+    Select Case MM_Sel(MACAudDD)
+        Case 2: C$ = "pcm_u8": R$ = "11025": Ch$ = "1": Nm$ = "8-bit mono 11 kHz"
+        Case 3: C$ = "pcm_u8": R$ = "22050": Ch$ = "1": Nm$ = "8-bit mono 22 kHz"
+        Case 4: C$ = "pcm_u8": R$ = "22050": Ch$ = "2": Nm$ = "8-bit stereo 22 kHz"
+        Case 5: C$ = "pcm_s16be": R$ = "22050": Ch$ = "2": Nm$ = "16-bit stereo 22 kHz"
+        Case 6: C$ = "pcm_s16be": R$ = "44100": Ch$ = "2": Nm$ = "16-bit stereo 44 kHz"
+        Case 7: C$ = "adpcm_ima_qt": R$ = "22050": Ch$ = "2": Nm$ = "IMA 4:1 stereo 22 kHz"
+        Case 8: C$ = "adpcm_ima_qt": R$ = "44100": Ch$ = "2": Nm$ = "IMA 4:1 stereo 44 kHz"
+        Case Else: C$ = "": R$ = "": Ch$ = "": Nm$ = "no sound"
+    End Select
+End Sub
+
+' bytes a second of the sound
+Function MM_MacAudioBps&
+    Dim C$, R$, Ch$, Nm$, b As Long
+    MM_MacAudio C$, R$, Ch$, Nm$
+    Select Case C$
+        Case "pcm_u8": b = Val(R$) * Val(Ch$)
+        Case "pcm_s16be": b = Val(R$) * Val(Ch$) * 2
+        Case "adpcm_ima_qt": b = Val(R$) * Val(Ch$) * 34 \ 64 ' 64 samples in 34 bytes
+        Case Else: b = 0
+    End Select
+    MM_MacAudioBps = b
+End Function
+
+' the video's bytes a second, roughly (live action; cartoons are far smaller)
+Function MM_MacVideoBps&
+    Dim bpp As Double
+    Select Case MM_MacCodec$
+        Case "cinepak": bpp = .15
+        Case "rpza": bpp = .45
+        Case "smc": bpp = .55
+        Case Else
+            If MM_MacBits = 8 Then bpp = .6 Else bpp = 1
+    End Select
+    MM_MacVideoBps = MM_MacW * MM_MacH * bpp * Val(MM_MacFps$)
+End Function
+
+' ---- ffmpeg's encoders --------------------------------------------------------------------------
+
+Sub MM_MacProbe
+    Dim F$, fn As Integer, L$, W$, P As Long
+    If MM_MACENC$ <> "" Then Exit Sub
+    MM_MACENC$ = " "
+    F$ = ProjectHome$ + Slash$ + "mm_encoders.txt"
+    ' (plain SHELL: on Windows SHELL _HIDE does not do the "> file")
+    Shell "ffmpeg -hide_banner -encoders > " + Chr$(34) + F$ + Chr$(34)
+    If _FileExists(F$) Then
+        fn = FreeFile
+        Open F$ For Input As fn
+        Do While Not EOF(fn)
+            Line Input #fn, L$
+            L$ = _Trim$(L$)
+            P = InStr(L$, " ")
+            If P > 0 Then
+                W$ = _Trim$(Mid$(L$, P + 1))
+                P = InStr(W$, " ")
+                If P > 0 Then W$ = Left$(W$, P - 1)
+                MM_MACENC$ = MM_MACENC$ + W$ + " "
+            End If
+        Loop
+        Close fn
+        Kill F$
+    End If
+    Shell "ffmpeg -version > " + Chr$(34) + F$ + Chr$(34)
+    MM_MACVER$ = ""
+    If _FileExists(F$) Then
+        fn = FreeFile
+        Open F$ For Input As fn
+        If Not EOF(fn) Then Line Input #fn, L$
+        Close fn
+        Kill F$
+        P = InStr(L$, "version ")
+        If P > 0 Then
+            MM_MACVER$ = Mid$(L$, P + 8)
+            P = InStr(MM_MACVER$, " ")
+            If P > 0 Then MM_MACVER$ = Left$(MM_MACVER$, P - 1)
+        End If
+    End If
+End Sub
+
+Function MM_MacHas% (E$)
+    MM_MacProbe
+    MM_MacHas = (InStr(MM_MACENC$, " " + E$ + " ") > 0)
+End Function
+
+' what MM_Calc reports as the problem with the settings ("" = none)
+Function MM_MacCheck$
+    Dim C$, R$, Ch$, Nm$, kf As Double
+    MM_MacCheck = ""
+    If USE_EXISTING_FRAMEFOLDER Then
+        MM_MacCheck = "A MacOS Classic movie is made from a video file (ffmpeg reads it in one pass), not from a frames folder."
+        Exit Function
+    End If
+    If Not MM_MacHas(MM_MacCodec$) Then
+        Select Case MM_MacCodec$
+            Case "smc": MM_MacCheck = "This ffmpeg has no Graphics (smc) encoder: ffmpeg 5.0 or newer is needed."
+            Case "rpza": MM_MacCheck = "This ffmpeg has no Apple Video (rpza) encoder: ffmpeg 4.4 or newer is needed."
+            Case Else: MM_MacCheck = "This ffmpeg has no " + MM_MacCodec$ + " encoder."
+        End Select
+        Exit Function
+    End If
+    MM_MacAudio C$, R$, Ch$, Nm$
+    If C$ <> "" Then
+        If Not MM_MacHas(C$) Then MM_MacCheck = "This ffmpeg has no " + C$ + " encoder for the sound.": Exit Function
+    End If
+    kf = MM_Num(MACKfTB)
+    If kf < 1 Or kf > 600 Then MM_MacCheck = "Key frame every: a number of frames from 1 to 600.": Exit Function
+End Function
+
+Function MM_MacDesc$
+    Dim C$, R$, Ch$, Nm$
+    MM_MacAudio C$, R$, Ch$, Nm$
+    MM_MacDesc = _Trim$(Str$(MM_MacW)) + " x " + _Trim$(Str$(MM_MacH)) + "  " + MM_MacCodecName$ + "  " + MM_MacFps$ + " fps  " + Nm$
+End Function
+
+Function MM_MacSummary$
+    MM_MacSummary = "MacOS Classic QuickTime  " + MM_MacDesc$
+End Function
+
+' The MacOS Classic page: called from MM_UpdateUI for every type (before the MEGA65 page).  While it is
+' chosen, the contents of the Resolution, Color, Timing & audio and Conversion engine boxes are hidden
+' (all but the Crop box) and the MAC controls shown in their place; what it hid is shown again after.
+Sub MM_MacPage (T As Integer)
+    Dim I As Long, J As Long, isOn As Integer, nm$, p As Long, found As Integer, S$
+    isOn = (T = MM_MAC)
+    If Not isOn Then
+        For I = 1 To MM_MACNHID
+            MM_Vis MM_MACHID(I), _TRUE
+        Next
+        MM_MACNHID = 0
+        If MM_MACON Then
+            MM_En PreviewCB, _TRUE
+            MM_SetChk PreviewCB, MM_MACPREV
+            MM_En TestPlayCB, _TRUE
+            MM_MACON = _FALSE
+        End If
+    End If
+    For I = 1 To UBound(Control)
+        If Control(I).ID > 0 Then
+            nm$ = UCase$(RTrim$(Control(I).Name))
+            p = Control(I).ParentID
+            If Left$(nm$, 3) = "MAC" Then
+                MM_Vis I, isOn
+            ElseIf isOn And I <> CropLB And I <> CropDD Then
+                If p = ResFR Or p = ColFR Or p = AudFR Or p = EngFR Or I = PauseCB Or I = SplitCB Or I = PartSizeLB Or I = PartSizeDD Or I = PartsPrevCB Then
+                    If Control(I).Hidden = 0 Then
+                        Control(I).Hidden = -1: Control(I).Redraw = True
+                        found = _FALSE
+                        For J = 1 To MM_MACNHID
+                            If MM_MACHID(J) = I Then found = _TRUE: Exit For
+                        Next
+                        If Not found And MM_MACNHID < UBound(MM_MACHID) Then MM_MACNHID = MM_MACNHID + 1: MM_MACHID(MM_MACNHID) = I
+                    End If
+                End If
+            End If
+        End If
+    Next
+    If Not isOn Then Exit Sub
+
+    ' ---- the Output box: no preview (one ffmpeg pass); no test play of a MacBinary file alone
+    If Not MM_MACON Then MM_MACPREV = MM_Chk(PreviewCB): MM_MACON = _TRUE
+    MM_SetChk PreviewCB, _FALSE: MM_En PreviewCB, _FALSE
+    MM_En TestPlayCB, (MM_Sel(MACWriteDD) <> 2)
+    If MM_Sel(MACWriteDD) = 2 Then MM_SetChk TestPlayCB, _FALSE
+    Select Case MM_Sel(MACWriteDD)
+        Case 2: S$ = "Expands on the Mac (StuffIt Expander) to a movie with type and creator set."
+        Case 3: S$ = "The .MOV to play here, the .BIN to take to the Mac."
+        Case Else: S$ = "A plain .MOV. The Mac needs its file type set to MooV."
+    End Select
+    MM_SetCap MACWriteNoteLB, S$
+
+    ' ---- picture
+    MM_SetText MACWTB, _Trim$(Str$(MM_MacW)): MM_SetText MACHTB, _Trim$(Str$(MM_MacH))
+    MM_SetCap MACInfoLB, "Square pixels. The picture is fitted with black bars, or set the shape with Crop (Manual crop works here too). Width and height are multiples of 4: Cinepak and Apple Video work in 4 x 4 blocks."
+
+    ' ---- codec
+    Select Case MM_MacCodec$
+        Case "cinepak": S$ = "Cinepak (cvid)" + Chr$(10) + "QuickTime 1.5 or newer" + Chr$(10) + "The best for live video on 68k Macs. Slow to encode: several times slower than the others."
+        Case "rpza": S$ = "Apple Video (rpza)" + Chr$(10) + "QuickTime 1.0 or newer" + Chr$(10) + "Fast to encode, plays on the oldest QuickTime, but files are large."
+        Case "smc": S$ = "Graphics (smc)" + Chr$(10) + "QuickTime 1.0 or newer" + Chr$(10) + "256 colours in the Mac's system palette, for Macs set to 256 colours."
+        Case Else: S$ = "Animation (rle)" + Chr$(10) + "QuickTime 1.0 or newer" + Chr$(10) + "Lossless: for cartoons and screen recordings. Very large for live video."
+    End Select
+    MM_SetCap MACCodecNoteLB, S$
+    MM_MacProbe
+    If MM_MACVER$ <> "" Then S$ = "FFmpeg " + MM_MACVER$ + ". " Else S$ = "FFmpeg: "
+    If MM_MacHas("cinepak") And MM_MacHas("rpza") And MM_MacHas("smc") And MM_MacHas("qtrle") Then
+        S$ = S$ + "All four encoders found."
+    Else
+        S$ = S$ + "Missing:"
+        If Not MM_MacHas("cinepak") Then S$ = S$ + " Cinepak"
+        If Not MM_MacHas("rpza") Then S$ = S$ + " Apple Video (4.4+)"
+        If Not MM_MacHas("smc") Then S$ = S$ + " Graphics (5.0+)"
+        If Not MM_MacHas("qtrle") Then S$ = S$ + " Animation"
+    End If
+    MM_SetCap MACFfLB, S$
+
+    ' ---- sound and the data rate
+    Select Case MM_Sel(MACAudDD)
+        Case 1: S$ = "No sound track."
+        Case 2, 3, 4: S$ = "8-bit sound plays with every QuickTime."
+        Case 5, 6: S$ = "16-bit sound needs Sound Manager 3.0 (System 7.1 and later, or installed)."
+        Case Else: S$ = "IMA 4:1 needs QuickTime 2.1 or newer (Sound Manager 3.1): 16-bit sound at a quarter of the size."
+    End Select
+    MM_SetCap MACAudNoteLB, S$
+    Dim vb As Long, ab As Long, kbs As Long
+    vb = MM_MacVideoBps: ab = MM_MacAudioBps: kbs = (vb + ab) \ 1024
+    S$ = "About " + _Trim$(Str$(kbs)) + " KB/s  (video ~" + _Trim$(Str$(vb \ 1024)) + " + audio " + _Trim$(Str$(ab \ 1024)) + "), " + _Trim$(Str$(Int((vb + ab) * 60 / 104857.6) / 10)) + " MB a minute. "
+    If kbs <= 150 Then
+        S$ = S$ + "Fits a single-speed CD-ROM."
+    ElseIf kbs <= 300 Then
+        S$ = S$ + "Needs a double-speed CD-ROM or a hard disk."
+    Else
+        S$ = S$ + "Hard disk only."
+    End If
+    MM_SetCap MACRateLB, S$
+
+    MM_SetCap MACEngNoteLB, "One FFmpeg pass does it all: crop, frame rate, size, colours and sound, straight into the .MOV. No frames are extracted, and ImageMagick, BADMAI and the preview are not used." + Chr$(10) + Chr$(10) + "256 colours use the Mac's own system palette, so the movie looks right on a Mac set to 256 colours."
+End Sub
+
+' ---- names -------------------------------------------------------------------------------------
+
+Function MM_MacNameOK% (N$)
+    MM_MacNameOK = _FALSE
+    If Len(N$) = 0 Or Len(N$) > MAC_NAMEMAX Then Exit Function
+    If UCase$(GetFileExt(N$)) <> ".MOV" Then Exit Function
+    If InStr(N$, ":") > 0 Or InStr(N$, "/") > 0 Or InStr(N$, "\") > 0 Then Exit Function
+    MM_MacNameOK = _TRUE
+End Function
+
+Function MM_MacFix$ (N$)
+    Dim B$, R$, I As Long, c As Integer
+    B$ = GetFileName(N$)
+    For I = 1 To Len(B$)
+        c = Asc(B$, I)
+        If c < 32 Or c = 58 Or c = 47 Or c = 92 Then R$ = R$ + "-" Else R$ = R$ + Chr$(c)
+    Next
+    R$ = _Trim$(R$)
+    If R$ = "" Then R$ = "Movie"
+    If Len(R$) > MAC_NAMEMAX - 4 Then R$ = _Trim$(Left$(R$, MAC_NAMEMAX - 4))
+    MM_MacFix = R$ + ".MOV"
+End Function
+
+' ---- the Mac's 8-bit system palette (16 x 16 PPM, for ffmpeg's paletteuse) ----------------------
+
+Sub MM_MacPalette (F$)
+    Dim S$, r As Integer, g As Integer, b As Integer, I As Integer, v(1 To 6) As Integer, rampv(1 To 10) As Integer
+    Dim fn As Integer
+    v(1) = 255: v(2) = 204: v(3) = 153: v(4) = 102: v(5) = 51: v(6) = 0
+    ' the 6 x 6 x 6 cube from white, without black (entries 0 - 214)
+    For r = 1 To 6
+        For g = 1 To 6
+            For b = 1 To 6
+                If Not (r = 6 And g = 6 And b = 6) Then S$ = S$ + Chr$(v(r)) + Chr$(v(g)) + Chr$(v(b))
+            Next
+        Next
+    Next
+    ' red, green, blue and grey ramps (EE DD BB AA 88 77 55 44 22 11), then black
+    rampv(1) = &HEE: rampv(2) = &HDD: rampv(3) = &HBB: rampv(4) = &HAA: rampv(5) = &H88
+    rampv(6) = &H77: rampv(7) = &H55: rampv(8) = &H44: rampv(9) = &H22: rampv(10) = &H11
+    For I = 1 To 10: S$ = S$ + Chr$(rampv(I)) + Chr$(0) + Chr$(0): Next
+    For I = 1 To 10: S$ = S$ + Chr$(0) + Chr$(rampv(I)) + Chr$(0): Next
+    For I = 1 To 10: S$ = S$ + Chr$(0) + Chr$(0) + Chr$(rampv(I)): Next
+    For I = 1 To 10: S$ = S$ + Chr$(rampv(I)) + Chr$(rampv(I)) + Chr$(rampv(I)): Next
+    S$ = S$ + Chr$(0) + Chr$(0) + Chr$(0)
+    If _FileExists(F$) Then Kill F$
+    fn = FreeFile
+    Open F$ For Binary As fn
+    S$ = "P6" + Chr$(10) + "16 16" + Chr$(10) + "255" + Chr$(10) + S$
+    Put fn, , S$
+    Close fn
+End Sub
+
+' ---- MacBinary II -------------------------------------------------------------------------------
+
+Function MM_MacCrc& (S$)
+    Dim crc As Long, I As Long, J As Integer
+    crc = 0
+    For I = 1 To Len(S$)
+        crc = crc Xor (Asc(S$, I) * 256)
+        For J = 1 To 8
+            If crc And &H8000& Then crc = ((crc * 2) Xor &H1021&) And &HFFFF& Else crc = (crc * 2) And &HFFFF&
+        Next
+    Next
+    MM_MacCrc = crc
+End Function
+
+Function MM_MacBE$ (v As _Unsigned Long, n As Integer)
+    Dim S$, I As Integer, x As _Unsigned Long
+    x = v
+    For I = 1 To n
+        S$ = Chr$(x And 255) + S$
+        x = x \ 256
+    Next
+    MM_MacBE = S$
+End Function
+
+' now, in seconds from 1 January 1904 (the Mac's clock)
+Function MM_MacNow~&
+    Dim y As Long, m As Long, d As Long, a As Long, yy As Long, mm As Long, days As Long, D$, T$
+    D$ = Date$: T$ = Time$ ' mm-dd-yyyy, hh:mm:ss
+    m = Val(Left$(D$, 2)): d = Val(Mid$(D$, 4, 2)): y = Val(Right$(D$, 4))
+    a = (14 - m) \ 12: yy = y + 4800 - a: mm = m + 12 * a - 3
+    days = d + (153 * mm + 2) \ 5 + 365 * yy + yy \ 4 - yy \ 100 + yy \ 400 - 32045 ' Julian day number
+    days = days - 2416481 ' days from 1 Jan 1904
+    MM_MacNow = days * 86400~& + Val(Left$(T$, 2)) * 3600~& + Val(Mid$(T$, 4, 2)) * 60~& + Val(Right$(T$, 2))
+End Function
+
+' MOV$ as a MacBinary II file BIN$: the data fork with the Finder's type MooV, creator TVOD and
+' the name MacName$.  _TRUE when written.
+Function MM_MacBinary% (MOV$, BIN$, MacName$)
+    Dim fi As Integer, fo As Integer, H$, N$, L As _Unsigned Long, crc As Long, now As _Unsigned Long
+    Dim B$, left~&, chunk As Long, pad As Long
+    MM_MacBinary = _FALSE
+    If Not _FileExists(MOV$) Then Exit Function
+    N$ = Left$(MacName$, MAC_NAMEMAX)
+    fi = FreeFile
+    Open MOV$ For Binary As fi
+    L = LOF(fi)
+    now = MM_MacNow
+    H$ = Chr$(0) + Chr$(Len(N$)) + N$ + String$(63 - Len(N$), 0) ' 0, name length, name (63)
+    H$ = H$ + "MooV" + "TVOD" + Chr$(0) + Chr$(0) '                type, creator, Finder flags, 0
+    H$ = H$ + String$(6, 0) + Chr$(0) + Chr$(0) '                   icon position, folder, protected, 0
+    H$ = H$ + MM_MacBE$(L, 4) + MM_MacBE$(0, 4) '                   data fork, resource fork lengths
+    H$ = H$ + MM_MacBE$(now, 4) + MM_MacBE$(now, 4) '               created, modified
+    H$ = H$ + Chr$(0) + Chr$(0) + Chr$(0) '                        Get Info comment length, Finder flags
+    H$ = H$ + String$(14, 0) + MM_MacBE$(0, 4) + Chr$(0) + Chr$(0) ' (unused), unpacked length, 2nd header
+    H$ = H$ + Chr$(129) + Chr$(129) '                              MacBinary II, to read it
+    crc = MM_MacCrc(H$)
+    H$ = H$ + MM_MacBE$(crc, 2) + Chr$(0) + Chr$(0)
+    If _FileExists(BIN$) Then Kill BIN$
+    fo = FreeFile
+    Open BIN$ For Binary As fo
+    Put fo, , H$
+    left~& = L
+    Do While left~& > 0
+        chunk = 1048576
+        If left~& < chunk Then chunk = left~&
+        B$ = Space$(chunk)
+        Get fi, , B$
+        Put fo, , B$
+        left~& = left~& - chunk
+    Loop
+    pad = (128 - (L Mod 128)) Mod 128
+    If pad > 0 Then B$ = String$(pad, 0): Put fo, , B$
+    Close fo
+    Close fi
+    MM_MacBinary = _TRUE
+End Function
+
+' ---- the conversion ----------------------------------------------------------------------------
+
+Sub MM_MacConvert
+    Dim N$, Sg$, Stem$, Out$, Bin$, Tmp$, Pal$, CMD$, VF$, Crop$, Pix$, S$, Ex$
+    Dim C$, R$, Ch$, Nm$, W$, H$, t0 As Double, wr As Integer, ok As Integer
+
+    ' ---- the name: up to 31 characters (HFS), .MOV
+    N$ = MM_CONV_NAME$
+    If Not MM_MacNameOK(N$) Then
+        Sg$ = MM_MacFix$(N$)
+        If Not GotYES("MAC FILE NAME", "A Classic Mac (HFS) file name has up to " + _Trim$(Str$(MAC_NAMEMAX)) + " characters and no colon," + CRLF + "for example  " + Sg$ + CRLF + CRLF + "Use  " + Sg$ + "  ?", _TRUE) Then Exit Sub
+        N$ = Sg$: MM_CONV_NAME$ = N$: MM_SetText OutTB, N$
+    End If
+    Stem$ = GetFileName(N$)
+    wr = MM_Sel(MACWriteDD) ' 1 MOV, 2 MacBinary, 3 both
+    TARGET_FOLDER$ = MM_TargetFolder$
+    Out$ = TARGET_FOLDER$ + N$
+    Bin$ = TARGET_FOLDER$ + Stem$ + ".BIN"
+    Tmp$ = TARGET_FOLDER$ + "macmovie.mov"
+    Pal$ = TARGET_FOLDER$ + "macpal.ppm"
+    Ex$ = ""
+    If wr <> 2 And _FileExists(Out$) Then Ex$ = Ex$ + N$ + CRLF
+    If wr <> 1 And _FileExists(Bin$) Then Ex$ = Ex$ + Stem$ + ".BIN" + CRLF
+    If Ex$ <> "" Then
+        If Not GotYES("MOVIE FILE EXISTS", Ex$ + CRLF + "Already in the target folder !" + CRLF + "Overwrite ?   (No = choose another name)", _FALSE) Then Exit Sub
+    End If
+    MM_M65MakeDirs TARGET_FOLDER$
+
+    ' ---- the ffmpeg command: crop, frame rate, fit (square pixels), colours, sound
+    W$ = _Trim$(Str$(MM_MacW)): H$ = _Trim$(Str$(MM_MacH))
+    Pix$ = MM_MacPix$
+    CROP_VIDEO = MM_CROPSEL
+    Crop$ = ""
+    $If MANUALCROP = TRUE Then
+        Crop$ = MC_CropFilter$
+    $End If
+    VF$ = "fps=" + MM_MacFps$ + Crop$ + ",scale=iw*sar:ih,setsar=1"
+    VF$ = VF$ + ",scale=" + W$ + ":" + H$ + ":force_original_aspect_ratio=decrease:flags=lanczos"
+    VF$ = VF$ + ",pad=" + W$ + ":" + H$ + ":(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+    CMD$ = "ffmpeg -y -i " + Chr$(34) + MC_Src$ + Chr$(34)
+    If Pix$ = "pal8" Then
+        ' 256 colours: the Mac's system palette, ordered dither (steady from frame to frame)
+        MM_MacPalette Pal$
+        CMD$ = CMD$ + " -i " + Chr$(34) + Pal$ + Chr$(34)
+        CMD$ = CMD$ + " -filter_complex " + Chr$(34) + "[0:v]" + VF$ + "[v];[v][1:v]paletteuse=dither=bayer:bayer_scale=3[o]" + Chr$(34)
+        CMD$ = CMD$ + " -map " + Chr$(34) + "[o]" + Chr$(34) + " -map 0:a:0?"
+    Else
+        CMD$ = CMD$ + " -vf " + Chr$(34) + VF$ + ",format=" + Pix$ + Chr$(34)
+    End If
+    CMD$ = CMD$ + " -c:v " + MM_MacCodec$ + " -g " + _Trim$(Str$(Int(MM_Num(MACKfTB))))
+    MM_MacAudio C$, R$, Ch$, Nm$
+    If C$ = "" Then
+        CMD$ = CMD$ + " -an"
+    Else
+        CMD$ = CMD$ + " -c:a " + C$ + " -ar " + R$ + " -ac " + Ch$
+    End If
+    CMD$ = CMD$ + " -f mov -movflags +faststart macmovie.mov"
+
+    ' ---- go: the regular RUNNING FFMPEG screen
+    MM_BUSY = _TRUE: MM_DONE = _FALSE: MM_CANCEL = _FALSE: MM_SNAPREQ = _FALSE: MM_ABORT_REQ = _FALSE: MM_ABORTED = _FALSE
+    $If MANUALCROP = TRUE Then
+        Dim cDest As Long
+        cDest = _Dest: _Dest _Console: Cls: _Dest cDest
+    $End If
+    MM_ShowPage 1
+    MM_En CancelBtn, _TRUE: MM_En SnapBtn, _FALSE: MM_En PlayBtn, _FALSE: MM_En OpenBtn, _FALSE
+    MM_Vis BackBtn, _FALSE
+    Control(ConvPB).Value = 0
+    MM_ConvTitle "MacOS Classic - " + N$
+    MM_ConvText "Running ffmpeg..." + "\10;" + "\10;" + MM_MacDesc$
+    SetMyScreen 840, 600
+    MM_Show
+    ChDir TARGET_FOLDER$
+    If _FileExists(Tmp$) Then SAFE_KILL Tmp$
+    MM_STARTCLK$ = Time$
+    t0 = Timer
+    DualPrint " " + CMD$
+    RUN_FFMPEG CMD$, "QUICKTIME MOVIE", _FALSE
+    MM_ENDCLK$ = Time$
+    If _FileExists(Pal$) Then SAFE_KILL Pal$
+
+    ok = _FileExists(Tmp$) And Not FFMPEG_ERROR
+    If ok Then
+        If _FileExists(Tmp$) Then
+            Dim fn As Integer
+            fn = FreeFile
+            Open Tmp$ For Binary As fn
+            ok = (LOF(fn) > 0)
+            Close fn
+        End If
+    End If
+    If Not ok Then
+        If _FileExists(Tmp$) Then SAFE_KILL Tmp$
+        _SndPlay ERROR_BEEP
+        MM_Finish _FALSE, "ffmpeg could not make the movie." + "\10;" + "\10;" + MM_MacDesc$
+        Exit Sub
+    End If
+
+    ' ---- the files: the .MOV, the MacBinary copy, or both
+    If _FileExists(Out$) Then SAFE_KILL Out$
+    Name Tmp$ As Out$
+    S$ = "DONE !" + "\10;" + "\10;"
+    If wr <> 2 Then S$ = S$ + N$ + "\10;"
+    If wr <> 1 Then
+        If MM_MacBinary(Out$, Bin$, N$) Then
+            S$ = S$ + Stem$ + ".BIN  (MacBinary of " + N$ + ", type MooV)" + "\10;"
+        Else
+            S$ = S$ + "The MacBinary copy could not be written." + "\10;"
+        End If
+    End If
+    If wr = 2 Then SAFE_KILL Out$
+    S$ = S$ + "\10;" + "Started   " + MM_STARTCLK$ + "\10;" + "Finished  " + MM_ENDCLK$ + "\10;" + "\10;"
+    S$ = S$ + "Conversion time" + "\10;" + MM_TimeStr$(Timer - t0) + "\10;" + "\10;" + MM_MacSummary$
+    CURRENT_OUTSPV$ = Out$
+    MM_Finish _TRUE, S$
+    If wr = 2 Then MM_En PlayBtn, _FALSE
+    If wr <> 2 And MM_Chk(TestPlayCB) And USE_VIDEO_PLAYER Then
+        If GotYES("TEST PLAY", "Do you want a Test Play of " + CRLF + CRLF + N$ + " ?", _TRUE) Then MM_PlayLast
+    End If
+    MM_DvdAskDelete
+End Sub

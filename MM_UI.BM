@@ -218,6 +218,7 @@ Function MM_TargetFolder$
         Case MM_K2: SP$ = "K2"
         Case MM_R88: SP$ = "MISTER-R88"
         Case MM_ZXN: SP$ = "ZXNEXT-VID"
+        Case MM_MAC: SP$ = "MACOS-CLASSIC"
         Case MM_MEGA65: SP$ = "MEGA65"
         Case Else
             If M_OUTSPEC Then
@@ -701,6 +702,7 @@ Sub MM_UpdateUI
 
     ' =========================== MEGA65 (Juggle65) ===========================
     ' its own controls replace the contents of the Resolution, Color, Timing and Engine boxes
+    MM_MacPage T ' (before the MEGA65 page: each shows again only what it hid itself)
     MM_M65Page T
 
     ' =========================== STATUS / CONVERT BUTTON ===========================
@@ -744,6 +746,7 @@ End Function
 Function MM_Summary$
     Dim S$
     If M_TYPE = MM_MEGA65 Then MM_Summary = MM_M65Summary$: Exit Function
+    If M_TYPE = MM_MAC Then MM_Summary = MM_MacSummary$: Exit Function
     Select Case M_TYPE
         Case MM_SPRITE
             If M_SPI Then S$ = "X16 high bandwidth sprite video  " Else S$ = "X16 sprite video  "

@@ -117,6 +117,11 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "ZX Spectrum Next video  (.VID for .playvid)"
     Control(__UI_NewID).CanHaveFocus = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB11", 330, 22, 10, 52, __UI_GetID("TypeFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "QuickTime movie  (.MOV for MoviePlayer)"
+    Control(__UI_NewID).CanHaveFocus = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "PlatNoteLB", 330, 22, 10, 80, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
@@ -184,6 +189,21 @@ SUB __UI_LoadForm
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "TargetLB", 330, 22, 10, 218, __UI_GetID("OutFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACWriteLB", 70, 22, 10, 124, __UI_GetID("OutFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Write as:"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "MACWriteDD", 258, 24, 82, 122, __UI_GetID("OutFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACWriteNoteLB", 258, 64, 82, 148, __UI_GetID("OutFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ResFR", 350, 260, 370, 8, 0)
     __UI_RegisterResult = 0
@@ -419,6 +439,54 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACPreLB", 76, 22, 10, 22, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Target Mac"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "MACPreDD", 252, 24, 88, 20, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACSizeLB", 76, 22, 10, 54, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Size"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "MACSizeDD", 252, 24, 88, 52, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACWLB", 76, 22, 10, 88, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Width"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "MACWTB", 70, 24, 88, 86, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACHLB", 50, 22, 168, 88, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Height"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "MACHTB", 70, 24, 222, 86, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACInfoLB", 330, 130, 10, 120, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "TallCB", 146, 22, 10, 228, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Mark as TALL video"
@@ -555,6 +623,52 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACCodecLB", 76, 22, 10, 20, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Video codec"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "MACCodecDD", 252, 24, 88, 18, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACColLB", 76, 22, 10, 52, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Colors"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "MACColDD", 252, 24, 88, 50, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACKfLB", 120, 22, 10, 86, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Key frame every"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_TextBox, "MACKfTB", 56, 24, 132, 84, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACKf2LB", 146, 22, 194, 86, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "frames (for scrubbing)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACCodecNoteLB", 330, 120, 10, 120, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACFfLB", 330, 80, 10, 246, __UI_GetID("ColFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "AudFR", 360, 260, 730, 8, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Timing && audio"
@@ -667,6 +781,36 @@ SUB __UI_LoadForm
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
 
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACFpsLB", 76, 22, 10, 22, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Frame rate"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "MACFpsDD", 262, 24, 88, 20, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACAudLB", 76, 22, 10, 54, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "Audio"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_DropdownList, "MACAudDD", 262, 24, 88, 52, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).CanHaveFocus = True
+    Control(__UI_NewID).HasBorder = True
+    Control(__UI_NewID).BorderSize = 1
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACAudNoteLB", 340, 100, 10, 86, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACRateLB", 340, 34, 10, 222, __UI_GetID("AudFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+
     __UI_NewID = __UI_NewControl(__UI_Type_Frame, "EngFR", 360, 344, 730, 278, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Conversion engine"
@@ -772,6 +916,10 @@ SUB __UI_LoadForm
     Control(__UI_NewID).CanHaveFocus = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "M65EngNoteLB", 340, 190, 10, 146, __UI_GetID("EngFR"))
+    __UI_RegisterResult = 0
+    Control(__UI_NewID).WordWrap = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "MACEngNoteLB", 340, 200, 10, 18, __UI_GetID("EngFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).WordWrap = True
 
@@ -975,6 +1123,7 @@ SUB __UI_AssignIDs
     TypeRB8 = __UI_GetID("TypeRB8")
     TypeRB9 = __UI_GetID("TypeRB9")
     TypeRB10 = __UI_GetID("TypeRB10")
+    TypeRB11 = __UI_GetID("TypeRB11")
     PlatNoteLB = __UI_GetID("PlatNoteLB")
     PlatNote2LB = __UI_GetID("PlatNote2LB")
     OutFR = __UI_GetID("OutFR")
@@ -989,6 +1138,9 @@ SUB __UI_AssignIDs
     PartSizeDD = __UI_GetID("PartSizeDD")
     PartsPrevCB = __UI_GetID("PartsPrevCB")
     TargetLB = __UI_GetID("TargetLB")
+    MACWriteLB = __UI_GetID("MACWriteLB")
+    MACWriteDD = __UI_GetID("MACWriteDD")
+    MACWriteNoteLB = __UI_GetID("MACWriteNoteLB")
     ResFR = __UI_GetID("ResFR")
     ResDD = __UI_GetID("ResDD")
     WLB = __UI_GetID("WLB")
@@ -1034,6 +1186,15 @@ SUB __UI_AssignIDs
     ZXNFmtLB = __UI_GetID("ZXNFmtLB")
     ZXNFmtDD = __UI_GetID("ZXNFmtDD")
     ZXNInfoLB = __UI_GetID("ZXNInfoLB")
+    MACPreLB = __UI_GetID("MACPreLB")
+    MACPreDD = __UI_GetID("MACPreDD")
+    MACSizeLB = __UI_GetID("MACSizeLB")
+    MACSizeDD = __UI_GetID("MACSizeDD")
+    MACWLB = __UI_GetID("MACWLB")
+    MACWTB = __UI_GetID("MACWTB")
+    MACHLB = __UI_GetID("MACHLB")
+    MACHTB = __UI_GetID("MACHTB")
+    MACInfoLB = __UI_GetID("MACInfoLB")
     TallCB = __UI_GetID("TallCB")
     AspectCB = __UI_GetID("AspectCB")
     ColFR = __UI_GetID("ColFR")
@@ -1060,6 +1221,15 @@ SUB __UI_AssignIDs
     M65CoarseLB = __UI_GetID("M65CoarseLB")
     M65CoarseTB = __UI_GetID("M65CoarseTB")
     M65CodecNoteLB = __UI_GetID("M65CodecNoteLB")
+    MACCodecLB = __UI_GetID("MACCodecLB")
+    MACCodecDD = __UI_GetID("MACCodecDD")
+    MACColLB = __UI_GetID("MACColLB")
+    MACColDD = __UI_GetID("MACColDD")
+    MACKfLB = __UI_GetID("MACKfLB")
+    MACKfTB = __UI_GetID("MACKfTB")
+    MACKf2LB = __UI_GetID("MACKf2LB")
+    MACCodecNoteLB = __UI_GetID("MACCodecNoteLB")
+    MACFfLB = __UI_GetID("MACFfLB")
     AudFR = __UI_GetID("AudFR")
     CustomFpsCB = __UI_GetID("CustomFpsCB")
     FpsTB = __UI_GetID("FpsTB")
@@ -1082,6 +1252,12 @@ SUB __UI_AssignIDs
     M65BitsDD = __UI_GetID("M65BitsDD")
     M65StereoCB = __UI_GetID("M65StereoCB")
     M65AudNoteLB = __UI_GetID("M65AudNoteLB")
+    MACFpsLB = __UI_GetID("MACFpsLB")
+    MACFpsDD = __UI_GetID("MACFpsDD")
+    MACAudLB = __UI_GetID("MACAudLB")
+    MACAudDD = __UI_GetID("MACAudDD")
+    MACAudNoteLB = __UI_GetID("MACAudNoteLB")
+    MACRateLB = __UI_GetID("MACRateLB")
     EngFR = __UI_GetID("EngFR")
     FastCB = __UI_GetID("FastCB")
     ImagickCB = __UI_GetID("ImagickCB")
@@ -1103,6 +1279,7 @@ SUB __UI_AssignIDs
     M65PrgCB = __UI_GetID("M65PrgCB")
     M65D81CB = __UI_GetID("M65D81CB")
     M65EngNoteLB = __UI_GetID("M65EngNoteLB")
+    MACEngNoteLB = __UI_GetID("MACEngNoteLB")
     StatusLB = __UI_GetID("StatusLB")
     ConvertBtn = __UI_GetID("ConvertBtn")
     QuitBtn = __UI_GetID("QuitBtn")

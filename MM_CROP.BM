@@ -150,11 +150,12 @@ Sub MC_CropList
     If T = MM_VGA Then cropMin = 1.4 Else cropMin = 1.35
     std = (T <> MM_K2) And (T <> MM_R88) And (T <> MM_ZXN) And Not MM_IsTvd And (Src_Aspect > cropMin And VIDEO_IS_PICKED)
     uw = std And (Src_Aspect > 1.79)
-    lkey = 1 + Abs(uw) * 2 + Abs(std) * 4
+    lkey = 1 + Abs(uw) * 2 + Abs(std) * 4 + Abs(T = MM_MAC) * 8
     If lkey = MC_LISTKEY Then Exit Sub
     wasMan = MC_IsManual
     If std Then
         L$ = "None  (wide source is marked WIDE)|Crop to 4:3|Letterbox to 4:3  (*Usually unnecessary*)|"
+        If T = MM_MAC Then L$ = "None  (wide source gets black bars)|Crop to 4:3|Letterbox to 4:3  (*Usually unnecessary*)|"
         If uw Then L$ = L$ + "Crop ultra wide to 16:9|"
     Else
         L$ = "None  (the picture is fitted automatically)|"
@@ -417,6 +418,8 @@ Sub MC_Geom
             MC_PA = ZXN_W(MM_ZXNFmt) / ZXN_H(MM_ZXNFmt)
         ElseIf MM_IsTvd Then
             MC_PA = (4 / 3) * 200 / MM_TvdHgt
+        ElseIf T = MM_MAC Then
+            MC_PA = MM_MacW / MM_MacH ' (square pixels, fitted with black bars)
         End If
         MC_FILLA = MC_PA
         MC_KEEP = _FALSE: MC_ERR$ = ""
@@ -426,6 +429,7 @@ Sub MC_Geom
     End If
     MC_TW = M_W: MC_TH = M_H: MC_BITS = M_BITS: MC_NCOLS = M_NCOLS: MC_GRAY = M_GRAY
     MC_TRUECOL = M_DOJPG Or M_DOWEBP
+    If T = MM_MAC Then MC_TRUECOL = (MM_MacBits >= 16) ' (thousands or millions of colours)
     If MM_IsTvd Then MC_TW = TVD_W: MC_TH = MM_TvdHgt
     Src_Width = sw: Src_Height = sh: Src_Aspect = sa
     ' the name: the output type's own words, without the part in brackets
@@ -434,6 +438,7 @@ Sub MC_Geom
     If P > 0 Then C$ = Left$(C$, P - 1)
     If MM_IsTvd Then C$ = "Tandy 1000 video"
     If T = MM_ZXN Then C$ = C$ + ", format " + MC_Num$(MM_ZXNFmt)
+    If T = MM_MAC Then C$ = "MacOS Classic QuickTime, " + MM_MacCodecName$
     MC_TNAME$ = C$
 End Sub
 
@@ -683,7 +688,11 @@ Sub MC_Info
     MM_SetCap MCTgtSpecLB, S$
     S$ = _Trim$(Text(OutTB))
     If S$ = "" Then S$ = MM_AutoName
-    MM_SetCap MCOutLB, "Output: " + S$ + "   -   the crop is applied while the frames are extracted"
+    If MM_Type = MM_MAC Then
+        MM_SetCap MCOutLB, "Output: " + S$ + "   -   the crop is applied in the FFmpeg pass"
+    Else
+        MM_SetCap MCOutLB, "Output: " + S$ + "   -   the crop is applied while the frames are extracted"
+    End If
 End Sub
 
 ' ---------------------------------------------------------------------------------
@@ -787,6 +796,13 @@ Function MC_Colorize& (small As Long, key$)
         TVD_WriteMap MC_Tmp$("mc_tvd.ppm")
         A$ = TVD_MagickArgs$
         TVD_MAP$ = keep$
+    ElseIf MM_Type = MM_MAC Then ' (the Mac system palette, or 256 greys)
+        If MM_MacPix$ = "pal8" Then
+            MM_MacPalette MC_Tmp$("mc_mac.ppm")
+            A$ = " -remap " + MC_Q(MC_Tmp$("mc_mac.ppm"))
+        Else
+            A$ = " -colorspace Gray -colors 256"
+        End If
     Else
         A$ = " -colors " + MC_Num$(MC_NCOLS)
         If MC_BITS < 8 Then A$ = " -colors " + MC_Num$(2 ^ MC_BITS)

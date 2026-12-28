@@ -892,6 +892,9 @@ Sub MM_Convert
     If MM_Type = MM_ZXN Then
         If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".VID"
     End If
+    If MM_Type = MM_MAC Then
+        If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".MOV"
+    End If
     If MM_Type = MM_MEGA65 Then
         If GetFileExt(MM_CONV_NAME$) = "" Or UCase$(GetFileExt(MM_CONV_NAME$)) = ".SPV" Then MM_CONV_NAME$ = GetFileName(MM_CONV_NAME$) + ".JGL"
     End If
@@ -902,6 +905,8 @@ Sub MM_Convert
     End If
     ' MEGA65: Tiwaz's juggle65 makes the whole movie (MM_MEGA65.BM)
     If MM_Type = MM_MEGA65 Then MM_M65Convert: Exit Sub
+    ' MacOS Classic: one ffmpeg pass on the regular RUNNING FFMPEG screen (MM_MAC.BM)
+    If MM_Type = MM_MAC Then MM_MacConvert: Exit Sub
     ' VGA (MS-DOS) videos need an 8.3 file name unless the user says otherwise
     ' K2: the player template and video.pgz match long names of up to 52 characters
     If K2RUN And Not K2_NameOK(MM_CONV_NAME$, (MM_Chk(K2PlayerCB) <> 0)) Then

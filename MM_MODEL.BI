@@ -12,6 +12,7 @@ Const MM_K2 = 7 ' WildBits K2
 Const MM_MEGA65 = 8 ' MEGA65: Juggle65 .JGL, made by Tiwaz's juggle65 encoder (see MM_MEGA65.BM)
 Const MM_R88 = 9 ' MiSTer: SlithyMatt's MiSTeRocket core, R88MOVIE data disks (see R88-WRITER.BM)
 Const MM_ZXN = 10 ' ZX Spectrum Next: .VID files for the distribution's .playvid (see ZXN-WRITER.BM)
+Const MM_MAC = 11 ' MacOS Classic: a QuickTime .MOV made by one ffmpeg pass (see MM_MAC.BM)
 Dim Shared M65_TOOL$ ' juggle65 (juggle65.exe) next to Movie Maker, "" when it is not there
 Dim Shared MM_M65HID(1 To 400) As Long, MM_M65NHID As Integer ' controls hidden while MEGA65 is chosen
 Dim Shared MM_M65DIS(1 To 40) As Long, MM_M65NDIS As Integer ' Output controls greyed while MEGA65 is chosen
@@ -49,6 +50,12 @@ Dim Shared MM_DOS83OK$
 Const X16_NAMEMAX = 95 ' X16 player: a 96 byte name buffer (the name with its extension, and the closing 0)
 Const AMIGA_NAMEMAX = 30 ' OFS/FFS file names (the movie and its player)
 Const M65_NAMEMAX = 62 ' Juggle65 player: plain ASCII names of up to 62 characters (with the extension)
+' MacOS Classic (MM_MAC.BM)
+Const MAC_NAMEMAX = 31 ' HFS file names
+Dim Shared MM_MACHID(1 To 400) As Long, MM_MACNHID As Integer ' controls hidden while MacOS Classic is chosen
+Dim Shared MM_MACON As Integer, MM_MACPREV As Integer ' (the preview box's tick before, put back after)
+Dim Shared MM_MACLASTCODEC As Integer
+Dim Shared MM_MACENC$, MM_MACVER$ ' the encoders this ffmpeg has (" name " list) and its version
 Dim Shared MM_NAMECHECK_AT As Double ' when the Name box was left (0 = no check waiting)
 Dim Shared MM_NAMEWARNED As Integer ' the "name will not work" note was shown (once a session)
 Dim Shared MM_IN_FFMPEG As Integer ' an ffmpeg extraction is running

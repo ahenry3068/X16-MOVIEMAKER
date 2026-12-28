@@ -403,6 +403,7 @@ Sub __UI_ValueChanged (id As Long)
         End If
         If id = ResDD Then MM_LinkSize
         If id = PlatDD Then MM_PlatformPicked
+        MM_MacValue id ' (the Mac presets and the colour list follow the codec)
         If id = VgaDD Then
             ' remember the last 256 color mode, the 8 bit button returns to it
             If MM_Sel(VgaDD) < 4 Or MM_Sel(VgaDD) > 5 Then MM_VGALAST = MM_Sel(VgaDD)

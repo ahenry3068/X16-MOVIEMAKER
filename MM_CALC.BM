@@ -323,6 +323,13 @@ Sub MM_Calc
         If Control(CropDD).Disabled = 0 And Control(CropDD).Hidden = 0 Then MM_CROPSEL = MM_CropVal - 1
     $End If
     T = MM_Type: M_TYPE = T: S = MM_ResSel: M_SEL = S
+    If T = MM_MAC Then
+        ' MacOS Classic: one ffmpeg pass (MM_MAC.BM); only its own settings and checks apply
+        M_W = MM_MacW: M_H = MM_MacH: M_BITS = MM_MacBits: M_NCOLS = 256
+        M_FPS$ = MM_MacFps$
+        M_ERR$ = MM_MacCheck$
+        Exit Sub
+    End If
     If T = MM_MEGA65 Then
         ' MEGA65: juggle65 reads the source itself (320 x 200, 256 colours); only its own checks apply
         M_W = 320: M_H = 200: M_BITS = 8

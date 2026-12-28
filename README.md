@@ -1,6 +1,6 @@
 # X16 Movie Maker
 
-**Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2, MEGA65, MiSTer, ZX Spectrum Next and Tandy 1000) from ordinary video files or DVDs.**
+**Make videos for the Commander X16 (and MS-DOS, Amiga, WildBits K2, MEGA65, MiSTer, ZX Spectrum Next, Tandy 1000 and Classic Macintosh) from ordinary video files or DVDs.**
 Version 2.5 · MIT-0 licensed · by Anthony W. Henry
 
 The X16 Movie Maker (`MakeX16Movie`) converts MP4, AVI, MOV, MKV, WebM and other common
@@ -55,9 +55,10 @@ control and font is laid out again at the new size, so the text stays sharp.
 | MiSTer video | MiSTer, [MiSTeRocket core](https://github.com/SlithyMatt/misterocket): an `R88MOVIE` `.DAT` data disk (320 x 240 or letterboxed, 255 colours a frame from a 24-bit palette, 8-bit PCM sound, up to 24 fps) and the [ROCKET88 movie player](https://github.com/ahenry3068/ROCKET88-MOVIEPLAYER) `R88PLAY.R88`. See `README-R88.md` |
 | ZX Spectrum Next video | ZX Spectrum Next: a `.VID` for the `.playvid` dot command by Allen Albright (aralbrec), which is part of NextZXOS (no player to copy). All six formats: 320 x 240 or 256 x 240 at 16.7 fps with stereo sound, or 256 x 192 at 25 fps with mono; 256 colours a frame from the Next's 512, or Layer 2's fixed colours; 8-bit PCM sound. Past 4 GB it goes on in `NAME2.VID`, ... See `README-ZXN.md` |
 | MEGA65 video | MEGA65: a **Juggle65** `.JGL` (320 x 200, 256 colours, Lossless or Cinema codec, PCM / ADPCM sound) with its `.PRG` player and optionally a `.D81`. Encoded by Tiwaz's `juggle65` tool, which Movie Maker runs. See `README-MEGA65.md` |
+| MacOS Classic (QuickTime MOV) | Classic Macintosh (68020 or later, System 6.0.7 and up, QuickTime 1.0 or newer): a QuickTime `.MOV` for MoviePlayer, made in one FFmpeg pass (no preview). Cinepak, Apple Video (rpza, FFmpeg 4.4+), Graphics (smc, 256 colours in the Mac system palette, FFmpeg 5.0+) or Animation (rle); 160 x 120 to 640 x 480; 8-bit, 16-bit or IMA 4:1 sound. Written as a plain `.MOV`, a MacBinary `.BIN` (type `MooV`, creator `TVOD`) or both; names up to 31 characters. Manual crop works too |
 
 The **Output type** frame starts with a platform drop down: Commander X16 (the default),
-MS-DOS, Commodore Amiga, WildBits K2, MEGA65, MiSTer, ZX Spectrum Next and Desktop. Only the formats of the picked platform are
+MS-DOS, Commodore Amiga, WildBits K2, MEGA65, MiSTer, ZX Spectrum Next, MacOS Classic and Desktop. Only the formats of the picked platform are
 shown, so a normal X16 conversion stays simple. The Desktop-only extras (larger frames, more than
 15 fps, JPEG / WebP frames) apply only to the Desktop platform; X16 types always stay within the
 X16 limits.
