@@ -232,6 +232,7 @@ Function MM_TargetFolder$
                 If M_GRAY Then SP$ = "SPRITEVIDS" + Slash$ + "GRAYSCALE"
             End If
             If M_TYPE = MM_SECTOR Or (M_TYPE = MM_SPRITE And M_SPI) Then SP$ = "SECTORALIGNED" + Slash$ + SP$
+            If Not M_OUTSPEC Then SP$ = X16SUB$ + SP$
     End Select
     PD$ = GetFileName$(TName$)
     MM_TargetFolder = ProjectHome$ + Slash$ + SP$ + Slash$ + PD$ + Slash$
@@ -244,7 +245,7 @@ Sub MM_UpdateUI
     Dim bad As Integer, fastCap As Integer, fastEff As Integer, imgk As Integer
     Dim wEn As Integer, hEn As Integer, psEn As Integer, vgw As Long, vgh As Long
     Dim jpgvis As Integer, promvis As Integer, tallOK As Integer
-    Dim kind As Integer, want$, nm$, mj As Integer
+    Dim kind As Integer, want$, nm$, mj As Integer, tgt$
     Dim thr As Integer, cropMin As Double
     Dim palvis As Integer, pv As Integer, one As Integer, tvd As Integer, r88 As Integer, zxn As Integer
 
@@ -695,7 +696,12 @@ Sub MM_UpdateUI
             If _Trim$(Text(OutTB)) = "" Or Text(OutTB) = MM_LASTAUTO$ Then MM_SetText OutTB, nm$
         End If
         MM_LASTAUTO$ = nm$
-        If M_ERR$ = "" Then MM_SetCap TargetLB, "Saves to: " + Left$(MM_TargetFolder$, 56)
+        If M_ERR$ = "" Then
+            tgt$ = MM_TargetFolder$
+            If Left$(tgt$, Len(ProjectHome$)) = ProjectHome$ Then tgt$ = "x16vidprojects" + Mid$(tgt$, Len(ProjectHome$) + 1)
+            If Len(tgt$) > 40 Then tgt$ = "..." + Right$(tgt$, 37)
+            MM_SetCap TargetLB, "Saves to: " + tgt$
+        End If
     Else
         MM_SetCap TargetLB, ""
     End If

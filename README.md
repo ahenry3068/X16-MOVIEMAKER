@@ -63,6 +63,16 @@ shown, so a normal X16 conversion stays simple. The Desktop-only extras (larger 
 15 fps, JPEG / WebP frames) apply only to the Desktop platform; X16 types always stay within the
 X16 limits.
 
+### Output folders
+
+Everything goes under `x16vidprojects` in your home folder (Documents on Windows), one folder per platform:
+`COMMANDER-X16` (with `SPRITEVIDS`, `BITMAP` and `SECTORALIGNED` inside), `AMIGA`, `VGA`, `TANDY`, `K2`,
+`MEGA65`, `MISTER-R88`, `ZXNEXT-VID`, `MACOS-CLASSIC`, `DESK-VIDS` and `DVD`.
+
+Older versions kept the X16 folders directly in `x16vidprojects`. The first time this version runs it offers
+to move them into `COMMANDER-X16`. If you say no, you can keep the old arrangement, or use the new one with
+new empty folders. The choice is kept in `x16vidprojects/FOLDER_LAYOUT.TXT` (delete it to be asked again).
+
 ### From DVD
 
 **From DVD...** (in the Source frame) opens the DVD page. Movie Maker finds mounted DVDs

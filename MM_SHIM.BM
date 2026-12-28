@@ -401,6 +401,63 @@ Sub MM_Blit
     End If
 End Sub
 
+' ---------------------------------------------------------------------------------
+'  Output folder layout.  The X16 output folders (SPRITEVIDS, BITMAP, SECTORALIGNED)
+'  live in x16vidprojects/COMMANDER-X16, next to the other platforms' folders.
+'  Older versions kept them in x16vidprojects itself.  The first time this version
+'  runs it offers to move them; the choice is kept in FOLDER_LAYOUT.TXT.
+' ---------------------------------------------------------------------------------
+Sub MM_X16Layout
+    Dim F$, L$, fn As Integer, I As Integer, Old$, Bad$, Found As Integer
+    Dim D$(1 To 3)
+    If MM_LAYOUTDONE Then Exit Sub
+    MM_LAYOUTDONE = _TRUE
+    D$(1) = "SPRITEVIDS": D$(2) = "BITMAP": D$(3) = "SECTORALIGNED"
+    F$ = ProjectHome$ + Slash$ + "FOLDER_LAYOUT.TXT"
+    If _FileExists(F$) Then
+        fn = FreeFile
+        Open F$ For Input As fn
+        If Not EOF(fn) Then Line Input #fn, L$
+        Close fn
+        L$ = UCase$(_Trim$(L$))
+    End If
+    If L$ <> "COMMANDER-X16" And L$ <> "OLD" Then
+        For I = 1 To 3
+            If _DirExists(ProjectHome$ + Slash$ + D$(I)) Then Found = _TRUE: Old$ = Old$ + "   " + D$(I) + CRLF
+        Next
+        L$ = "COMMANDER-X16"
+        If Found Then ' (a fresh install has nothing to move: it just uses the new layout)
+            If GotYES("NEW OUTPUT FOLDERS", "The X16 output folders now go in their own folder:" + CRLF + CRLF + "   " + ProjectHome$ + Slash$ + "COMMANDER-X16" + CRLF + CRLF + "next to the folders of the other platforms (AMIGA, K2, MEGA65 ...)." + CRLF + CRLF + "Move your current X16 folders there now ?" + CRLF + CRLF + Old$ + CRLF + "(Your movies are moved with them.)", _TRUE) Then
+                If Not _DirExists(ProjectHome$ + Slash$ + "COMMANDER-X16") Then MkDir ProjectHome$ + Slash$ + "COMMANDER-X16"
+                For I = 1 To 3
+                    If _DirExists(ProjectHome$ + Slash$ + D$(I)) Then
+                        If _DirExists(ProjectHome$ + Slash$ + "COMMANDER-X16" + Slash$ + D$(I)) Then
+                            Bad$ = Bad$ + "   " + D$(I) + "  (COMMANDER-X16 already has one)" + CRLF
+                        Else
+                            Shell _Hide MoveCmd$ + Chr$(34) + ProjectHome$ + Slash$ + D$(I) + Chr$(34) + " " + Chr$(34) + ProjectHome$ + Slash$ + "COMMANDER-X16" + Slash$ + D$(I) + Chr$(34)
+                            If _DirExists(ProjectHome$ + Slash$ + D$(I)) Or Not _DirExists(ProjectHome$ + Slash$ + "COMMANDER-X16" + Slash$ + D$(I)) Then Bad$ = Bad$ + "   " + D$(I) + CRLF
+                        End If
+                    End If
+                Next
+                If Bad$ <> "" Then INFO_DIALOG "NEW OUTPUT FOLDERS", "These folders could not be moved (a file in them may be in use):" + CRLF + CRLF + Bad$ + CRLF + "They are left where they are; you can move them into COMMANDER-X16 yourself. New X16 movies go to COMMANDER-X16.", "warning"
+            ElseIf GotYES("OUTPUT FOLDERS", "Keep using the old arrangement ?" + CRLF + CRLF + "Yes = the X16 folders stay in " + ProjectHome$ + CRLF + "No = use the new COMMANDER-X16 folder, with new empty X16 folders (your current folders are left where they are).", _TRUE) Then
+                L$ = "OLD"
+            End If
+        End If
+        fn = FreeFile
+        Open F$ For Output As fn
+        Print #fn, L$
+        Close fn
+    End If
+    If L$ = "OLD" Then
+        X16SUB$ = ""
+        X16Home$ = ProjectHome$
+    Else
+        X16SUB$ = "COMMANDER-X16" + Slash$
+        X16Home$ = ProjectHome$ + Slash$ + "COMMANDER-X16"
+    End If
+End Sub
+
 ' the very first time Desktop video is chosen: say what it can and can not play on
 Sub MM_DeskWarn
     Dim F$, fn As Integer

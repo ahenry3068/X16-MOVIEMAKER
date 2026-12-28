@@ -827,7 +827,7 @@ End Sub
 Sub MM_Convert
     MM_NAMECHECK_AT = 0 ' (CONVERT checks the name itself)
     Dim I As Long
-    Dim SubPath$, PDirName$, TPath2$, POPDIR$, TMP$, CMD$, TargetName$, AudioTrackName$
+    Dim IsX16 As Integer, SubPath$, PDirName$, TPath2$, POPDIR$, TMP$, CMD$, TargetName$, AudioTrackName$
     Dim NukeIT As Integer
     Dim MoveDName$
     Dim MovieSeconds As Double
@@ -999,6 +999,7 @@ Sub MM_Convert
         ElseIf OUT_OF_X16SPEC Then
             SubPath$ = "DESK-VIDS"
         ElseIf Bit_Map_Mode Then
+            IsX16 = _TRUE
             SubPath$ = "BITMAP" + Slash$
             Select Case VideoHeader.BPP
                 Case 1: SubPath$ = SubPath$ + "1BPP"
@@ -1007,6 +1008,7 @@ Sub MM_Convert
                 Case 8: SubPath$ = SubPath$ + "8BPP"
             End Select
         Else
+            IsX16 = _TRUE
             SubPath$ = "SPRITEVIDS" + Slash$
             If Make4BPP_VIDEO Then
                 TMP$ = "4BPP"
@@ -1018,6 +1020,7 @@ Sub MM_Convert
         End If
 
         If MAKE_SECTOR_VIDEO And Not FOR_VGA Then SubPath$ = "SECTORALIGNED" + Slash$ + SubPath$
+        If IsX16 Then SubPath$ = X16SUB$ + SubPath$ ' (the X16 folders: x16vidprojects/COMMANDER-X16/...)
         PDirName$ = GetFileName$(TName$)
         If FOR_K2 And Not _DirExists("K2") Then MkDir "K2"
         If FOR_R88 And Not _DirExists("MISTER-R88") Then MkDir "MISTER-R88"

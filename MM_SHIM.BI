@@ -45,6 +45,9 @@ End Type
 Dim Shared DIALOG_THEME As D_COLORS
 Dim Shared MM_WINUP As Integer ' the form window is up: system dialogs hide it while they are open
 Dim Shared MM_DLGDEPTH As Integer
+Dim Shared X16SUB$ ' "COMMANDER-X16" + Slash$ (new layout), or "" (the old one: X16 folders in the root)
+Dim Shared X16Home$ ' where the X16 output folders are (SPRITEVIDS, BITMAP, SECTORALIGNED)
+Dim Shared MM_LAYOUTDONE As Integer
 Dim Shared Mx As Integer
 Dim Shared My As Integer
 Dim Shared MouseTick

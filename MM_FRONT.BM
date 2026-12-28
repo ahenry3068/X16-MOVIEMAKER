@@ -385,6 +385,7 @@ Sub MM_Startup
 
     ProjectHome$ = HomeDir$ + Slash$ + "x16vidprojects"
     If Not _DirExists(ProjectHome$) Then MkDir ProjectHome$
+    MM_X16Layout
     CheckProjectSubDirs
 
 

@@ -1098,7 +1098,8 @@ Sub CheckProjectSubDirs
     BVids$ = "BITMAP" + Slash$
     HiVids$ = "SECTORALIGNED" + Slash$
     PopDir$ = _CWD$
-    ChDir ProjectHome$
+    If Not _DirExists(X16Home$) Then MkDir X16Home$
+    ChDir X16Home$
     ChkD$ = "SPRITEVIDS"
     GoSub ChkIt
     ChkD$ = SVids$ + "GRAYSCALE"
