@@ -346,7 +346,7 @@ Sub MM_CheckDeps
         MM_DEPS_OK = _TRUE
     Else
         MM_DEPS_OK = _FALSE
-        MessageBox "These programs were not found on your PATH:\n\n" + Missing$ + "\nInstall them and start Movie Maker again.\n(ffmpeg, ffprobe and ImageMagick are required to convert.)", "MISSING DEPENDENCIES", MsgBox_OkOnly + MsgBox_Critical
+        MM_MsgBox "These programs were not found on your PATH:\n\n" + Missing$ + "\nInstall them and start Movie Maker again.\n(ffmpeg, ffprobe and ImageMagick are required to convert.)", "MISSING DEPENDENCIES", MsgBox_OkOnly + MsgBox_Critical
     End If
 End Sub
 
@@ -684,10 +684,10 @@ Sub GET_EXISTING_FRAMEFOLDER
     POPDIR$ = _CWD$
     $If WINDOWS Then
         ChDir ProjectHome$
-        T$ = _SelectFolderDialog$("Select Source FRAME Folder", ".\")
+        T$ = MM_FolderDlg$("Select Source FRAME Folder", ".\")
         ChDir POPDIR$
     $Else
-        T$ = _SelectFolderDialog$("Select Source FRAME Folder", ProjectHome$)
+        T$ = MM_FolderDlg$("Select Source FRAME Folder", ProjectHome$)
     $End If
     If T$ = "" Then Exit Sub
     CheckForFrames T$
@@ -705,7 +705,7 @@ Sub GET_EXISTING_FRAMEFOLDER
         NEW_TARGET_FOLDER$ = _CWD$
         ChDir POPDIR$
     $Else
-        TF$ = _SelectFolderDialog$("Select Project Target Folder", ".." + Slash$)
+        TF$ = MM_FolderDlg$("Select Project Target Folder", ".." + Slash$)
         If TF$ = "" Then
             INFO_DIALOG "TARGET FOLDER", "A target folder is needed to save the movie.", "info"
             Exit Sub

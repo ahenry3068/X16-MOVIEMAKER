@@ -544,7 +544,7 @@ End Sub
 
 Sub MM_DvdBrowse
     Dim T$
-    T$ = _SelectFolderDialog$("Select the DVD, or its VIDEO_TS folder", "")
+    T$ = MM_FolderDlg$("Select the DVD, or its VIDEO_TS folder", "")
     If T$ = "" Then Exit Sub
     If DVD_TSDir$(T$) = "" Then
         INFO_DIALOG "NO DVD VIDEO", "No DVD video (a VIDEO_TS folder with VIDEO_TS.IFO) was found in:" + CRLF + CRLF + T$, "warning"

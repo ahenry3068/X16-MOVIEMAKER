@@ -67,6 +67,7 @@ Sub __UI_BeforeInit
 End Sub
 
 Sub __UI_OnLoad
+    MM_WINUP = _TRUE ' (from now on the system dialogs hide the window while they are open)
     If AppIcon& < -1 Then _Icon AppIcon& ' again, now that the form window exists
     MM_WindowLimits
     $If MANUALCROP = TRUE Then

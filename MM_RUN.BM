@@ -805,7 +805,7 @@ End Sub
 
 Sub MM_Fail (S$)
     _SndPlay ERROR_BEEP
-    MessageBox MM_Msg$(S$), "X16 Movie Maker", MsgBox_OkOnly + MsgBox_Critical
+    MM_MsgBox MM_Msg$(S$), "X16 Movie Maker", MsgBox_OkOnly + MsgBox_Critical
     MM_Finish _FALSE, "Stopped:" + "\10;" + S$
 End Sub
 
@@ -840,7 +840,7 @@ Sub MM_Convert
     If MM_BUSY Then Exit Sub
     MM_Calc
     If M_ERR$ <> "" Then
-        MessageBox MM_Msg$(M_ERR$), "CHECK THE SETTINGS", MsgBox_OkOnly + MsgBox_Exclamation
+        MM_MsgBox MM_Msg$(M_ERR$), "CHECK THE SETTINGS", MsgBox_OkOnly + MsgBox_Exclamation
         Exit Sub
     End If
     If Not MM_HaveSource Then Exit Sub
@@ -855,7 +855,7 @@ Sub MM_Convert
 
     If M_DOWEBP Then
         If Not MM_HasLibwebp Then
-            MessageBox "Your ffmpeg has no libwebp encoder, so WebP frames can not be made." + CRLF + "Untick 'WebP (trial)' to make normal MJPG (JPEG) frames.", "WEBP NOT AVAILABLE", MsgBox_OkOnly + MsgBox_Exclamation
+            MM_MsgBox "Your ffmpeg has no libwebp encoder, so WebP frames can not be made." + CRLF + "Untick 'WebP (trial)' to make normal MJPG (JPEG) frames.", "WEBP NOT AVAILABLE", MsgBox_OkOnly + MsgBox_Exclamation
             Exit Sub
         End If
     End If
@@ -900,7 +900,7 @@ Sub MM_Convert
     End If
     If GetFileExt(MM_CONV_NAME$) = "" Then MM_CONV_NAME$ = MM_CONV_NAME$ + ".SPV"
     If InStr(MM_CONV_NAME$, "/") > 0 Or InStr(MM_CONV_NAME$, "\") > 0 Then
-        MessageBox "The movie name can not contain a folder.", "OUTPUT NAME", MsgBox_OkOnly + MsgBox_Exclamation
+        MM_MsgBox "The movie name can not contain a folder.", "OUTPUT NAME", MsgBox_OkOnly + MsgBox_Exclamation
         Exit Sub
     End If
     ' MEGA65: Tiwaz's juggle65 makes the whole movie (MM_MEGA65.BM)
@@ -919,7 +919,7 @@ Sub MM_Convert
     If MM_Type = MM_VGA And Not K2RUN And Not MM_IsDos83(MM_CONV_NAME$) And MM_CONV_NAME$ <> MM_DOS83OK$ Then
         Dim sg$, r83 As Long
         sg$ = MM_Dos83$(MM_CONV_NAME$)
-        r83 = MessageBox("The name  " + MM_CONV_NAME$ + "  will not work in MS-DOS (8 letters, 3 letter extension)." + CRLF + CRLF + "YES = use  " + sg$ + CRLF + "NO = keep my name (it will not work in MS-DOS)" + CRLF + "CANCEL = go back and change it", "MS-DOS FILE NAME", MsgBox_YesNoCancel + MsgBox_Exclamation)
+        r83 = MM_MsgBox("The name  " + MM_CONV_NAME$ + "  will not work in MS-DOS (8 letters, 3 letter extension)." + CRLF + CRLF + "YES = use  " + sg$ + CRLF + "NO = keep my name (it will not work in MS-DOS)" + CRLF + "CANCEL = go back and change it", "MS-DOS FILE NAME", MsgBox_YesNoCancel + MsgBox_Exclamation)
         Select Case r83
             Case MsgBox_Yes
                 MM_CONV_NAME$ = sg$

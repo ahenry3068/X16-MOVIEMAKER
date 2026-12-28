@@ -432,7 +432,7 @@ Sub MM_FAT32_CHECK
             ms$ = ms$ + "YES    =  Split it into parts (the Split check box gets ticked)." + CRLF
             ms$ = ms$ + "NO     =  Make one big Desktop only file (not for a FAT32 SD-Card)." + CRLF
             ms$ = ms$ + "CANCEL =  Abort and start over with the same source file."
-            MM_FATR = MessageBox(MM_Msg$(ms$), "File Size Warning !", MsgBox_YesNoCancel + MsgBox_Exclamation)
+            MM_FATR = MM_MsgBox(MM_Msg$(ms$), "File Size Warning !", MsgBox_YesNoCancel + MsgBox_Exclamation)
             Select Case MM_FATR
                 Case MsgBox_Yes
                     MM_SetChk SplitCB, _TRUE
@@ -2283,7 +2283,7 @@ Sub SETUP_EXTP_METHOD4
     INFO_DIALOG title$, msg$, "info"
 
     TRYAGAIN:
-    PFilename$ = _OpenFileDialog$("X16 Movie Maker - Select File for palette Load", "", "*.bin|*.BIN|*.PAL|*.pal|*.VPAL|*.vpal|*.png|*.PNG|*.BMP|*.bmp|*.gif|*.GIF", "Files with Palettes", -1)
+    PFilename$ = MM_OpenDlg$("X16 Movie Maker - Select File for palette Load", "", "*.bin|*.BIN|*.PAL|*.pal|*.VPAL|*.vpal|*.png|*.PNG|*.BMP|*.bmp|*.gif|*.GIF", "Files with Palettes", -1)
     If _FileExists(PFilename$) Then
         EX$ = UCase$(GetFileExt(PFilename$))
         IS_VBIN = (EX$ = ".BIN") Or (EX$ = ".bin") Or (EX$ = ".PAL") Or (EX$ = ".VPAL")
@@ -4079,13 +4079,13 @@ Sub InstallFFMPEG
     Dim USE_WINGET As Integer
 
     HomePage$ = "https://www.ffmpeg.org"
-    X = _MessageBox("Open FFMPEG Home Page", "Missing ffmpeg or ffprobe." + CRLF + "      (Required)" + CRLF + "Do You want to Open the FFMPEG Home Page ?", "yesno", "question", 0)
+    X = MM_SysMsgBox("Open FFMPEG Home Page", "Missing ffmpeg or ffprobe." + CRLF + "      (Required)" + CRLF + "Do You want to Open the FFMPEG Home Page ?", "yesno", "question", 0)
     If X = 1 Then Shell SystemOpen$ + HomePage$
 
     $If WINDOWS Then
         MM_Nop
         If IsInstalled("WINGET") Then
-            USE_WINGET = _MessageBox("USE WINGET ? ", "Install ffmpeg with WINGET ?", "yesno", "question", 0)
+            USE_WINGET = MM_SysMsgBox("USE WINGET ? ", "Install ffmpeg with WINGET ?", "yesno", "question", 0)
             If USE_WINGET = 1 Then
                 Shell ("CMD /C winget install ffmpeg")
             End If
@@ -4095,12 +4095,12 @@ Sub InstallFFMPEG
         End If
         Dim J As Integer
 
-        J = _MessageBox("Attempt Direct Download of FFMPEG archive ", "Do You want to download Now ?", "yesno", "question", 0)
+        J = MM_SysMsgBox("Attempt Direct Download of FFMPEG archive ", "Do You want to download Now ?", "yesno", "question", 0)
         If J = 1 Then
-            X = _MessageBox("Attempt Download of source #1", "Do You want to download from " + CRLF + "https://github.com/BtbN/FFmpeg-Builds/", "yesno", "question", 0)
+            X = MM_SysMsgBox("Attempt Download of source #1", "Do You want to download from " + CRLF + "https://github.com/BtbN/FFmpeg-Builds/", "yesno", "question", 0)
             If X = 1 Then Shell ("start  https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl-shared.zip")
             If X = 1 Then GoTo EndWinInstall
-            X = _MessageBox("Attempt Download of source #2", "Do You want to download from " + CRLF + "https://www.gyan.dev", "yesno", "question", 0)
+            X = MM_SysMsgBox("Attempt Download of source #2", "Do You want to download from " + CRLF + "https://www.gyan.dev", "yesno", "question", 0)
             If X = 1 Then Shell ("start https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-2025-05-07-git-1b643e3f65-essentials_build.7z")
             EndWinInstall:
             MM_Nop
@@ -4112,21 +4112,21 @@ Sub InstallFFMPEG
 
     $If LINUX Then
         If IsInstalled("apt") Then
-            X = _MessageBox("Install with apt", "Attempt FFMPEG install with apt ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with apt", "Attempt FFMPEG install with apt ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("apt install ffmpeg")
                 GoTo FinishFInstall
             End If
         End If
         If IsInstalled("yum") Then
-            X = _MessageBox("Install with Yum", "Attempt FFMPEG install with Yum ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with Yum", "Attempt FFMPEG install with Yum ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("yum install ffmpeg")
                 GoTo FinishFInstall
             End If
         End If
         If IsInstalled("brew") Then
-            X = _MessageBox("Install with Brew", "Attempt FFMPEG install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with Brew", "Attempt FFMPEG install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("brew install ffmpeg")
                 GoTo FinishFInstall
@@ -4136,7 +4136,7 @@ Sub InstallFFMPEG
 
     $If MAC Then
         If IsInstalled("brew") Then
-            X = _MessageBox("Install with Brew", "Attempt FFMPEG install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with Brew", "Attempt FFMPEG install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("brew install ffmpeg")
                 GoTo FinishFInstall
@@ -4145,7 +4145,7 @@ Sub InstallFFMPEG
     $End If
 
     FinishFInstall:
-    X = _MessageBox("X16 Movie Maker ", "Continue Opening X16 Movie Maker ? " + CRLF + "(If you have installed the FFMPEG package.)", "yesno", "question", 0)
+    X = MM_SysMsgBox("X16 Movie Maker ", "Continue Opening X16 Movie Maker ? " + CRLF + "(If you have installed the FFMPEG package.)", "yesno", "question", 0)
     If X <> 1 Then System
 End Sub
 
@@ -4156,7 +4156,7 @@ Sub InstallImageMagick
     $If WINDOWS Then
         MM_Nop
         If IsInstalled("WINGET") Then
-            USE_WINGET = _MessageBox("USE WINGET ? ", "Install ImageMagick with WINGET ?", "yesno", "question", 0)
+            USE_WINGET = MM_SysMsgBox("USE WINGET ? ", "Install ImageMagick with WINGET ?", "yesno", "question", 0)
             If USE_WINGET = 1 Then
                 Shell ("CMD /C winget install -e  --id ImageMagick.ImageMagick")
             End If
@@ -4168,21 +4168,21 @@ Sub InstallImageMagick
 
 
     HomePage$ = "https://www.imagemagick.org"
-    X = _MessageBox("Open ImageMagick Home Page", "Missing ImageMagick." + CRLF + "      (Required)" + CRLF + "Do You want to Open the ImageMagick Home Page ?", "yesno", "question", 0)
+    X = MM_SysMsgBox("Open ImageMagick Home Page", "Missing ImageMagick." + CRLF + "      (Required)" + CRLF + "Do You want to Open the ImageMagick Home Page ?", "yesno", "question", 0)
     If X = 1 Then Shell SystemOpen$ + HomePage$
 
     $If WINDOWS Then
         Dim J As Integer
         If X = 1 Then INFO_DIALOG "RECOMMENDED VERSION", "Recommended Version is 8 bits per color channel" + CRLF + "Win64 static", "info"
-        J = _MessageBox("Attempt Direct Download of ImageMagick Installer ", "Do You want to download ImageMagick Now ?", "yesno", "question", 0)
+        J = MM_SysMsgBox("Attempt Direct Download of ImageMagick Installer ", "Do You want to download ImageMagick Now ?", "yesno", "question", 0)
         If J = 1 Then
-            X = _MessageBox("Attempt Download of source #1", "Do You want to download from " + CRLF + "ImageMagick.ORG", "yesno", "question", 0)
+            X = MM_SysMsgBox("Attempt Download of source #1", "Do You want to download from " + CRLF + "ImageMagick.ORG", "yesno", "question", 0)
             If X = 1 Then Shell ("start  https://imagemagick.org/archive/binaries/ImageMagick-7.1.1-47-Q8-x64-static.exe")
             If X = 1 Then GoTo FinishMInstall
         End If
 
         If J = 1 Then
-            X = _MessageBox("Attempt Direct Download Source 2 ", "Do You want to download ImageMagick Version 6" + CRLF + "(Cached on the X16 Forum)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Attempt Direct Download Source 2 ", "Do You want to download ImageMagick Version 6" + CRLF + "(Cached on the X16 Forum)", "yesno", "question", 0)
             If X = 1 Then Shell ("start  https://cx16forum.com/forum/download/file.php?id=2469")
             GoTo FinishMInstall
         End If
@@ -4191,21 +4191,21 @@ Sub InstallImageMagick
 
     $If LINUX Then
         If IsInstalled("apt") Then
-            X = _MessageBox("Install with apt", "Attempt ImageMagick install with apt ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with apt", "Attempt ImageMagick install with apt ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("apt install imagemagick -y")
                 GoTo FinishMInstall
             End If
         End If
         If IsInstalled("yum") Then
-            X = _MessageBox("Install with Yum", "Attempt ImageMagick install with Yum ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with Yum", "Attempt ImageMagick install with Yum ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("yum install imagemagick")
                 GoTo FinishMInstall
             End If
         End If
         If IsInstalled("brew") Then
-            X = _MessageBox("Install with Brew", "Attempt ImageMagick install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with Brew", "Attempt ImageMagick install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("brew install imagemagick")
                 GoTo FinishMInstall
@@ -4215,7 +4215,7 @@ Sub InstallImageMagick
 
     $If MAC Then
         If IsInstalled("brew") Then
-            X = _MessageBox("Install with Brew", "Attempt ImageMagick install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
+            X = MM_SysMsgBox("Install with Brew", "Attempt ImageMagick install with HomeBrew ?" + CRLF + "(Must have a visible console Window)", "yesno", "question", 0)
             If X = 1 Then
                 Shell ("brew install imagemagick")
                 GoTo FinishMInstall
@@ -4224,7 +4224,7 @@ Sub InstallImageMagick
     $End If
 
     FinishMInstall:
-    X = _MessageBox("X16 Movie Maker ", "Continue Opening X16 Movie Maker ? " + CRLF + "(If you have installed the ImageMagick package.)", "yesno", "question", 0)
+    X = MM_SysMsgBox("X16 Movie Maker ", "Continue Opening X16 Movie Maker ? " + CRLF + "(If you have installed the ImageMagick package.)", "yesno", "question", 0)
     If X <> 1 Then System
     $If WINDOWS Then
         MM_Nop
@@ -4745,7 +4745,7 @@ Sub CHOOSE_A_VIDEOFILE
     Dim VExtensions$
     VExtensions$ = "*.mpg|*.MPG|*.mpeg|*.MPEG|*.MP4|*.mp4|*.mkv|*.MKV|*.avi|*.AVI|*.mov|*.MOV|*.M4V|*.m4v|*.webm|*.WEBM"
     Dim F$
-    F$ = _OpenFileDialog$("X16 Movie Maker - Select Video File to Convert", "", VExtensions$, "Movie Files", 0)
+    F$ = MM_OpenDlg$("X16 Movie Maker - Select Video File to Convert", "", VExtensions$, "Movie Files", 0)
     If F$ = "" Then Exit Sub
     ' a video ffprobe cannot read is not taken (the one chosen before, if any, stays)
     If Not GetSource_Parameters(F$) Then SUCCESS = _FALSE: Exit Sub

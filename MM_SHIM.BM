@@ -15,6 +15,50 @@ Function MM_Msg$ (S$)
     MM_Msg = T$
 End Function
 
+' ---------------------------------------------------------------------------------
+'  System dialogs (message boxes, file and folder pickers) can open behind the main
+'  window, where they can't be seen and the program looks hung. So the window is
+'  hidden while one is open, and shown again after.
+' ---------------------------------------------------------------------------------
+Sub MM_DlgHide
+    MM_DLGDEPTH = MM_DLGDEPTH + 1
+    If MM_DLGDEPTH = 1 And MM_WINUP Then _ScreenHide
+End Sub
+
+Sub MM_DlgShow
+    If MM_DLGDEPTH > 0 Then MM_DLGDEPTH = MM_DLGDEPTH - 1
+    If MM_DLGDEPTH = 0 And MM_WINUP Then _ScreenShow
+End Sub
+
+Function MM_MsgBox& (message As String, caption As String, setup As Long)
+    MM_DlgHide
+    MM_MsgBox = MessageBox(message, caption, setup)
+    MM_DlgShow
+End Function
+
+Sub MM_MsgBox (message As String, caption As String, setup As Long)
+    Dim ignored As Long
+    ignored = MM_MsgBox(message, caption, setup)
+End Sub
+
+Function MM_SysMsgBox& (T$, M$, D$, I$, B As Long)
+    MM_DlgHide
+    MM_SysMsgBox = _MessageBox(T$, M$, D$, I$, B)
+    MM_DlgShow
+End Function
+
+Function MM_FolderDlg$ (T$, D$)
+    MM_DlgHide
+    MM_FolderDlg = _SelectFolderDialog$(T$, D$)
+    MM_DlgShow
+End Function
+
+Function MM_OpenDlg$ (T$, D$, F$, FD$, M As Long)
+    MM_DlgHide
+    MM_OpenDlg = _OpenFileDialog$(T$, D$, F$, FD$, M)
+    MM_DlgShow
+End Function
+
 ' does the installed ffmpeg have the libwebp encoder ?
 Function MM_HasLibwebp%
     Dim T$, F$, D$, R$, fn As Integer
@@ -37,7 +81,7 @@ Function GotYES (Title$, Mesg$, DEFVAL%)
     Dim flags As Long, R As Long
     flags = MsgBox_YesNo + MsgBox_Question
     If Not DEFVAL% Then flags = flags + MsgBox_DefaultButton2
-    R = MessageBox(MM_Msg$(Mesg$), _Trim$(Title$), flags)
+    R = MM_MsgBox(MM_Msg$(Mesg$), _Trim$(Title$), flags)
     GotYES = (R = MsgBox_Yes)
 End Function
 
@@ -48,7 +92,7 @@ Sub INFO_DIALOG (Title$, Mesg$, btype$)
         Case "warning": flags = MsgBox_Exclamation
         Case Else: flags = MsgBox_Information
     End Select
-    MessageBox MM_Msg$(Mesg$), _Trim$(Title$), MsgBox_OkOnly + flags
+    MM_MsgBox MM_Msg$(Mesg$), _Trim$(Title$), MsgBox_OkOnly + flags
 End Sub
 
 ' Free text prompts are now fields on the main form, this only remains as a safety net
@@ -363,7 +407,7 @@ Sub MM_DeskWarn
     If MM_DESKWARNED Then Exit Sub
     F$ = ProjectHome$ + Slash$ + "DESKTOP_WARNING_SEEN.TXT"
     If _FileExists(F$) Then MM_DESKWARNED = _TRUE: Exit Sub
-    MessageBox "Desktop videos are meant for the Desktop player or the QB64PE SPV-Handles dev library only." + CRLF + CRLF + "- MJPG and WebP videos (type 99) can not be played on the X16." + CRLF + "- Palettized desktop videos use the X16 video types, but go beyond the X16 limits (size, speed), so they may not play on the X16 either." + CRLF + "- The MS-DOS players play only types 86, 87 and 88, and the Amiga player only type 199." + CRLF + CRLF + "Only the Desktop player plays every format." + CRLF + "(This message is shown only once.)", "DESKTOP VIDEO", MsgBox_OkOnly + MsgBox_Information
+    MM_MsgBox "Desktop videos are meant for the Desktop player or the QB64PE SPV-Handles dev library only." + CRLF + CRLF + "- MJPG and WebP videos (type 99) can not be played on the X16." + CRLF + "- Palettized desktop videos use the X16 video types, but go beyond the X16 limits (size, speed), so they may not play on the X16 either." + CRLF + "- The MS-DOS players play only types 86, 87 and 88, and the Amiga player only type 199." + CRLF + CRLF + "Only the Desktop player plays every format." + CRLF + "(This message is shown only once.)", "DESKTOP VIDEO", MsgBox_OkOnly + MsgBox_Information
     MM_DESKWARNED = _TRUE
     fn = FreeFile
     Open F$ For Output As fn

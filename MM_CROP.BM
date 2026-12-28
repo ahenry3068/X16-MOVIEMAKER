@@ -502,7 +502,7 @@ Sub MC_Open
     If Not VIDEO_IS_PICKED Then Exit Sub
     MM_Calc
     If M_ERR$ <> "" Then
-        MessageBox MM_Msg$(M_ERR$), "CHECK THE SETTINGS", MsgBox_OkOnly + MsgBox_Exclamation
+        MM_MsgBox MM_Msg$(M_ERR$), "CHECK THE SETTINGS", MsgBox_OkOnly + MsgBox_Exclamation
         Exit Sub
     End If
     S$ = MC_Src$
@@ -516,7 +516,7 @@ Sub MC_Open
     MM_Status "Reading a frame of the video..."
     If Not MC_Grab Then
         msg$ = "Could not read a frame of" + CRLF + S$ + CRLF + CRLF + "(ffmpeg must be installed and on the PATH)"
-        MessageBox msg$, "MANUAL CROP", MsgBox_OkOnly + MsgBox_Exclamation
+        MM_MsgBox msg$, "MANUAL CROP", MsgBox_OkOnly + MsgBox_Exclamation
         MM_UpdateUI
         Exit Sub
     End If
@@ -1007,7 +1007,7 @@ Function MC_Click% (id As Long)
                 If MC_FRAME Then MC_Geom
                 MC_Changed
             Else
-                MessageBox "No black bars were found (or ffmpeg could not read the video).", "FIND BLACK BARS", MsgBox_OkOnly + MsgBox_Information
+                MM_MsgBox "No black bars were found (or ffmpeg could not read the video).", "FIND BLACK BARS", MsgBox_OkOnly + MsgBox_Information
             End If
             MM_SetCap MCBarsBtn, "Find black bars"
             inBars = _FALSE

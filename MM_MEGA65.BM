@@ -498,7 +498,7 @@ Sub MM_M65Convert
             msg$ = "juggle65: " + msg$
         End If
         _SndPlay ERROR_BEEP
-        MessageBox MM_Msg$(msg$), "X16 Movie Maker", MsgBox_OkOnly + MsgBox_Critical
+        MM_MsgBox MM_Msg$(msg$), "X16 Movie Maker", MsgBox_OkOnly + MsgBox_Critical
         MM_Finish _FALSE, "Stopped:" + "\10;" + Replace$(Replace$(msg$, CRLF, "\10;", True, 0), Chr$(13), "", True, 0)
         Exit Sub
     End If
