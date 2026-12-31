@@ -1669,7 +1669,7 @@ Sub MM_Convert
     End If
     If FOR_TVD Then
         S$ = S$ + "\10;" + "\10;" + "Tandy TVD1: 160 x " + _Trim$(Str$(TVD_HGT)) + " band at line " + _Trim$(Str$(TVD_TOP)) + ", " + _Trim$(Str$(TVD_RATE)) + " Hz sound"
-        S$ = S$ + "\10;" + MM_Fmt$("###,###", (TVD_ABLOCK + 2 * TVD_HALF) * TVD_FPS) + " bytes a second.  Play it with TPLAY4 (MS-DOS on the Tandy 1000)"
+        S$ = S$ + "\10;" + MM_Fmt$("###,###", (TVD_ABLOCK + 2 * TVD_HALF) * TVD_FPS) + " bytes a second.  Play it with TPLAY (MS-DOS on the Tandy 1000)"
         If TVD_OFFCOL > 0 Then S$ = S$ + "\10;" + "Note: " + _Trim$(Str$(TVD_OFFCOL)) + " palette entries were not exact Tandy colours (matched to the nearest)"
     End If
     MM_DrawDone

@@ -386,7 +386,7 @@ Sub MM_UpdateUI
         If MM_TvdHgt = 150 Then
             MM_SetCap TvdInfoLB, "16 Tandy colours, 1 channel sound (TVD1). The picture is fitted at its own shape into the 16:9 band, black bars as needed."
         Else
-            MM_SetCap TvdInfoLB, "16 Tandy colours, TVD1. Heights other than 150 need a TPLAY that reads the band from the header (TPLAY4 has the 150 line band built in)."
+            MM_SetCap TvdInfoLB, "16 Tandy colours, TVD1. TPLAY (written next to the movie) plays every height."
         End If
     End If
     MM_Show2 AmiStdDD, (T = MM_AMIGA), _TRUE

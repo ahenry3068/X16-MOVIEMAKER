@@ -408,7 +408,7 @@ Sub MM_Startup
     ' ---- fill the lists
     MM_FillDropdown ColorDD, "256 colors|240 colors  (palette shifting)|224 colors  (palette shifting)|Custom number of colors|16 colors  (4 bit)"
     MM_FillDropdown VgaDD, "Mode 13h  320x200|Mode X  320x200|Mode X  320x240|VGA 16 color  320x200|Tandy 1000 TVD  160x200 (16 colors)|VESA 640x480 (256 colors, PLAYVSPV)|VESA 800x600 (256 colors, PLAYVSPV)"
-    MM_FillDropdown TvdSizeDD, "160 x 150  (16:9, TPLAY)|160 x 166  (16:10)|160 x 178  (3:2)|160 x 200  (4:3, full screen)"
+    MM_FillDropdown TvdSizeDD, "160 x 150  (16:9)|160 x 166  (16:10)|160 x 178  (3:2)|160 x 200  (4:3, full screen)"
     Control(TvdSizeDD).Value = 1
     MM_FillDropdown AmiStdDD, "NTSC|PAL"
     ' WildBits K2
@@ -932,7 +932,7 @@ Function MM_IsTvd%
     MM_IsTvd = (MM_Type = MM_VGA) _AndAlso (MM_Sel(VgaDD) = 5)
 End Function
 
-' the band's lines: 150 (16:9, what TPLAY plays today) up to the full 200 line screen
+' the band's lines: 150 (16:9, the default) up to the full 200 line screen (TPLAY plays them all)
 Function MM_TvdHgt&
     Select Case MM_Sel(TvdSizeDD)
         Case 2: MM_TvdHgt = 166
