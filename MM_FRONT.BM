@@ -456,6 +456,7 @@ Sub MM_Startup
     MM_SetText WebpQTB, "85"
     MM_SetText ColorsTB, "240"
     MM_SetText AudioRateTB, "16044"
+    MM_RATEDEF$ = "16044" ' (a default: replaced by the type's own default, e.g. the Desk edition's desktop rate)
     $If DESK_EDITION = TRUE Then
         MM_SetType MM_DESKTOP
     $Else

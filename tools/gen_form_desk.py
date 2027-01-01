@@ -12,6 +12,7 @@ ORIG = []
 for m in re.finditer(r"^add\('(\w+)','(\w+)',(-?\d+),(-?\d+),(\d+),(\d+),'(\w*)',(?:'(.*?)'|\"(.*?)\"),'(\w)'(?:,(\{.*\}))?\)", src, re.M):
     t, n, x, y, w, h, p, cap1, cap2, g, ex = m.groups()
     cap = cap1 if cap1 is not None else cap2
+    if cap: cap = cap.replace('\\\\', '\\')  # (the Python source escape: '\\#' is \#)
     ORIG.append((t, n, p, cap, g, eval(ex) if ex else {}))
 orig_names = [o[1] for o in ORIG]
 

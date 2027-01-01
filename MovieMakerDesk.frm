@@ -1062,7 +1062,7 @@ SUB __UI_LoadForm
 
     __UI_NewID = __UI_NewControl(__UI_Type_ProgressBar, "ConvPB", 320, 30, 760, 70, 0)
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Progress: \\#"
+    SetCaption __UI_NewID, "Progress: \#"
     Control(__UI_NewID).Max = 100
     Control(__UI_NewID).ShowPercentage = True
     Control(__UI_NewID).Hidden = True

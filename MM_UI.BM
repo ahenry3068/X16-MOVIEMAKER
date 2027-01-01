@@ -5,7 +5,6 @@ Dim Shared MM_BADWANT As Integer
 ' what UpdateUI last put in the three engine boxes (their ValueChanged events arrive later; only a different value is the user's click)
 Dim Shared MM_FASTLAST As Integer, MM_BADLAST As Integer, MM_IMGLAST As Integer
 Dim Shared MM_DELOFF As Integer ' user unticked 'delete temporary files'
-Dim Shared MM_RATEDEF$
 Dim Shared MM_PALBITS As Integer
 Dim Shared MM_PALTYPE As Integer
 Dim Shared MM_UI_BUSY As Integer
@@ -611,7 +610,7 @@ Sub MM_UpdateUI
     MM_Vis AudioRateLB, (kind = 0): MM_Vis AudioRateTB, (kind = 0)
     MM_Vis AudioSizeLB, (kind > 0): MM_Vis AudioSizeDD, (kind > 0)
     If kind = 0 Then
-        If M_DESK Or T = MM_DESKTOP Then want$ = "48000" Else want$ = "16044"
+        If M_DESK Or T = MM_DESKTOP Then want$ = MM_DeskRate$ Else want$ = "16044"
         If _Trim$(Text(AudioRateTB)) = MM_RATEDEF$ Or _Trim$(Text(AudioRateTB)) = "" Then MM_SetText AudioRateTB, want$
         MM_RATEDEF$ = want$
     Else
@@ -962,3 +961,16 @@ Sub MM_SizeEncUL
     If MM_LAY_S > 0 Then w = _Round(w / MM_LAY_S)
     If w > 20 And w < 330 Then MM_SetWidth EncDimUL, w
 End Sub
+
+' the default PCM rate for desktop video: the Desk edition uses this
+' computer's own sound output rate (_SndRate, e.g. 44100 or 48000), so
+' the movie plays without resampling here; the X16 Movie Maker keeps 48000.
+Function MM_DeskRate$
+    Dim r As Long
+    r = 48000
+    $If DESK_EDITION = TRUE Then
+        r = _SndRate
+        If r < 8000 Or r > 192000 Then r = 48000
+    $End If
+    MM_DeskRate = _Trim$(Str$(r))
+End Function
