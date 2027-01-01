@@ -173,7 +173,11 @@ Sub Showit
             Tprint "{YEL} 4{GRAY 1} Bits Per Pixel{RED}.{WHT}"
         Else
             Tprint " {WHT}VType{GRN}: {LIGHT GREEN}" + _Trim$(Str$(VideoHeader.VTYPE)) + "   {YEL}"
-            Tprint "{YEL}" + Str$(VideoHeader.BPP) + "{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+            If VideoHeader.VTYPE = 99 Then ' (JPEG / WebP frames are 24 bit colour; the header's BPP field stays as written)
+                Tprint "{YEL} 24{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+            Else
+                Tprint "{YEL}" + Str$(VideoHeader.BPP) + "{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+            End If
         End If
         Tprint "   {WHT}Audio{GRN}: {LIGHT GREEN}"
         If FOR_K2 Then
