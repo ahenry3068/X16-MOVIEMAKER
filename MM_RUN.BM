@@ -1286,9 +1286,12 @@ Sub MM_Convert
     VideoHeader.EXTRA = String$(6, 0)
     If DO_JPG Then
         VideoHeader.VTYPE = 99
-        ' Extra byte 1 says which picture format the frames are:  J = JPEG,  W = WebP,  P = PNG  (human readable in a hex editor)
+        ' Extra byte 1 says which picture format the frames are:  J = JPEG,  W = WebP,  P = 24 bit PNG,  Q = 8 bit PNG
+        ' (human readable in a hex editor; the player decodes them all the same way, the letter is for information)
         If DO_WEBP Then VideoHeader.EXTRA = "W" + String$(5, 0) Else VideoHeader.EXTRA = "J" + String$(5, 0)
-        If DO_PNG Then VideoHeader.EXTRA = "P" + String$(5, 0)
+        If DO_PNG Then
+            If PNG_BITS = 8 Then VideoHeader.EXTRA = "Q" + String$(5, 0) Else VideoHeader.EXTRA = "P" + String$(5, 0)
+        End If
     End If
 
     If FOR_VGA And VGA_MODEX Then
