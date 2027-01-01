@@ -428,7 +428,7 @@ Sub MC_Geom
         MM_Calc
     End If
     MC_TW = M_W: MC_TH = M_H: MC_BITS = M_BITS: MC_NCOLS = M_NCOLS: MC_GRAY = M_GRAY
-    MC_TRUECOL = M_DOJPG Or M_DOWEBP
+    MC_TRUECOL = (M_DOJPG Or M_DOWEBP) And Not (M_DOPNG And MM_PNGBITS = 8) ' (8 bit PNG: a 256 colour palette)
     If T = MM_MAC Then MC_TRUECOL = (MM_MacBits >= 16) ' (thousands or millions of colours)
     If MM_IsTvd Then MC_TW = TVD_W: MC_TH = MM_TvdHgt
     Src_Width = sw: Src_Height = sh: Src_Aspect = sa

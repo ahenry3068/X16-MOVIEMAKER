@@ -60,6 +60,8 @@ Dim Shared ENABLE_K2 As Integer ' WildBits K2 output type
 Dim Shared FOR_VGA As Integer
 Dim Shared DO_JPG As Integer
 Dim Shared DO_WEBP As Integer
+Dim Shared DO_PNG As Integer ' VTYPE 99 frames are PNG (PNG_BITS 24, or 8: a palette made for each frame)
+Dim Shared PNG_BITS As Integer
 Dim Shared JPG_QUAL$
 Dim Shared WEBP_QUAL$
 Dim Shared JPG_FRAMETOTALSIZE As _Unsigned _Integer64

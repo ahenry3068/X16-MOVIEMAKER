@@ -48,7 +48,7 @@ control and font is laid out again at the new size, so the text stays sharp.
 | X16 Sprite video (standard) | Commander X16, played with VIDKIT / the X16 movie player |
 | X16 Bitmap video (standard) | Commander X16 |
 | X16 High bandwidth sprite / bitmap (sector aligned) | Commander X16, SD card only (not HostFS). Higher frame sizes and data rates |
-| Desktop video | Desktop-only extras (NO_LIMITS): larger frames, 24 bit palette, JPEG (MJPG) or WebP frames. Does not play on the X16 |
+| Desktop video | Desktop-only extras (NO_LIMITS): larger frames, 24 bit palette, JPEG (MJPG), WebP or PNG frames. Does not play on the X16 |
 | VGA / MS-DOS video | MS-DOS, VGA Mode 13h and Mode X (and 16 color). Played with the [PLAYSPV](https://github.com/ahenry3068/MSDOS-SPV-PLAYER) DOS player. Also **VESA 640 x 480 / 800 x 600** (256 colours, played with `PLAYVSPV.EXE`, written next to the video; needs a VBE 2.0 BIOS and XMS) and **Tandy 1000 TVD** (160 x 150 to 160 x 200, 16 colours, for TPLAY; see `README-TANDY.md`) |
 | Commodore Amiga video | Amiga |
 | WildBits K2 video | F256K2 / Jr2: an `F256BMV1` `.vid` (320 x 176 at 12 fps or 320 x 132 at 15 fps, 255 colours a frame, MP3) and a `.pgz` copy of SprySloth's K2 video player that plays it. See `README-K2.md` and `K2-FORMAT.md` |
@@ -60,7 +60,7 @@ control and font is laid out again at the new size, so the text stays sharp.
 The **Output type** frame starts with a platform drop down: Commander X16 (the default),
 MS-DOS, Commodore Amiga, WildBits K2, MEGA65, MiSTer, ZX Spectrum Next, MacOS Classic and Desktop. Only the formats of the picked platform are
 shown, so a normal X16 conversion stays simple. The Desktop-only extras (larger frames, more than
-15 fps, JPEG / WebP frames) apply only to the Desktop platform; X16 types always stay within the
+15 fps, JPEG / WebP / PNG frames) apply only to the Desktop platform; X16 types always stay within the
 X16 limits.
 
 ### Output folders
@@ -115,7 +115,8 @@ explanation, and half made files are removed. Multi-angle titles use the first a
 - **Big videos:** split the output into parts (a part size can be set, for FAT32 SD cards),
   with an optional preview of each part when it completes. Part files are named `-PART-xx`
   and are played in order by the parts player.
-- **Compression (desktop videos):** MJPG (JPEG) or WebP frames, each with its own quality setting.
+- **Compression (desktop videos):** MJPG (JPEG) or WebP frames, each with its own quality setting, or lossless PNG frames:
+  24 bit, or 8 bit with a 256 colour palette made by FFmpeg for each frame (chosen in the Color box, Bits per pixel).
 - **Convenience:** test play when finished, snapshot of the preview, delete temporary files
   when done, command line options (`-NODEPS`, or a video file or folder).
 - Controls that do not apply to the current choice are grayed out or hidden, and a status line

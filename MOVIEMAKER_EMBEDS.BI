@@ -5,6 +5,7 @@ $Embed:'./beep1.ogg','plainbeep'
 $Embed:'./FILMREEL.ICO','filmicon'
 $Embed:'./mjpeg2.png','mjpegimg'
 $Embed:'./webp2.png','webpimg'
+$Embed:'./png2.png','pngimg'
 $Embed:'./ffhdr.png','ffhdr'
 $Embed:'./test1bpp.bmp','testIMG1BPP'
 $Embed:'./PLAYSPV.EXE','DOSPLAYER'
@@ -51,6 +52,7 @@ Dim Shared AppIcon&
 Dim Shared FFHdr&
 Dim Shared MJPGPic&
 Dim Shared WEBPPic&
+Dim Shared PNGPic&
 Dim Shared TestIMG&
 
 TestIMG& = _LoadImage(_Embedded$("testIMG1BPP"), 257, "MEMORY")
@@ -59,4 +61,5 @@ AppIcon& = _LoadImage(_Embedded$("filmicon"), 32, "MEMORY")
 FFHdr& = _LoadImage(_Embedded$("ffhdr"), 32, "MEMORY")
 MJPGPic& = _LoadImage(_Embedded$("mjpegimg"),,"MEMORY")
 WEBPPic& = _LoadImage(_Embedded$("webpimg"),,"MEMORY")
+PNGPic& = _LoadImage(_Embedded$("pngimg"),,"MEMORY")
 If AppIcon& < -1 Then _Icon AppIcon&

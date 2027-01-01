@@ -443,14 +443,15 @@ Sub MM_UpdateUI
 
     jpgvis = (T = MM_DESKTOP) Or (T = MM_BITMAP And S = 6 And NO_LIMITS)
     promvis = (T = MM_BITMAP And S = 6 And NO_LIMITS)
-    ' MJPG and WebP are separate methods; ticking one unticks the other
-    If MM_Chk(MjpgCB) And MM_Chk(WebpCB) Then
-        If MM_WLAST Then MM_SetChk WebpCB, _FALSE Else MM_SetChk MjpgCB, _FALSE
-    End If
-    If Not jpgvis Then MM_SetChk MjpgCB, _FALSE: MM_SetChk WebpCB, _FALSE
-    MM_WLAST = MM_Chk(WebpCB)
+    ' MJPG, WebP and PNG are separate methods; ticking one unticks the others
+    MM_CmpOnly
+    If Not jpgvis Then MM_SetChk MjpgCB, _FALSE: MM_SetChk WebpCB, _FALSE: MM_SetChk PngCB, _FALSE
+    MM_CMPPREV(1) = MM_Chk(MjpgCB): MM_CMPPREV(2) = MM_Chk(WebpCB): MM_CMPPREV(3) = MM_Chk(PngCB)
     MM_Show2 MjpgCB, jpgvis, _TRUE
     MM_Show2 WebpCB, jpgvis, _TRUE
+    MM_Show2 PngCB, jpgvis, _TRUE
+    MM_Vis PngQLB, jpgvis
+    MM_En PngQLB, (jpgvis And MM_Chk(PngCB))
     MM_Vis CmpLB, jpgvis
     MM_Vis CmpNoteLB, jpgvis
     MM_Vis JpgQLB, jpgvis
@@ -537,6 +538,17 @@ Sub MM_UpdateUI
     MM_SetChk BitRB2, (bitsNow = MM_RBBits(2))
     MM_SetChk BitRB3, (bitsNow = MM_RBBits(3))
     MM_SetChk BitRB4, (bitsNow = MM_RBBits(4))
+    ' MJPG / WebP / PNG frames: the radios are 8 bit and 24 bit (only PNG can be either)
+    MM_BITS24UI = jpgvis And MM_CmpOn
+    If MM_BITS24UI Then
+        MM_Vis BitRB1, _FALSE: MM_Vis BitRB2, _FALSE
+        MM_Show2 BitRB3, _TRUE, MM_Chk(PngCB)
+        MM_Show2 BitRB4, _TRUE, MM_Chk(PngCB)
+        MM_SetCap BitRB3, "8 bit": MM_SetCap BitRB4, "24 bit"
+        If MM_Chk(PngCB) Then bitsNow = MM_PNGBITS Else bitsNow = 24
+        MM_SetChk BitRB3, (bitsNow = 8)
+        MM_SetChk BitRB4, (bitsNow <> 8)
+    End If
     palvis = (B < 8) And (T = MM_BITMAP Or T = MM_SECTOR Or T = MM_AMIGA Or T = MM_SPRITE)
     If T = MM_BITMAP And promvis And MM_Chk(PromoteCB) Then palvis = _FALSE
     MM_Show2 PalLB, palvis, _TRUE
@@ -767,7 +779,15 @@ Function MM_Summary$
         Case MM_ZXN: S$ = "ZX Spectrum Next video (.playvid)  "
         Case MM_AMIGA: S$ = "Amiga video  "
     End Select
-    S$ = S$ + _Trim$(Str$(M_W)) + " x " + _Trim$(Str$(M_H)) + "   " + _Trim$(Str$(M_BITS)) + " bit   " + M_FPS$ + " fps"
+    If M_DOJPG Then ' (VTYPE 99: the frame method and its bits)
+        Dim cb As Integer, cm$
+        cb = 24: cm$ = "MJPG"
+        If M_DOWEBP Then cm$ = "WebP"
+        If M_DOPNG Then cm$ = "PNG": cb = MM_PNGBITS
+        S$ = S$ + _Trim$(Str$(M_W)) + " x " + _Trim$(Str$(M_H)) + "   " + cm$ + "  " + _Trim$(Str$(cb)) + " bit   " + M_FPS$ + " fps"
+    Else
+        S$ = S$ + _Trim$(Str$(M_W)) + " x " + _Trim$(Str$(M_H)) + "   " + _Trim$(Str$(M_BITS)) + " bit   " + M_FPS$ + " fps"
+    End If
     If ASPECT_NOTE$ <> "" Then S$ = S$ + "   [" + ASPECT_NOTE$ + "]"
     If ASPECT_WARN$ <> "" Then S$ = S$ + "   Note: " + _Trim$(ASPECT_WARN$)
     MM_Summary = S$
@@ -839,10 +859,27 @@ Sub MM_Draw1BitPreview (fg As _Unsigned Long, bg As _Unsigned Long)
     Control(C1PB).Redraw = True
 End Sub
 
-' MJPG or WebP chosen (the 24 bit frame methods)
+' MJPG, WebP or PNG chosen (the frame methods of VTYPE 99)
 Function MM_CmpOn%
-    MM_CmpOn = (MM_Chk(MjpgCB) Or MM_Chk(WebpCB))
+    MM_CmpOn = (MM_Chk(MjpgCB) Or MM_Chk(WebpCB) Or MM_Chk(PngCB))
 End Function
+
+' only one of MJPG / WebP / PNG: the one just ticked stays
+Sub MM_CmpOnly
+    Dim j As Integer, w As Integer, p As Integer
+    j = MM_Chk(MjpgCB): w = MM_Chk(WebpCB): p = MM_Chk(PngCB)
+    If (j <> 0) + (w <> 0) + (p <> 0) >= -1 Then Exit Sub ' (none or one)
+    If p And Not MM_CMPPREV(3) Then
+        j = _FALSE: w = _FALSE
+    ElseIf w And Not MM_CMPPREV(2) Then
+        j = _FALSE: p = _FALSE
+    ElseIf j And Not MM_CMPPREV(1) Then
+        w = _FALSE: p = _FALSE
+    Else
+        If j Then w = _FALSE: p = _FALSE Else p = _FALSE
+    End If
+    MM_SetChk MjpgCB, j: MM_SetChk WebpCB, w: MM_SetChk PngCB, p
+End Sub
 
 ' vertical placement of the Resolution box items that depend on the output type
 Sub MM_PlaceCmp (desk As Integer, jpgShown As Integer)
@@ -862,7 +899,8 @@ Sub MM_PlaceCmp (desk As Integer, jpgShown As Integer)
         MM_SetTop CmpLB, b
         MM_SetTop MjpgCB, b + 28: MM_SetTop JpgQTB, b + 27: MM_SetTop JpgQLB, b + 29
         MM_SetTop WebpCB, b + 58: MM_SetTop WebpQTB, b + 57: MM_SetTop WebpQLB, b + 59
-        MM_SetTop CmpNoteLB, b + 88
+        MM_SetTop PngCB, b + 88: MM_SetTop PngQLB, b + 89
+        MM_SetTop CmpNoteLB, b + 118
         MM_SetTop TallCB, b + DK_TALL_GAP
         Exit Sub
     $End If
@@ -882,8 +920,16 @@ Sub MM_PlaceCmp (desk As Integer, jpgShown As Integer)
     MM_SetTop CmpLB, b
     MM_SetTop MjpgCB, b + 24: MM_SetTop JpgQTB, b + 23: MM_SetTop JpgQLB, b + 24
     MM_SetTop WebpCB, b + 50: MM_SetTop WebpQTB, b + 49: MM_SetTop WebpQLB, b + 50
-    MM_SetTop CmpNoteLB, b + 76
-    If desk Then MM_SetTop TallCB, b + 108 Else If jpgShown Then MM_SetTop TallCB, b + 94 Else MM_SetTop TallCB, 228
+    MM_SetTop PngCB, b + 76: MM_SetTop PngQLB, b + 76
+    MM_SetTop CmpNoteLB, b + 102
+    If desk Then
+        MM_SetTop TallCB, b + 134
+    ElseIf jpgShown Then
+        MM_Vis CmpNoteLB, _FALSE ' (no room for it under the 256 color boxes)
+        MM_SetTop TallCB, b + 102
+    Else
+        MM_SetTop TallCB, 228
+    End If
 End Sub
 
 ' Desktop video default size: 640 wide (512 for a portrait source), height from the source shape (even number).

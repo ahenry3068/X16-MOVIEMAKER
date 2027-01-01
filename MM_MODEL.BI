@@ -51,6 +51,10 @@ Const X16_NAMEMAX = 95 ' X16 player: a 96 byte name buffer (the name with its ex
 Const AMIGA_NAMEMAX = 30 ' OFS/FFS file names (the movie and its player)
 Const M65_NAMEMAX = 62 ' Juggle65 player: plain ASCII names of up to 62 characters (with the extension)
 ' MacOS Classic (MM_MAC.BM)
+Dim Shared M_DOPNG As Integer ' PNG frames (VTYPE 99, with MJPG and WebP)
+Dim Shared MM_PNGBITS As Integer ' PNG frames: 24 bit colour, or 8 bit (a 256 colour palette made for each frame)
+Dim Shared MM_BITS24UI As Integer ' the Bits per pixel radios are showing 8 bit / 24 bit (the 24 bit frame methods)
+Dim Shared MM_CMPPREV(1 To 3) As Integer ' MJPG / WebP / PNG ticked last time (only one may be)
 Dim Shared MM_RATEDEF$ ' the audio rate last put in as the default (a rate the user typed is kept)
 Const MAC_NAMEMAX = 31 ' HFS file names
 Dim Shared MM_MACHID(1 To 400) As Long, MM_MACNHID As Integer ' controls hidden while MacOS Classic is chosen

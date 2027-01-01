@@ -7,4 +7,4 @@ Const DK_PAL24_PAL = 90
 Const DK_PAL24_DESK = 60
 Const DK_B_DESK = 96
 Const DK_B_PAL = 126
-Const DK_TALL_GAP = 116
+Const DK_TALL_GAP = 146

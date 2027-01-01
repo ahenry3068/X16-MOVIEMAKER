@@ -46,7 +46,7 @@ put('ProjLB', 10, 124, 80, 28); put('ProjTB', 92, 124, 248, 28)
 y += SRC_H + GAP
 TYPE_H = 100
 put('TypeFR', CX[0], y, CW[0], TYPE_H)
-put('TypeRB4', 10, 26, 330, 28, 'Desktop video  (full color, JPG or WebP)')
+put('TypeRB4', 10, 26, 330, 28, 'Desktop video  (JPG, WebP or PNG)')
 put('TypeRB2', 10, 58, 330, 28, 'Palettized video  (1, 2, 4 or 8 bit)')
 y += TYPE_H + GAP
 OUT_H = FH - 62 - y
@@ -64,7 +64,7 @@ COL1_BOTTOM = y + OUT_H
 
 # ---------------------------------------------------------------- column 2
 y = TOP
-RES_H = 284
+RES_H = 314
 put('ResFR', CX[1], y, CW[1], RES_H)
 # W/H and the items the code moves at run time (MM_PlaceCmp) -> constants below
 put('WLB', 10, 29, 56, 26); put('WTB', 68, 27, 70, 28)
@@ -72,9 +72,10 @@ put('HLB', 158, 29, 60, 26); put('HTB', 220, 27, 70, 28)
 put('PromoteCB', 10, 62, 330, 26); put('Pal24CB', 10, 92, 330, 26)
 put('CmpLB', 10, 128, 330, 24); put('MjpgCB', 10, 156, 152, 26); put('JpgQTB', 164, 155, 44, 28); put('JpgQLB', 214, 157, 128, 26)
 put('WebpCB', 10, 186, 152, 26); put('WebpQTB', 164, 185, 44, 28); put('WebpQLB', 214, 187, 128, 26)
-put('CmpNoteLB', 10, 216, 330, 24)
-put('TallCB', 10, 244, 146, 26)
-put('AspectCB', 158, 244, 174, 26)
+put('PngCB', 10, 216, 152, 26); put('PngQLB', 164, 217, 178, 26)
+put('CmpNoteLB', 10, 246, 330, 24)
+put('TallCB', 10, 274, 146, 26)
+put('AspectCB', 158, 274, 174, 26)
 y += RES_H + GAP
 COL_H = (FH - 62) - y
 put('ColFR', CX[1], y, CW[1], COL_H)

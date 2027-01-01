@@ -173,8 +173,8 @@ Sub Showit
             Tprint "{YEL} 4{GRAY 1} Bits Per Pixel{RED}.{WHT}"
         Else
             Tprint " {WHT}VType{GRN}: {LIGHT GREEN}" + _Trim$(Str$(VideoHeader.VTYPE)) + "   {YEL}"
-            If VideoHeader.VTYPE = 99 Then ' (JPEG / WebP frames are 24 bit colour; the header's BPP field stays as written)
-                Tprint "{YEL} 24{GRAY 1} Bits Per Pixel{RED}.{WHT}"
+            If VideoHeader.VTYPE = 99 Then ' (JPEG / WebP frames are 24 bit colour, PNG 24 or 8; the header's BPP field stays as written)
+                If DO_PNG And PNG_BITS = 8 Then Tprint "{YEL} 8{GRAY 1} Bits Per Pixel{RED}.{WHT}" Else Tprint "{YEL} 24{GRAY 1} Bits Per Pixel{RED}.{WHT}"
             Else
                 Tprint "{YEL}" + Str$(VideoHeader.BPP) + "{GRAY 1} Bits Per Pixel{RED}.{WHT}"
             End If
@@ -206,7 +206,13 @@ Sub Showit
         Tprint "{YEL}" + _Trim$(Str$(TRUE_FPS)) + " {LIGHT RED}fps {GRAY 1}video{RED}."
         Tprint "  {WHT}Encoded RES{GRN}: {YEL}" + _Trim$(Str$(ImageWidth)) + "{LIGHT RED}x{YEL}" + _Trim$(Str$(ImageHeight))
         If DO_JPG Then
-            If DO_WEBP Then _PutImage (SCRW \ 2 - 60, 486), WEBPPic& Else _PutImage (SCRW \ 2 - 60, 486), MJPGPic&
+            If DO_PNG Then
+                _PutImage (SCRW \ 2 - 60, 486), PNGPic&
+            ElseIf DO_WEBP Then
+                _PutImage (SCRW \ 2 - 60, 486), WEBPPic&
+            Else
+                _PutImage (SCRW \ 2 - 60, 486), MJPGPic&
+            End If
         End If
     End If
     If DO_JPG Then GoTo SKIP2

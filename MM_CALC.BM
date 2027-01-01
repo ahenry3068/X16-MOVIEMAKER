@@ -338,7 +338,7 @@ Sub MM_Calc
         Exit Sub
     End If
     M_CUSTOM = _FALSE: M_GRAY = _FALSE: M_PSHIFT = _FALSE: M_EXT = _FALSE
-    M_DOWEBP = _FALSE
+    M_DOWEBP = _FALSE: M_DOPNG = _FALSE
     M_DOJPG = _FALSE: M_PROMOTE = _FALSE: M_PAL24 = _FALSE: M_SPI = _FALSE
     M_DESK = _FALSE: M_NCOLS = 256: M_PALVAL = COLOR_MODE: M_SECTSEL = S
     M_BIGW = _FALSE: M_JPGQ$ = "4": M_WEBPQ$ = "85"
@@ -615,8 +615,11 @@ Sub MM_Calc
 
     ' JPG quality
     If M_DOJPG Then
-        M_DOWEBP = (MM_Chk(WebpCB) And Control(WebpCB).Hidden = 0)
-        If M_DOWEBP Then
+        M_DOPNG = (MM_Chk(PngCB) And Control(PngCB).Hidden = 0)
+        M_DOWEBP = (MM_Chk(WebpCB) And Control(WebpCB).Hidden = 0) And Not M_DOPNG
+        If M_DOPNG Then
+            ' PNG: lossless, nothing to set but the bits (MM_PNGBITS)
+        ElseIf M_DOWEBP Then
             nc = MM_Num(WebpQTB)
             If nc < 1 Or nc > 100 Then M_ERR$ = "WebP quality must be 1 to 100  (100 = highest).": Exit Sub
             M_WEBPQ$ = _Trim$(Str$(Int(nc)))

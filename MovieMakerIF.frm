@@ -375,6 +375,16 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "1-100  (100 = best)"
     Control(__UI_NewID).VAlign = __UI_Middle
 
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "PngCB", 170, 22, 10, 170, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "PNG"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "PngQLB", 164, 22, 182, 170, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "lossless  (8 or 24 bit: Color)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
     __UI_NewID = __UI_NewControl(__UI_Type_Label, "CmpNoteLB", 330, 20, 10, 170, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Higher quality also means a bigger file."
@@ -1173,6 +1183,8 @@ SUB __UI_AssignIDs
     WebpCB = __UI_GetID("WebpCB")
     WebpQTB = __UI_GetID("WebpQTB")
     WebpQLB = __UI_GetID("WebpQLB")
+    PngCB = __UI_GetID("PngCB")
+    PngQLB = __UI_GetID("PngQLB")
     CmpNoteLB = __UI_GetID("CmpNoteLB")
     SprInfoLB = __UI_GetID("SprInfoLB")
     K2SizeLB = __UI_GetID("K2SizeLB")

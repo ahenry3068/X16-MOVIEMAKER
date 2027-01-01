@@ -176,7 +176,7 @@ Sub MM_ApplyCommon
     GO_SPRITE = _FALSE: GO_BITMAP = _FALSE: FOR_AMIGA = _FALSE: FOR_VGA = _FALSE: FOR_K2 = _FALSE: FOR_R88 = _FALSE: FOR_ZXN = _FALSE: FOR_TVD = _FALSE: TVD_INTERNAL = _FALSE: VGA_VESA = _FALSE
     VGA_16C = _FALSE: VGA16_BARS = _FALSE
     GO_DESKTOP_VIDEO = _FALSE: EXPERT_MODE = _FALSE: Bit_Map_Mode = _FALSE
-    MAKE_SECTOR_VIDEO = _FALSE: ENABLE_SPI_SPRITES = _FALSE: DO_JPG = _FALSE: DO_WEBP = _FALSE
+    MAKE_SECTOR_VIDEO = _FALSE: ENABLE_SPI_SPRITES = _FALSE: DO_JPG = _FALSE: DO_WEBP = _FALSE: DO_PNG = _FALSE
     FULL_24BIT_PALETTE = _FALSE: IS_DESKTOP_ONLY = _FALSE: OUT_OF_X16SPEC = _FALSE
     WIDE_DISPLAY = _FALSE: K_TYPE = _FALSE: WANT_A_TALLVIDEO = _FALSE
     Use_EMBEDDED_FramePalette = _TRUE: EXT_PALETTE_ON = _FALSE
@@ -342,7 +342,7 @@ Sub MM_ApplyBitmap
                 X_BITS = 8
                 If Not DO_JPG Then FULL_24BIT_PALETTE = M_PAL24
             End If
-            If DO_JPG Then JPG_QUAL$ = M_JPGQ$: WEBP_QUAL$ = M_WEBPQ$: DO_WEBP = M_DOWEBP
+            If DO_JPG Then JPG_QUAL$ = M_JPGQ$: WEBP_QUAL$ = M_WEBPQ$: DO_WEBP = M_DOWEBP: DO_PNG = M_DOPNG: PNG_BITS = MM_PNGBITS
         End If
         wid = ImageWidth
         hei = ImageHeight
@@ -375,7 +375,7 @@ Sub MM_ApplyDesktop
     ImageWidth = M_W
     ImageHeight = M_H
     DO_JPG = M_DOJPG
-    If DO_JPG Then JPG_QUAL$ = M_JPGQ$: WEBP_QUAL$ = M_WEBPQ$: DO_WEBP = M_DOWEBP Else FULL_24BIT_PALETTE = _TRUE
+    If DO_JPG Then JPG_QUAL$ = M_JPGQ$: WEBP_QUAL$ = M_WEBPQ$: DO_WEBP = M_DOWEBP: DO_PNG = M_DOPNG: PNG_BITS = MM_PNGBITS Else FULL_24BIT_PALETTE = _TRUE
     wid = ImageWidth
     hei = ImageHeight
     X_BITS = 8
@@ -1286,8 +1286,9 @@ Sub MM_Convert
     VideoHeader.EXTRA = String$(6, 0)
     If DO_JPG Then
         VideoHeader.VTYPE = 99
-        ' Extra byte 1 says which picture format the frames are:  J = JPEG,  W = WebP  (human readable in a hex editor)
+        ' Extra byte 1 says which picture format the frames are:  J = JPEG,  W = WebP,  P = PNG  (human readable in a hex editor)
         If DO_WEBP Then VideoHeader.EXTRA = "W" + String$(5, 0) Else VideoHeader.EXTRA = "J" + String$(5, 0)
+        If DO_PNG Then VideoHeader.EXTRA = "P" + String$(5, 0)
     End If
 
     If FOR_VGA And VGA_MODEX Then

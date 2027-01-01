@@ -454,6 +454,7 @@ Sub MM_Startup
     MM_SetText ThreadsTB, _Trim$(Str$(MAGICK_PARALLEL))
     MM_SetText JpgQTB, "4"
     MM_SetText WebpQTB, "85"
+    MM_PNGBITS = 24
     MM_SetText ColorsTB, "240"
     MM_SetText AudioRateTB, "16044"
     MM_RATEDEF$ = "16044" ' (a default: replaced by the type's own default, e.g. the Desk edition's desktop rate)
@@ -596,7 +597,9 @@ End Function
 ' bits per pixel chosen on the form for the bit-depth driven types (0 = not applicable)
 ' the bit depth of the n-th bit depth radio button: Amiga 1, 2, 3, 4  -  every other type 1, 2, 4, 8
 Function MM_RBBits% (n As Integer)
-    If MM_Type = MM_AMIGA Then
+    If MM_BITS24UI Then ' (MJPG / WebP / PNG frames: 8 bit and 24 bit)
+        If n = 3 Then MM_RBBits = 8 Else MM_RBBits = 24
+    ElseIf MM_Type = MM_AMIGA Then
         MM_RBBits = n
     Else
         Select Case n

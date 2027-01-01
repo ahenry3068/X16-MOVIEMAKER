@@ -106,7 +106,7 @@ SUB __UI_LoadForm
 
     __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB4", 330, 28, 10, 24, __UI_GetID("TypeFR"))
     __UI_RegisterResult = 0
-    SetCaption __UI_NewID, "Desktop video  (full color, JPG or WebP)"
+    SetCaption __UI_NewID, "Desktop video  (JPG, WebP or PNG)"
     Control(__UI_NewID).CanHaveFocus = True
 
     __UI_NewID = __UI_NewControl(__UI_Type_RadioButton, "TypeRB8", 10, 10, 0, 0, __UI_GetID("TypeFR"))
@@ -221,7 +221,7 @@ SUB __UI_LoadForm
     Control(__UI_NewID).WordWrap = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ResFR", 350, 282, 370, 50, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ResFR", 350, 312, 370, 50, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Output Resolution"
 
@@ -409,7 +409,17 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "1-100  (100 = best)"
     Control(__UI_NewID).VAlign = __UI_Middle
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Label, "CmpNoteLB", 330, 24, 10, 214, __UI_GetID("ResFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "PngCB", 152, 26, 10, 214, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "PNG"
+    Control(__UI_NewID).CanHaveFocus = True
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "PngQLB", 178, 26, 164, 215, __UI_GetID("ResFR"))
+    __UI_RegisterResult = 0
+    SetCaption __UI_NewID, "lossless  (8 or 24 bit: Color)"
+    Control(__UI_NewID).VAlign = __UI_Middle
+
+    __UI_NewID = __UI_NewControl(__UI_Type_Label, "CmpNoteLB", 330, 24, 10, 244, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Higher quality also means a bigger file."
     Control(__UI_NewID).VAlign = __UI_Middle
@@ -542,17 +552,17 @@ SUB __UI_LoadForm
     Control(__UI_NewID).WordWrap = True
     Control(__UI_NewID).Hidden = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "TallCB", 146, 26, 10, 242, __UI_GetID("ResFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "TallCB", 146, 26, 10, 272, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Mark as TALL video"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "AspectCB", 174, 26, 158, 242, __UI_GetID("ResFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_CheckBox, "AspectCB", 174, 26, 158, 272, __UI_GetID("ResFR"))
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Keep original aspect"
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ColFR", 350, 284, 370, 344, 0)
+    __UI_NewID = __UI_NewControl(__UI_Type_Frame, "ColFR", 350, 254, 370, 374, 0)
     __UI_RegisterResult = 0
     SetCaption __UI_NewID, "Color"
 
@@ -628,7 +638,7 @@ SUB __UI_LoadForm
     SetCaption __UI_NewID, "1-bit background..."
     Control(__UI_NewID).CanHaveFocus = True
 
-    __UI_NewID = __UI_NewControl(__UI_Type_PictureBox, "C1PB", 184, 112, 83, 138, __UI_GetID("ColFR"))
+    __UI_NewID = __UI_NewControl(__UI_Type_PictureBox, "C1PB", 184, 82, 83, 138, __UI_GetID("ColFR"))
     __UI_RegisterResult = 0
     Control(__UI_NewID).HasBorder = True
     Control(__UI_NewID).BorderSize = 1
@@ -1272,6 +1282,8 @@ SUB __UI_AssignIDs
     WebpCB = __UI_GetID("WebpCB")
     WebpQTB = __UI_GetID("WebpQTB")
     WebpQLB = __UI_GetID("WebpQLB")
+    PngCB = __UI_GetID("PngCB")
+    PngQLB = __UI_GetID("PngQLB")
     CmpNoteLB = __UI_GetID("CmpNoteLB")
     SprInfoLB = __UI_GetID("SprInfoLB")
     K2SizeLB = __UI_GetID("K2SizeLB")

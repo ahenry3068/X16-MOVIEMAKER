@@ -1320,9 +1320,17 @@ Sub FFMpeg_ExtractFrames (ExtractAudioOnly As Integer)
     Dim iext$, ifmt$
     iext$ = ".png"
 
+    If DO_JPG And DO_PNG And PNG_BITS = 8 Then
+        ' 8 bit PNG: a 256 colour palette made for each frame from that frame alone (all 256 entries, none kept for transparency)
+        F_Filter$ = F_Filter$ + ",split[pa][pb];[pa]palettegen=stats_mode=single:reserve_transparent=0[pp];[pb][pp]paletteuse=new=1"
+    End If
     F_Filter$ = F_Filter$ + Chr$(34)
     If DO_JPG Then
-        If DO_WEBP Then
+        If DO_PNG Then
+            ' PNG frames (lossless): 24 bit RGB, or 8 bit with the palette made above
+            If PNG_BITS = 8 Then F_Filter$ = F_Filter$ + " -c:v png -pix_fmt pal8 -f image2" Else F_Filter$ = F_Filter$ + " -c:v png -pix_fmt rgb24 -f image2"
+            iext$ = ".png"
+        ElseIf DO_WEBP Then
             ' WebP frames in place of JPEG frames (the player decodes them the same way)
             F_Filter$ = F_Filter$ + " -c:v libwebp -quality " + WEBP_QUAL$ + " -f image2"
             iext$ = ".webp"
